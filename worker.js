@@ -170,10 +170,82 @@ async function handleChat(request, env, origin) {
   }
 }
 
+async function dataApi(request, env, origin, action) {
+  if (!env.DB) return json({ ok: false, errorCode: "D1_NOT_CONFIGURED" }, 503, origin);
+  const url = new URL(request.url);
+  const sessionId = String(url.searchParams.get("sessionId") || "").trim();
+  if (!SESSION_RE.test(sessionId)) return json({ ok: false, errorCode: "INVALID_SESSION" }, 400, origin);
+
+  try {
+    if (action === "history" && request.method === "GET") {
+      const result = await env.DB.prepare(
+        "SELECT id, role, content, created_at FROM james_conversation_messages_v21 WHERE session_id = ? ORDER BY id DESC LIMIT 100"
+      ).bind(sessionId).all();
+      return json({ ok: true, messages: (result.results || []).reverse() }, 200, origin);
+    }
+    if (action === "tasks" && request.method === "GET") {
+      const result = await env.DB.prepare(
+        "SELECT id, title, details, status, created_at, completed_at FROM james_tasks_v21 WHERE session_id = ? ORDER BY id DESC LIMIT 100"
+      ).bind(sessionId).all();
+      return json({ ok: true, tasks: result.results || [] }, 200, origin);
+    }
+    if (action === "tasks" && request.method === "POST") {
+      const body = await request.json();
+      if (body.operation === "complete") {
+        const id = Number(body.taskId);
+        if (!Number.isSafeInteger(id) || id < 1) return json({ ok: false, errorCode: "INVALID_TASK_ID" }, 400, origin);
+        const result = await env.DB.prepare(
+          "UPDATE james_tasks_v21 SET status = 'completed', completed_at = datetime('now') WHERE id = ? AND session_id = ?"
+        ).bind(id, sessionId).run();
+        return json({ ok: true, changed: Number(result.meta?.changes || 0) }, 200, origin);
+      }
+      const title = String(body.title || "").trim();
+      const details = String(body.details || "").trim();
+      if (!title || title.length > 160 || details.length > 2000) return json({ ok: false, errorCode: "INVALID_TASK" }, 400, origin);
+      const result = await env.DB.prepare(
+        "INSERT INTO james_tasks_v21 (session_id, title, details) VALUES (?, ?, ?)"
+      ).bind(sessionId, title, details).run();
+      return json({ ok: true, taskId: result.meta?.last_row_id ?? null }, 201, origin);
+    }
+    if (action === "memories" && request.method === "GET") {
+      const result = await env.DB.prepare(
+        "SELECT memory_key, memory_value, created_at, updated_at FROM james_memories_v21 WHERE session_id = ? ORDER BY updated_at DESC LIMIT 100"
+      ).bind(sessionId).all();
+      return json({ ok: true, memories: result.results || [] }, 200, origin);
+    }
+    if (action === "memories" && request.method === "POST") {
+      const body = await request.json();
+      const key = String(body.key || "").trim();
+      if (!key || key.length > 100) return json({ ok: false, errorCode: "INVALID_MEMORY_KEY" }, 400, origin);
+      if (body.operation === "delete") {
+        const result = await env.DB.prepare(
+          "DELETE FROM james_memories_v21 WHERE session_id = ? AND memory_key = ?"
+        ).bind(sessionId, key).run();
+        return json({ ok: true, deleted: Number(result.meta?.changes || 0) }, 200, origin);
+      }
+      const value = String(body.value || "").trim();
+      if (!value || value.length > 4000) return json({ ok: false, errorCode: "INVALID_MEMORY_VALUE" }, 400, origin);
+      await env.DB.prepare(
+        "INSERT INTO james_memories_v21 (session_id, memory_key, memory_value) VALUES (?, ?, ?) ON CONFLICT(session_id, memory_key) DO UPDATE SET memory_value = excluded.memory_value, updated_at = datetime('now')"
+      ).bind(sessionId, key, value).run();
+      return json({ ok: true, saved: true }, 200, origin);
+    }
+    return json({ ok: false, errorCode: "UNSUPPORTED_ACTION" }, 404, origin);
+  } catch (error) {
+    console.error("JAMES_DATA_API_FAILED", action, error?.message || "unknown");
+    return json({ ok: false, errorCode: "D1_QUERY_FAILED", error: "O armazenamento solicitado não está disponível ou a migração ainda não foi aplicada." }, 503, origin);
+  }
+}
+
 export default {
   async fetch(request, env) {
     const origin = request.headers.get("Origin") || ORIGIN;
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors(origin) });
+    const action = new URL(request.url).searchParams.get("action");
+    if (action && ["history", "tasks", "memories"].includes(action)) {
+      if (request.method !== "GET" && request.method !== "POST") return json({ ok: false, errorCode: "METHOD_NOT_ALLOWED" }, 405, origin);
+      return dataApi(request, env, origin, action);
+    }
     if (request.method === "GET") {
       const databaseConfigured = Boolean(env.DB);
       let databaseReady = false;
