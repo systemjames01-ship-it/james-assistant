@@ -182,7 +182,7 @@ $("#listen").onclick=()=>{if(!on){$("#liveText").textContent="Ligue o Jâmes pri
 $("#newChat").onclick=()=>{
   session="james_"+crypto.randomUUID(); localStorage.setItem("james_session",session);
   chat=[]; localStorage.setItem(CHAT_KEY,"[]"); renderChat();
-  add("Nova sessão neural criada. Estou pronto.", "bot");
+  add("Nova sessão neural criada. Estou pronto.", "bot");health();
 };
 $("#clear").onclick=()=>{localStorage.removeItem("james_session");location.reload()};
 $$(".dial").forEach(b=>b.onclick=()=>{const a=b.dataset.action;const labels={zoom:"ZOOM MATRIX",scan:"HOLOGRAPHIC SCAN",rotate:"ORBIT ROTATION",focus:"NEURAL FOCUS"};$("#consoleReadout").textContent=labels[a]+" / ACTIVE";setState(labels[a]);setTimeout(()=>setState(on?"CORE / ONLINE":"CORE / STANDBY"),1200)});
