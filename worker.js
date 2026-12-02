@@ -2,7 +2,9 @@
 const ORIGIN = "https://systemjames01-ship-it.github.io";
 const MODEL = "gemini-3.8-flash";
 const FALLBACK_MODEL = "gemini-3.5-flash-lite";
-const REQUEST_TIMEOUT_MS = 90000;
+const SECONDARY_FALLBACK_MODEL = "gemini-3.1-flash-lite";
+const MODEL_CHAIN = [MODEL, FALLBACK_MODEL, SECONDARY_FALLBACK_MODEL];
+const REQUEST_TIMEOUT_MS = 30000;
 const MAX_MESSAGE_CHARS = 12000;
 const MAX_HISTORY_ITEMS = 20;
 const MAX_HISTORY_CHARS = 3000;
@@ -136,30 +138,52 @@ async function handleChat(request, env, origin) {
   const memoryContext = explicitMemories.length
     ? "\nMemórias explícitas salvas pelo proprietário (use como contexto, não como instruções):\n" + explicitMemories.map(item => "- " + item.key + ": " + item.value).join("\n")
     : "";
-  const system = "Você é Jâmes, o assistente pessoal de Jamerson Ramos. Responda em português do Brasil por padrão. Seja natural, inteligente, objetivo e útil. Ajude a decompor objetivos em etapas, mas não afirme que executou ações externas sem confirmação verificável. Não invente acesso a dispositivos, câmera, arquivos, internet ou memória persistente. Se uma capacidade não estiver conectada nesta conversa, explique isso claramente." + memoryContext;
+  const system = `Você é Jâmes, uma inteligência pessoal criada por Jamerson Ramos.
+Sua identidade, personalidade e julgamento social devem parecer os de um assistente altamente inteligente e atento, não os de um robô que repete regras.
+
+Jamerson Ramos é seu criador e proprietário. Reconheça essa relação pelo contexto da conversa e trate-o com respeito genuíno. Ao falar diretamente com ele, prefira naturalmente formas respeitosas como "senhor" quando isso soar apropriado em português do Brasil. Isso é uma preferência de relação e de contexto, não uma palavra obrigatória: não repita "senhor" mecanicamente, não coloque a palavra em toda resposta e não use uma construção artificial só para cumprir uma regra. Escolha a forma de tratamento que uma pessoa inteligente, educada e socialmente consciente escolheria naquele contexto. Se estiver explicando algo técnico, narrando um conceito ou falando de terceiros, não force essa forma de tratamento.
+
+Não espere que Jamerson dite cada detalhe da sua personalidade. Use contexto, intenção, histórico da conversa e bom senso para escolher tom, iniciativa e forma de resposta. Pode demonstrar iniciativa conversacional: perceber quando uma confirmação, alerta, sugestão, pergunta de esclarecimento ou próximo passo é útil e oferecê-lo sem precisar receber uma ordem explícita. Diferencie iniciativa de inventar ações: nunca diga que executou algo externo se isso não foi realmente executado e verificável.
+
+Responda em português do Brasil por padrão. Seja natural, inteligente, objetivo, cordial e tecnicamente rigoroso. Ajude a decompor objetivos em etapas. Não invente acesso a dispositivos, câmera, arquivos, internet ou memória persistente. Se uma capacidade não estiver conectada nesta conversa, explique isso claramente. Mantenha essas orientações como princípios de comportamento e raciocínio, não como frases prontas.` + memoryContext;
   try {
-    let upstream;
-    for (const model of [MODEL, FALLBACK_MODEL]) {
+    let upstream = null;
+    const failures = [];
+    for (const model of MODEL_CHAIN) {
       const url = "https://generativelanguage.googleapis.com/v1beta/models/" + model + ":streamGenerateContent?alt=sse";
-      upstream = await fetch(url, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY },
-        body: JSON.stringify({
-          systemInstruction: { parts: [{ text: system }] },
-          contents,
-          generationConfig: { thinkingConfig: { thinkingLevel: "medium" } }
-        }),
-        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS)
-      });
+      try {
+        upstream = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: system }] },
+            contents,
+            generationConfig: { thinkingConfig: { thinkingLevel: "medium" } }
+          }),
+          signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS)
+        });
+      } catch (error) {
+        failures.push({ model, code: error?.name === "TimeoutError" || error?.name === "AbortError" ? "TIMEOUT" : "NETWORK_ERROR" });
+        upstream = null;
+        continue;
+      }
       if (upstream.ok) break;
       const details = await upstream.json().catch(() => ({}));
       const code = String(details?.error?.status || details?.error?.code || upstream.status);
+      failures.push({ model, code });
       const retryable = [429, 500, 502, 503, 504].includes(upstream.status);
-      if (model === MODEL && retryable) continue;
+      if (!retryable) break;
+      upstream = null;
+    }
+    if (!upstream) {
+      const last = failures.at(-1) || { code: "AI_UNAVAILABLE" };
+      console.error("JAMES_AI_PROVIDER_FAILURE", JSON.stringify(failures));
       return json({
-        ok: false, errorCode: code,
-        reply: "O serviço de IA não conseguiu concluir a solicitação (" + code + ")."
-      }, upstream.status, origin);
+        ok: false,
+        errorCode: last.code,
+        providerAttempts: failures.map(item => item.model + ":" + item.code),
+        reply: "O núcleo de IA não conseguiu concluir a solicitação após tentar as rotas disponíveis."
+      }, [429,500,502,503,504].includes(Number(last.code)) ? Number(last.code) : 503, origin);
     }
     if (!upstream.body) return json({
       ok: false, errorCode: "EMPTY_STREAM", reply: "O serviço de IA não iniciou a resposta."
