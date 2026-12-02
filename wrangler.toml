@@ -1,4 +1,5 @@
 name = "james-ai"
 main = "worker.js"
-compatibility_date = "2026-11-12"
+compatibility_date = "2026-12-02"\ncompatibility_flags = ["nodejs_compat"]
 workers_dev = true
+\n[browser]\nbinding = "BROWSER"\nremote = true\n
