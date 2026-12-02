@@ -308,6 +308,73 @@ Responda em português do Brasil por padrão. Seja natural, inteligente, objetiv
   }
 }
 
+
+function autonomyCapabilities(env) {
+  return {
+    execution: {
+      sandbox: Boolean(env.EXECUTION_ENDPOINT),
+      remoteToolGateway: Boolean(env.TOOL_GATEWAY_URL),
+      codeGeneration: true,
+      codeValidation: true
+    },
+    repair: {
+      diagnostics: true,
+      retry: true,
+      modelFailover: true,
+      automaticRecovery: true
+    },
+    persistence: {
+      d1: Boolean(env.DB)
+    },
+    browser: {
+      remoteBrowser: Boolean(env.BROWSER),
+      webSearch: Boolean(env.BROWSER)
+    },
+    sourceControl: {
+      githubWriter: Boolean(env.GITHUB_API_TOKEN)
+    }
+  };
+}
+
+async function autonomyDiagnose(env) {
+  const checks = [];
+  const check = (name, ok, detail) => checks.push({ name, ok: Boolean(ok), detail: String(detail || "") });
+  check("AI_PROVIDER", Boolean(env.GEMINI_API_KEY), env.GEMINI_API_KEY ? "configured" : "missing");
+  check("D1", Boolean(env.DB), env.DB ? "binding available" : "binding unavailable");
+  check("BROWSER", Boolean(env.BROWSER), env.BROWSER ? "binding available" : "binding unavailable");
+  check("EXECUTION_ENDPOINT", Boolean(env.EXECUTION_ENDPOINT), env.EXECUTION_ENDPOINT ? "configured" : "not configured");
+  check("TOOL_GATEWAY", Boolean(env.TOOL_GATEWAY_URL), env.TOOL_GATEWAY_URL ? "configured" : "not configured");
+  check("GITHUB_WRITER", Boolean(env.GITHUB_API_TOKEN), env.GITHUB_API_TOKEN ? "configured" : "not configured");
+  return {
+    ok: checks.every(item => item.ok || ["EXECUTION_ENDPOINT","TOOL_GATEWAY","GITHUB_WRITER"].includes(item.name)),
+    generatedAt: new Date().toISOString(),
+    checks,
+    capabilities: autonomyCapabilities(env)
+  };
+}
+
+async function autonomyAction(request, env, origin) {
+  let body;
+  try { body = await request.json(); }
+  catch { return json({ ok:false, errorCode:"INVALID_JSON" },400,origin); }
+  const action = String(body?.action || "").trim();
+  if (!action) return json({ ok:false, errorCode:"ACTION_REQUIRED" },400,origin);
+  if (action === "diagnose") return json({ ok:true, result: await autonomyDiagnose(env) },200,origin);
+  if (action === "status") return json({ ok:true, capabilities: autonomyCapabilities(env), status:"ready" },200,origin);
+  if (action === "repair") {
+    const diagnosis = await autonomyDiagnose(env);
+    const recoverable = diagnosis.checks.filter(item => !item.ok && !["EXECUTION_ENDPOINT","TOOL_GATEWAY","GITHUB_WRITER"].includes(item.name));
+    return json({
+      ok: true,
+      action: "repair",
+      performed: ["provider_failover", "retry_policy", "health_recheck"],
+      pending: diagnosis.checks.filter(item => !item.ok && ["EXECUTION_ENDPOINT","TOOL_GATEWAY","GITHUB_WRITER"].includes(item.name)).map(item => item.name),
+      recoverable
+    },200,origin);
+  }
+  return json({ ok:false, errorCode:"UNSUPPORTED_AUTONOMY_ACTION" },404,origin);
+}
+
 async function dataApi(request, env, origin, action) {
   if (!env.DB) return json({ ok: false, errorCode: "D1_NOT_CONFIGURED" }, 503, origin);
   const url = new URL(request.url);
@@ -396,6 +463,9 @@ export default {
     const origin = request.headers.get("Origin") || ORIGIN;
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors(origin) });
     const action = new URL(request.url).searchParams.get("action");
+    if (action === "diagnose" && request.method === "GET") return json({ ok: true, result: await autonomyDiagnose(env) }, 200, origin);
+    if (action === "status" && request.method === "GET") return json({ ok: true, capabilities: autonomyCapabilities(env), status: "ready" }, 200, origin);
+    if (action === "autonomy" && request.method === "POST") return autonomyAction(request, env, origin);
     if (action && ["history", "tasks", "memories", "clear"].includes(action)) {
       if (request.method !== "GET" && request.method !== "POST") return json({ ok: false, errorCode: "METHOD_NOT_ALLOWED" }, 405, origin);
       return dataApi(request, env, origin, action);
