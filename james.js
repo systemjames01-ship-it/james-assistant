@@ -51,10 +51,10 @@ function fileToDataUrl(file){return new Promise((resolve,reject)=>{const reader=
 async function send(t,files=[]){
   t=String(t||"").trim(); if((!t&&!files.length)||busy)return;
   if(files.length>3){add("Envie no máximo três imagens por vez.");return}
-  if(files.some(file=>!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>5*1024*1024)){add("Use imagens JPG, PNG ou WebP de até 5 MB cada.");return}
+  if(files.some(file=>{const mime=file.type||String(file.dataUrl||"").match(/^data:(image\/[^;]+)/)?.[1];const size=file.size||Math.ceil(String(file.dataUrl||"").length*.75);return !["image/jpeg","image/png","image/webp"].includes(mime)||size>5*1024*1024})){add("Use imagens JPG, PNG ou WebP de até 5 MB cada.");return}
   if(!t&&files.length)t="Analise as imagens anexadas.";
   let attachments=[];
-  try{attachments=await Promise.all(files.map(fileToDataUrl))}catch(e){add(e.message);return}
+  try{attachments=await Promise.all(files.map(file=>file.dataUrl?{name:file.name||"imagem.jpg",dataUrl:file.dataUrl}:fileToDataUrl(file)))}catch(e){add(e.message);return}
   add(t+(files.length?" [Imagens anexadas: "+files.map(file=>file.name).join(", ")+"]":""),"user"); busy=true;
   const button=$("#form button"); button.disabled=true; button.innerHTML="RECEBENDO <span>◌</span>";
   setState("CORE / PROCESSING"); $("#liveText").textContent="Jâmes está preparando a resposta…";
@@ -118,7 +118,7 @@ async function turnOn(){on=true;startedAt=Date.now();$("#power").classList.add("
 function turnOff(){on=false;voiceMode=false;stopListening();$("#power").classList.remove("on");$("#powerText").textContent="STANDBY";$("#coreStatus").textContent="STANDBY";$("#coreMode").textContent="DORMANT";$("#coreMessage").textContent="O núcleo está em repouso. Ligue o sistema para iniciar a interface.";setState("CORE / STANDBY");$("#per").textContent="STANDBY";if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}$("#mVoice").textContent="OFF";$("#mVision").textContent="OFF";$("#liveText").textContent="Jâmes aguardando comando.";stopSpeech()}
 $("#power").onclick=()=>on?turnOff():turnOn();
 $("#permBtn").onclick=perms;
-$("#quickVision").onclick=()=>{ $("#visualState").textContent="NOT CONNECTED"; $("#visualStage").innerHTML='<div class="visual-orb"></div><span>VISION MODULE NOT CONNECTED</span>'; $("#mVision").textContent="OFF"; $("#per").textContent="VISION OFF"; add("A visão computacional ainda não está conectada ao núcleo. Nenhuma imagem foi capturada ou analisada."); };
+$("#quickVision").onclick=async()=>{const video=$("#camera");if(!stream||!video.videoWidth||!video.videoHeight){add("Autorize os sensores e aguarde a câmera iniciar antes de capturar uma imagem.");return}const canvas=document.createElement("canvas");canvas.width=video.videoWidth;canvas.height=video.videoHeight;canvas.getContext("2d").drawImage(video,0,0,canvas.width,canvas.height);const dataUrl=canvas.toDataURL("image/jpeg",.82);$("#visualState").textContent="IMAGE CAPTURED";$("#visualStage").innerHTML='<div class="visual-orb"></div><span>IMAGE SENT FOR ANALYSIS</span>';$("#mVision").textContent="IMAGE";$("#per").textContent="IMAGE INPUT";await send("Analise o que aparece nesta imagem da câmera.",[{name:"captura-camera.jpg",dataUrl}]);};
 $$(".tab").forEach(b=>b.onclick=()=>{$$(".tab").forEach(x=>x.classList.remove("active"));$$(".view").forEach(x=>x.classList.remove("active"));b.classList.add("active");$("#"+b.dataset.tab).classList.add("active")});
 $("#form").onsubmit=e=>{e.preventDefault();const v=$("#input").value.trim();const files=[...$("#attachments").files];$("#input").value="";$("#attachments").value="";$("#attachmentLabel").textContent="＋ IMAGEM";send(v,files)};
 $("#attachments").onchange=()=>{$("#attachmentLabel").textContent=$("#attachments").files.length?"＋ "+$("#attachments").files.length+" IMAGEM(NS)":"＋ IMAGEM"};
