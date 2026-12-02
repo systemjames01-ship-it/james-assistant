@@ -4,3 +4,15 @@
 
 .data-manager{margin-top:2px}.data-form{display:flex;gap:6px;margin:10px 0 7px;flex-wrap:wrap}.data-form input{min-width:0;flex:1;border:1px solid #174354;background:#03121b;color:#dffcff;padding:10px;font:inherit;font-size:9px}.data-form button,.data-row button{border:1px solid #1b6176;background:#051822;color:#79dceb;padding:9px 11px;font-size:7px;letter-spacing:1px;cursor:pointer}.data-status{font-size:8px!important;color:#6e9aa6!important;margin:3px 0 8px!important}.data-list{display:grid;gap:5px}.data-row{display:flex;align-items:center;gap:8px;padding:8px;border:1px solid #123543;background:#03111a;color:#a8dbe4;font-size:9px}.data-row .data-row-text{flex:1;min-width:0;overflow-wrap:anywhere}.data-row small{display:block;color:#628d99;font-size:7px;margin-top:3px}.data-row button{padding:6px 8px;white-space:nowrap}.memory-form input:first-child{max-width:145px}
 @media(max-width:430px){.data-form button{padding:8px}.memory-form input:first-child{max-width:100%}.data-row{font-size:8px}}
+
+.action-rail{display:flex;gap:7px;flex-wrap:wrap;margin-top:8px}
+.action-chip{border:1px solid #23768d;background:linear-gradient(110deg,#061e29,#031019);color:#8cecf8;padding:9px 11px;font-size:7px;letter-spacing:1.1px;cursor:pointer;box-shadow:0 0 15px #24dfff0a}
+.action-chip:active{transform:scale(.97);background:#0a2d3b}
+.autonomy-card{position:relative;overflow:hidden}
+.autonomy-card:before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at 90% 10%,#2de3ff12,transparent 35%)}
+.autonomy-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
+.autonomy-grid>div{border:1px solid #123c4b;background:#03121a;padding:10px}
+.autonomy-grid b{display:block;color:#b9f8ff;font-size:10px}
+.autonomy-grid small{display:block;color:#527e89;font-size:6px;letter-spacing:1.2px;margin-top:3px}
+.autonomy-note{margin:9px 0 0!important;font-size:8px!important;color:#6e9da9!important}
+@media(max-width:430px){.autonomy-grid{grid-template-columns:1fr 1fr}.action-chip{flex:1}}
