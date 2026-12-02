@@ -40,6 +40,18 @@ async function saveMessage(db, sessionId, role, content) {
   ).bind(sessionId, role, content.slice(0, MAX_MESSAGE_CHARS)).run();
   return true;
 }
+function parseImageAttachments(value) {
+  if (value == null) return [];
+  if (!Array.isArray(value) || value.length > 3) throw new Error("Envie no máximo três imagens por mensagem.");
+  return value.map(item => {
+    const dataUrl = String(item?.dataUrl || "");
+    const match = dataUrl.match(/^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/]+={0,2})$/);
+    if (!match) throw new Error("Formato de imagem inválido. Use JPG, PNG ou WebP.");
+    const encoded = match[2];
+    if (encoded.length > 7_000_000) throw new Error("Cada imagem deve ter no máximo 5 MB.");
+    return { inlineData: { mimeType: match[1], data: encoded } };
+  });
+}
 function extractText(event) {
   const data = event.split("\n").filter(line => line.startsWith("data:"))
     .map(line => line.slice(5).trim()).join("\n");
@@ -104,7 +116,10 @@ async function handleChat(request, env, origin) {
     }
   }
 
-  const contents = [...history, { role: "user", parts: [{ text: message }] }];
+  let imageParts;
+  try { imageParts = parseImageAttachments(body?.attachments); }
+  catch (error) { return json({ ok: false, errorCode: "INVALID_ATTACHMENT", error: error.message }, 400, origin); }
+  const contents = [...history, { role: "user", parts: [{ text: message }, ...imageParts] }];
   const system = "Você é Jâmes, o assistente pessoal de Jamerson Ramos. Responda em português do Brasil por padrão. Seja natural, inteligente, objetivo e útil. Ajude a decompor objetivos em etapas, mas não afirme que executou ações externas sem confirmação verificável. Não invente acesso a dispositivos, câmera, arquivos, internet ou memória persistente. Se uma capacidade não estiver conectada nesta conversa, explique isso claramente.";
   const url = "https://generativelanguage.googleapis.com/v1beta/models/" + MODEL + ":streamGenerateContent?alt=sse";
 
@@ -141,7 +156,7 @@ async function handleChat(request, env, origin) {
         "Content-Type": "text/event-stream; charset=utf-8",
         "Cache-Control": "no-cache, no-transform",
         "X-Accel-Buffering": "no",
-        "X-James-Memory": persisted ? "d1" : "browser-context"
+        "X-James-Memory": persisted ? "d1" : "browser-context",\n        "X-James-Vision": imageParts.length ? "image-input" : "off"
       }
     });
   } catch (error) {
