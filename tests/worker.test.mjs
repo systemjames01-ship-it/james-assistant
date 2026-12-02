@@ -21,6 +21,25 @@ test("health reports only capabilities actually available", async () => {
   assert.equal(JSON.stringify(body).includes("vision_bridge"), false);
 });
 
+test("health detects empty but migrated D1 tables", async () => {
+  const db = {
+    prepare(sql) {
+      return {
+        bind(name) {
+          return { first: async () => ["james_conversation_messages_v21", "james_tasks_v21", "james_memories_v21"].includes(name) ? { name } : null };
+        }
+      };
+    }
+  };
+  const response = await worker.fetch(new Request("https://worker.test/"), { DB: db });
+  const body = await response.json();
+  assert.equal(body.databaseReady, true);
+  assert.equal(body.tasksReady, true);
+  assert.equal(body.memoriesReady, true);
+  assert.ok(body.capabilities.includes("persistent_tasks"));
+  assert.ok(body.capabilities.includes("explicit_owner_memory"));
+});
+
 test("POST rejects missing API key without contacting provider", async () => {
   const response = await worker.fetch(makeRequest({ message: "Olá" }), {});
   const body = await response.json();
