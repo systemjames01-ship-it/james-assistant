@@ -1,6 +1,7 @@
 /* Jâmes Core — text conversation gateway, versioned contract */
 const ORIGIN = "https://systemjames01-ship-it.github.io";
-const MODEL = "gemini-3.8-flash";\nconst FALLBACK_MODEL = "gemini-3.5-flash-lite";
+const MODEL = "gemini-3.8-flash";
+const FALLBACK_MODEL = "gemini-3.5-flash-lite";
 const REQUEST_TIMEOUT_MS = 90000;
 const MAX_MESSAGE_CHARS = 12000;
 const MAX_HISTORY_ITEMS = 20;
