@@ -1,0 +1,33 @@
+name: Read Jâmes D1 identity
+
+on:
+  push:
+    branches:
+      - james-v5-architecture
+
+permissions:
+  contents: read
+
+jobs:
+  read-d1-identity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Read database metadata without exposing credentials
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: f856fa8ecd90e4f82fb42d0732c7f723
+        run: |
+          test -n "$CLOUDFLARE_API_TOKEN" || { echo "::error::CLOUDFLARE_API_TOKEN is not configured."; exit 1; }
+          response="$(curl --fail --silent --show-error \
+            -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/d1/database")"
+          CF_RESPONSE="$response" node <<'NODE'
+          const payload = JSON.parse(process.env.CF_RESPONSE);
+          if (!payload.success) throw new Error("Cloudflare rejected the read-only D1 metadata request.");
+          const db = (payload.result || []).find(item => item.name === "james-memory");
+          if (!db) throw new Error("D1 database james-memory was not found in this account.");
+          if (!db.uuid) throw new Error("Cloudflare returned no database UUID.");
+          console.log("D1 database:", db.name);
+          console.log("D1 database_id:", db.uuid);
+          NODE
