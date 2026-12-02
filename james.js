@@ -134,6 +134,40 @@ async function resilientHealth(){
   $("#autoLink").textContent="RETRY";$("#autonomyState").textContent="RECOVERY";$("#autonomyNote").textContent="Link neural indisponível. Tentando recuperação automática…";
   return false;
 }
+
+async function autonomyControl(action="status",payload={}) {
+  const url=API+"?action=autonomy&sessionId="+encodeURIComponent(session);
+  const response=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action,...payload}),cache:"no-store"});
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok) throw new Error(data.error||data.errorCode||"Autonomia indisponível.");
+  return data;
+}
+function ensureAutonomyPanel(){
+  if($("#jamesAutonomyPanel"))return;
+  const host=$(".view.active")||document.body;
+  const panel=document.createElement("section");
+  panel.id="jamesAutonomyPanel";
+  panel.className="hud-card";
+  panel.innerHTML='<div class="section-kicker">AUTONOMOUS CORE</div><h3>JÂMES // OPERAÇÃO AUTÔNOMA</h3><div id="jamesAutonomyGrid" class="data-grid"></div><div id="jamesAutonomyReadout">Diagnóstico aguardando.</div><div class="action-rail"><button id="jamesDiag">DIAGNÓSTICO</button><button id="jamesRepair">AUTORREPARO</button></div>';
+  const target=$("#control")||host;
+  target.appendChild(panel);
+  $("#jamesDiag").onclick=async()=>{try{const d=await autonomyControl("diagnose");renderAutonomy(d.result||d)}catch(e){$("#jamesAutonomyReadout").textContent=e.message}};
+  $("#jamesRepair").onclick=async()=>{try{const d=await autonomyControl("repair");renderAutonomy(d);resilientHealth()}catch(e){$("#jamesAutonomyReadout").textContent=e.message}};
+}
+function renderAutonomy(data){
+  const grid=$("#jamesAutonomyGrid"), checks=data?.checks||[];
+  if(grid){grid.replaceChildren();checks.forEach(c=>{const row=document.createElement("div");row.className="data-row";row.innerHTML="<span>"+c.name+"</span><b>"+(c.ok?"ONLINE":"PENDENTE")+"</b>";grid.appendChild(row)})}
+  if($("#jamesAutonomyReadout"))$("#jamesAutonomyReadout").textContent="Motor autônomo: "+(data?.capabilities?"ATIVO":"RECOVERY")+" · "+new Date().toLocaleTimeString("pt-BR");
+}
+async function proactivePulse(){
+  if(!on||busy)return;
+  try{
+    const d=await autonomyControl("status");
+    const caps=d.capabilities||{};
+    const active=Object.values(caps).reduce((n,v)=>n+(typeof v==="object"?Object.values(v).filter(Boolean).length:0),0);
+    if($("#autonomyNote"))$("#autonomyNote").textContent="Núcleo proativo ativo · "+active+" capacidades conectadas · monitoramento contínuo.";
+  }catch{}
+}
 function fileToDataUrl(file){return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve({name:file.name,dataUrl:String(reader.result)});reader.onerror=()=>reject(new Error("Não foi possível ler a imagem."));reader.readAsDataURL(file)})}
 async function send(t,files=[]){
   t=String(t||"").trim(); if((!t&&!files.length)||busy)return;
@@ -211,7 +245,7 @@ async function send(t,files=[]){
     setState(on?"CORE / ONLINE":"CORE / STANDBY");if(voiceMode){$("#avatarState").textContent="OUVINDO";scheduleListening(850);}
   }
 }
-async function turnOn(){on=true;startedAt=Date.now();$("#power").classList.add("on");$("#powerText").textContent="ONLINE";$("#coreStatus").textContent="ONLINE";$("#coreMode").textContent="ACTIVE";$("#coreMessage").textContent="Interface neural iniciada. Sensores aguardando autorização.";setState("CORE / ONLINE");await resilientHealth();$("#liveText").textContent="Link neural estabelecido."; if(healthTimer)clearInterval(healthTimer); healthTimer=setInterval(()=>{if(on&&!busy)resilientHealth()},30000)}
+async function turnOn(){on=true;ensureAutonomyPanel();startedAt=Date.now();$("#power").classList.add("on");$("#powerText").textContent="ONLINE";$("#coreStatus").textContent="ONLINE";$("#coreMode").textContent="ACTIVE";$("#coreMessage").textContent="Interface neural iniciada. Sensores aguardando autorização.";setState("CORE / ONLINE");await resilientHealth();$("#liveText").textContent="Link neural estabelecido."; if(healthTimer)clearInterval(healthTimer); healthTimer=setInterval(()=>{if(on&&!busy){resilientHealth();proactivePulse()}},30000)}
 function turnOff(){on=false; if(healthTimer)clearInterval(healthTimer); healthTimer=null;voiceMode=false;stopListening();$("#power").classList.remove("on");$("#powerText").textContent="STANDBY";$("#coreStatus").textContent="STANDBY";$("#coreMode").textContent="DORMANT";$("#coreMessage").textContent="O núcleo está em repouso. Ligue o sistema para iniciar a interface.";setState("CORE / STANDBY");$("#per").textContent="STANDBY";if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}$("#mVoice").textContent="OFF";$("#mVision").textContent="OFF";$("#liveText").textContent="Jâmes aguardando comando.";stopSpeech()}
 $("#power").onclick=()=>on?turnOff():turnOn();
 $("#permBtn").onclick=perms;
