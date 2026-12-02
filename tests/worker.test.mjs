@@ -240,6 +240,27 @@ test("owner-approved explicit memories are injected into Gemini context", async 
   } finally { globalThis.fetch = originalFetch; }
 });
 
+test("session purge removes messages, tasks and explicit memories only for that session", async () => {
+  const sqlCalls = [];
+  const db = {
+    prepare(sql) {
+      return { bind(...values) {
+        sqlCalls.push({ sql, values });
+        return { run: async () => ({ meta: { changes: 2 } }) };
+      }};
+    }
+  };
+  const response = await worker.fetch(new Request("https://worker.test/?action=clear&sessionId=james_purge_123", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ confirm: true })
+  }), { DB: db });
+  const body = await response.json();
+  assert.equal(response.status, 200);
+  assert.deepEqual(Object.keys(body.cleared).sort(), ["memories", "messages", "tasks"]);
+  assert.equal(sqlCalls.length, 3);
+  assert.ok(sqlCalls.every(call => call.values[0] === "james_purge_123"));
+});
+
 test("D1 failure does not prevent conversation using browser history", async () => {
   const originalFetch = globalThis.fetch;
   let providerCalled = false;
