@@ -156,7 +156,8 @@ async function handleChat(request, env, origin) {
         "Content-Type": "text/event-stream; charset=utf-8",
         "Cache-Control": "no-cache, no-transform",
         "X-Accel-Buffering": "no",
-        "X-James-Memory": persisted ? "d1" : "browser-context",\n        "X-James-Vision": imageParts.length ? "image-input" : "off"
+        "X-James-Memory": persisted ? "d1" : "browser-context",
+        "X-James-Vision": imageParts.length ? "image-input" : "off"
       }
     });
   } catch (error) {
