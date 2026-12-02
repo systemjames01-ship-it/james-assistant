@@ -163,6 +163,40 @@ test("D1 task and explicit-memory APIs enforce session scope", async () => {
   assert.ok(calls.some(call => call.sql.includes("INSERT INTO james_memories_v21")));
 });
 
+test("owner-approved explicit memories are injected into Gemini context", async () => {
+  const originalFetch = globalThis.fetch;
+  let sentBody;
+  const db = {
+    prepare(sql) {
+      return {
+        bind() {
+          if (sql.includes("SELECT role, content")) return { all: async () => ({ results: [] }) };
+          if (sql.includes("SELECT memory_key, memory_value")) return {
+            all: async () => ({ results: [{ memory_key: "project_name", memory_value: "Jâmes" }] })
+          };
+          return { run: async () => ({ meta: { changes: 1 } }) };
+        }
+      };
+    }
+  };
+  globalThis.fetch = async (_url, options) => {
+    sentBody = JSON.parse(options.body);
+    return new Response(
+      'data: {"candidates":[{"content":{"parts":[{"text":"Seu projeto é Jâmes."}]}}]}\\n\\n',
+      { status: 200 }
+    );
+  };
+  try {
+    const response = await worker.fetch(makeRequest({
+      message: "Qual é o nome do projeto?",
+      sessionId: "james_memory_123"
+    }), { GEMINI_API_KEY: "test-key", DB: db });
+    assert.equal(response.status, 200);
+    assert.match(sentBody.systemInstruction.parts[0].text, /project_name: Jâmes/);
+    await response.text();
+  } finally { globalThis.fetch = originalFetch; }
+});
+
 test("D1 failure does not prevent conversation using browser history", async () => {
   const originalFetch = globalThis.fetch;
   let providerCalled = false;
