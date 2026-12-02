@@ -101,7 +101,7 @@
 
   <section id="chat" class="view">
     <div class="section-title"><div><span class="eyebrow">PRIVATE NEURAL CHANNEL</span><h2>Comunicação</h2></div><button id="newChat" class="small-button">＋ NOVA SESSÃO</button></div>
-    <div id="messages" class="messages"></div>
+    <div id="messages" class="messages"></div><div id="actionRail" class="action-rail" aria-live="polite"></div>
     <form id="form" class="composer"><label id="attachmentLabel" class="attach-label" for="attachments">＋ IMAGEM</label><input id="attachments" type="file" accept="image/jpeg,image/png,image/webp" multiple><textarea id="input" rows="1" placeholder="Escreva um comando para Jâmes…"></textarea><button>ENVIAR <span>↗</span></button></form>
   </section>
 
@@ -113,7 +113,7 @@
       <article class="control-card"><div class="card-top"><h3>MEMÓRIA</h3><span>03</span></div><p>Sessão <i id="memoryState">local</i></p><p>Persistência <i>browser</i></p><button id="clear" class="danger-button">PURGAR SESSÃO</button></article>
       <article class="control-card"><div class="card-top"><h3>CONEXÕES</h3><span>04</span></div><p>Android <i>via navegador</i></p><p>Web App <i>online</i></p><p>AI Worker <i id="apiState">offline</i></p><p>Secure Link <i>HTTPS</i></p></article>
       <article class="control-card wide-card"><div class="card-top"><h3>HOLOGRAPHIC MANUAL CONTROL</h3><span>05</span></div><div class="dial-row"><button class="dial" data-action="zoom"><b>◎</b><small>ZOOM</small></button><button class="dial" data-action="scan"><b>⌁</b><small>SCAN</small></button><button class="dial" data-action="rotate"><b>⟳</b><small>ROTATE</small></button><button class="dial" data-action="focus"><b>✦</b><small>FOCUS</small></button></div><div class="console-readout" id="consoleReadout">MANUAL DECK READY / AWAITING INPUT</div></article>
-      <article class="control-card wide-card data-manager">
+      <article class="control-card wide-card autonomy-card"><div class="card-top"><h3>AUTONOMY ENGINE</h3><span id="autonomyState">READY</span></div><div class="autonomy-grid"><div><b id="autoLink">LINK</b><small>CONNECTION</small></div><div><b id="autoRetry">AUTO</b><small>RECOVERY</small></div><div><b id="autoFailover">3</b><small>AI ROUTES</small></div><div><b id="autoMemory">D1/LOCAL</b><small>MEMORY</small></div></div><p class="autonomy-note" id="autonomyNote">Jâmes monitora o núcleo, recupera falhas transitórias e prepara ações contextuais.</p></article><article class="control-card wide-card data-manager">
         <div class="card-top"><h3>TAREFAS DA SESSÃO</h3><span>06 / D1</span></div>
         <form id="taskForm" class="data-form"><input id="taskTitle" maxlength="160" placeholder="Nova tarefa para Jâmes"><button>CRIAR TAREFA</button></form>
         <p id="taskStatus" class="data-status">Aguardando conexão com memória persistente.</p>
