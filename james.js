@@ -45,11 +45,70 @@ function stopListening(){clearTimeout(restartTimer);if(rec){const old=rec;rec=nu
 function scheduleListening(delay=700){clearTimeout(restartTimer);if(voiceMode&&!busy&&on)restartTimer=setTimeout(startListening,delay)}
 function startListening(){if(!voiceMode||busy||!on||recognitionActive)return;if(speechActive||speechSynthesis?.speaking||speechSynthesis?.pending){scheduleListening(500);return}const R=window.SpeechRecognition||window.webkitSpeechRecognition;if(!R){voiceMode=false;$("#liveText").textContent="Reconhecimento de voz indisponível neste navegador.";$("#voiceModeLabel").textContent="VOICE UNAVAILABLE";return}try{const instance=new R();rec=instance;instance.lang="pt-BR";instance.interimResults=false;instance.continuous=false;instance.maxAlternatives=1;instance.onstart=()=>{recognitionActive=true;$("#liveText").textContent="Estou ouvindo. Pode falar.";$("#avatarState").textContent="OUVINDO";$("#mVoice").textContent="OUVINDO";$("#voiceModeLabel").textContent="MICROFONE ATIVO"};instance.onresult=e=>{const heard=e.results&&e.results[0]&&e.results[0][0]?e.results[0][0].transcript.trim():"";if(!heard)return;if(heard.toLowerCase().includes("encerrar conversa")){voiceMode=false;stopListening();$("#liveText").textContent="Conversa por voz encerrada.";$("#voiceModeLabel").textContent="VOICE STANDBY";$("#listen").querySelector("b").textContent="INICIAR CONVERSA";return}send(heard)};instance.onerror=e=>{if(e.error==="not-allowed"||e.error==="service-not-allowed"){voiceMode=false;$("#liveText").textContent="Permissão de microfone negada. Libere o microfone no Chrome.";$("#voiceModeLabel").textContent="MICROFONE BLOQUEADO"}};instance.onend=()=>{recognitionActive=false;if(rec===instance)rec=null;if(voiceMode&&!busy&&!speechActive&&!speechSynthesis?.speaking)scheduleListening(700)};instance.start()}catch(e){recognitionActive=false;scheduleListening(1400)}}
 function setState(v){$("#systemState").textContent=v}
-async function health(){try{const r=await fetch(API,{cache:"no-store"}),x=await r.json();$("#networkState").textContent=x.status==="online"?(x.aiConfigured?"AI LINK / ONLINE":"WORKER ONLINE / AI SEM CHAVE"):"LINK / ERROR";$("#apiState").textContent=x.aiConfigured?"online":"SEM CHAVE";$("#mMemory").textContent=x.databaseConfigured?"D1":"LOCAL";$("#net").textContent="ONLINE";$("#latency").textContent="READY"}catch{$("#networkState").textContent="LINK / OFFLINE";$("#apiState").textContent="offline";$("#net").textContent="OFF";$("#latency").textContent="—"}}
+async function controlRequest(action,method="GET",payload=null){
+  const url=API+"?action="+encodeURIComponent(action)+"&sessionId="+encodeURIComponent(session);
+  const options={method,headers:{"Content-Type":"application/json"}};
+  if(payload)options.body=JSON.stringify(payload);
+  const response=await fetch(url,options);
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(data.error||data.errorCode||"D1 indisponível (HTTP "+response.status+").");
+  return data;
+}
+function renderTasks(tasks){
+  const list=$("#taskList");list.replaceChildren();
+  if(!tasks.length){list.textContent="Nenhuma tarefa nesta sessão.";return}
+  tasks.forEach(task=>{
+    const row=document.createElement("div");row.className="data-row";
+    const label=document.createElement("div");label.className="data-row-text";
+    label.textContent=task.title;
+    const detail=document.createElement("small");detail.textContent=(task.details||"")+(task.status==="completed"?" · CONCLUÍDA":"");
+    label.appendChild(detail);row.appendChild(label);
+    if(task.status!=="completed"){
+      const button=document.createElement("button");button.textContent="CONCLUIR";
+      button.onclick=async()=>{try{await controlRequest("tasks","POST",{operation:"complete",taskId:task.id});await refreshTasks()}catch(error){$("#taskStatus").textContent=error.message}};
+      row.appendChild(button);
+    }
+    list.appendChild(row);
+  });
+}
+async function refreshTasks(){
+  const data=await controlRequest("tasks");renderTasks(data.tasks||[]);
+  $("#taskStatus").textContent=(data.tasks||[]).length+" tarefa(s) persistida(s) nesta sessão.";
+}
+function renderMemories(memories){
+  const list=$("#memoryList");list.replaceChildren();
+  if(!memories.length){list.textContent="Nenhuma memória explícita nesta sessão.";return}
+  memories.forEach(memory=>{
+    const row=document.createElement("div");row.className="data-row";
+    const label=document.createElement("div");label.className="data-row-text";
+    label.textContent=memory.memory_key+": "+memory.memory_value;
+    row.appendChild(label);
+    const button=document.createElement("button");button.textContent="APAGAR";
+    button.onclick=async()=>{try{await controlRequest("memories","POST",{operation:"delete",key:memory.memory_key});await refreshMemories()}catch(error){$("#memoryStatus").textContent=error.message}};
+    row.appendChild(button);list.appendChild(row);
+  });
+}
+async function refreshMemories(){
+  const data=await controlRequest("memories");renderMemories(data.memories||[]);
+  $("#memoryStatus").textContent=(data.memories||[]).length+" memória(s) explícita(s) nesta sessão.";
+}
+async function refreshSessionData(healthData){
+  if(healthData?.tasksReady){try{await refreshTasks()}catch(error){$("#taskStatus").textContent=error.message}}
+  else $("#taskStatus").textContent="Tabela D1 de tarefas indisponível; nenhuma tarefa foi salva na nuvem.";
+  if(healthData?.memoriesReady){try{await refreshMemories()}catch(error){$("#memoryStatus").textContent=error.message}}
+  else $("#memoryStatus").textContent="Tabela D1 de memórias indisponível; nenhuma memória foi salva na nuvem.";
+}
+async function health(){try{const r=await fetch(API,{cache:"no-store"}),x=await r.json();$("#networkState").textContent=x.status==="online"?(x.aiConfigured?"AI LINK / ONLINE":"WORKER ONLINE / AI SEM CHAVE"):"LINK / ERROR";$("#apiState").textContent=x.aiConfigured?"online":"SEM CHAVE";$("#mMemory").textContent=x.databaseReady?"D1":"LOCAL";$("#memoryState").textContent=x.databaseReady?"D1 conectado":"somente navegador";$("#memoryCore").textContent=x.databaseReady?"D1":"LOCAL";$("#net").textContent="ONLINE";$("#latency").textContent="READY";await refreshSessionData(x)}catch{$("#networkState").textContent="LINK / OFFLINE";$("#apiState").textContent="offline";$("#net").textContent="OFF";$("#latency").textContent="—";$("#taskStatus").textContent="Worker indisponível; tarefas não sincronizadas." ;$("#memoryStatus").textContent="Worker indisponível; memórias não sincronizadas."}}
 async function perms(){if(!navigator.mediaDevices?.getUserMedia){add("Este navegador não expõe sensores de mídia.");return false}try{stream=await navigator.mediaDevices.getUserMedia({audio:true,video:true});$("#mic").textContent="authorized";$("#cam").textContent="authorized";$("#mVoice").textContent="ON";$("#mVision").textContent="ON";$("#per").textContent="ACTIVE";$("#camera").srcObject=stream;return true}catch{$("#mic").textContent="blocked";$("#cam").textContent="blocked";add("Microfone/câmera não autorizados. Você pode liberar as permissões nas configurações do navegador.");return false}}
-async function send(t){
-  t=String(t||"").trim(); if(!t||busy)return;
-  add(t,"user"); busy=true;
+function fileToDataUrl(file){return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve({name:file.name,dataUrl:String(reader.result)});reader.onerror=()=>reject(new Error("Não foi possível ler a imagem."));reader.readAsDataURL(file)})}
+async function send(t,files=[]){
+  t=String(t||"").trim(); if((!t&&!files.length)||busy)return;
+  if(files.length>3){add("Envie no máximo três imagens por vez.");return}
+  if(files.some(file=>{const mime=file.type||String(file.dataUrl||"").match(/^data:(image\/[^;]+)/)?.[1];const size=file.size||Math.ceil(String(file.dataUrl||"").length*.75);return !["image/jpeg","image/png","image/webp"].includes(mime)||size>5*1024*1024})){add("Use imagens JPG, PNG ou WebP de até 5 MB cada.");return}
+  if(!t&&files.length)t="Analise as imagens anexadas.";
+  let attachments=[];
+  try{attachments=await Promise.all(files.map(file=>file.dataUrl?{name:file.name||"imagem.jpg",dataUrl:file.dataUrl}:fileToDataUrl(file)))}catch(e){add(e.message);return}
+  add(t+(files.length?" [Imagens anexadas: "+files.map(file=>file.name).join(", ")+"]":""),"user"); busy=true;
   const button=$("#form button"); button.disabled=true; button.innerHTML="RECEBENDO <span>◌</span>";
   setState("CORE / PROCESSING"); $("#liveText").textContent="Jâmes está preparando a resposta…";
   const started=performance.now();
@@ -57,7 +116,7 @@ async function send(t){
   const typing=document.createElement("div"); typing.className="msg bot typing"; typing.textContent="Jâmes está conectando…"; msgs.appendChild(typing); msgs.scrollTop=msgs.scrollHeight;
   let bubble=null,fullText="",firstChunkAt=null,responseData={},speechBuffer="";
   try{
-    const r=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:t,sessionId:session,mode:"text",history})});
+    const r=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:t,sessionId:session,mode:"text",history,attachments})});
     const contentType=r.headers.get("content-type")||"";
     if(!r.ok||!contentType.includes("text/event-stream")){
       responseData=await r.json().catch(()=>({}));
@@ -76,7 +135,7 @@ async function send(t){
       if(!piece)return;
       if(firstChunkAt===null){firstChunkAt=performance.now();$("#latency").textContent="1º trecho "+Math.round(firstChunkAt-started)+"ms";$("#liveText").textContent="Jâmes está respondendo em tempo real."}
       fullText+=piece;
-      if(on){speechBuffer+=piece;const speech=extractSpeechChunks(speechBuffer);speechBuffer=speech.rest;speech.chunks.forEach(queueSpeech)}
+      if(voiceMode){speechBuffer+=piece;const speech=extractSpeechChunks(speechBuffer);speechBuffer=speech.rest;speech.chunks.forEach(queueSpeech)}
       if(!bubble){typing.remove();bubble=document.createElement("div");bubble.className="msg bot";msgs.appendChild(bubble)}
       bubble.textContent=fullText;msgs.scrollTop=msgs.scrollHeight;
     };
@@ -108,21 +167,24 @@ async function send(t){
     setState(on?"CORE / ONLINE":"CORE / STANDBY");if(voiceMode){$("#avatarState").textContent="OUVINDO";scheduleListening(850);}
   }
 }
-async function turnOn(){on=true;startedAt=Date.now();$("#power").classList.add("on");$("#powerText").textContent="ONLINE";$("#coreStatus").textContent="ONLINE";$("#coreMode").textContent="ACTIVE";$("#coreMessage").textContent="Interface neural iniciada. Sensores aguardando autorização.";setState("CORE / ONLINE");await health();speak("Jâmes online. Estou pronto para conversar.");$("#liveText").textContent="Link neural estabelecido."}
+async function turnOn(){on=true;startedAt=Date.now();$("#power").classList.add("on");$("#powerText").textContent="ONLINE";$("#coreStatus").textContent="ONLINE";$("#coreMode").textContent="ACTIVE";$("#coreMessage").textContent="Interface neural iniciada. Sensores aguardando autorização.";setState("CORE / ONLINE");await health();$("#liveText").textContent="Link neural estabelecido."}
 function turnOff(){on=false;voiceMode=false;stopListening();$("#power").classList.remove("on");$("#powerText").textContent="STANDBY";$("#coreStatus").textContent="STANDBY";$("#coreMode").textContent="DORMANT";$("#coreMessage").textContent="O núcleo está em repouso. Ligue o sistema para iniciar a interface.";setState("CORE / STANDBY");$("#per").textContent="STANDBY";if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}$("#mVoice").textContent="OFF";$("#mVision").textContent="OFF";$("#liveText").textContent="Jâmes aguardando comando.";stopSpeech()}
 $("#power").onclick=()=>on?turnOff():turnOn();
 $("#permBtn").onclick=perms;
-$("#quickVision").onclick=async()=>{if(!on){add("Ative o núcleo antes de usar Vision.");return}$("#visualState").textContent="SCANNING";$("#visualStage").innerHTML='<div class="visual-orb"></div><span>SCANNING ENVIRONMENT</span>';$("#liveText").textContent="Jâmes analisando contexto visual…";setTimeout(()=>{$("#visualState").textContent="READY";$("#visualStage").innerHTML='<div class="visual-orb"></div><span>CONTEXT READY</span>';$("#liveText").textContent="Contexto visual pronto."},1800)};
+$("#quickVision").onclick=async()=>{const video=$("#camera");if(!stream||!video.videoWidth||!video.videoHeight){add("Autorize os sensores e aguarde a câmera iniciar antes de capturar uma imagem.");return}const canvas=document.createElement("canvas");canvas.width=video.videoWidth;canvas.height=video.videoHeight;canvas.getContext("2d").drawImage(video,0,0,canvas.width,canvas.height);const dataUrl=canvas.toDataURL("image/jpeg",.82);$("#visualState").textContent="IMAGE CAPTURED";$("#visualStage").innerHTML='<div class="visual-orb"></div><span>IMAGE SENT FOR ANALYSIS</span>';$("#mVision").textContent="IMAGE";$("#per").textContent="IMAGE INPUT";await send("Analise o que aparece nesta imagem da câmera.",[{name:"captura-camera.jpg",dataUrl}]);};
 $$(".tab").forEach(b=>b.onclick=()=>{$$(".tab").forEach(x=>x.classList.remove("active"));$$(".view").forEach(x=>x.classList.remove("active"));b.classList.add("active");$("#"+b.dataset.tab).classList.add("active")});
-$("#form").onsubmit=e=>{e.preventDefault();const v=$("#input").value.trim();$("#input").value="";send(v)};
+$("#taskForm").onsubmit=async e=>{e.preventDefault();const title=$("#taskTitle").value.trim();if(!title)return;try{await controlRequest("tasks","POST",{title});$("#taskTitle").value="";await refreshTasks()}catch(error){$("#taskStatus").textContent=error.message}};
+$("#memoryForm").onsubmit=async e=>{e.preventDefault();const key=$("#memoryKey").value.trim(),value=$("#memoryValue").value.trim();if(!key||!value)return;try{await controlRequest("memories","POST",{key,value});$("#memoryKey").value="";$("#memoryValue").value="";await refreshMemories()}catch(error){$("#memoryStatus").textContent=error.message}};
+$("#form").onsubmit=e=>{e.preventDefault();const v=$("#input").value.trim();const files=[...$("#attachments").files];$("#input").value="";$("#attachments").value="";$("#attachmentLabel").textContent="＋ IMAGEM";send(v,files)};
+$("#attachments").onchange=()=>{$("#attachmentLabel").textContent=$("#attachments").files.length?"＋ "+$("#attachments").files.length+" IMAGEM(NS)":"＋ IMAGEM"};
 $("#input").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();$("#form").requestSubmit()}});
 $("#listen").onclick=()=>{if(!on){$("#liveText").textContent="Ligue o Jâmes primeiro.";return}if(voiceMode){voiceMode=false;stopListening();stopSpeech();$("#listen").querySelector("b").textContent="INICIAR CONVERSA";$("#voiceModeLabel").textContent="VOICE STANDBY";$("#mVoice").textContent="OFF";$("#liveText").textContent="Conversa por voz pausada.";$("#avatarState").textContent="EM ESPERA";return}const R=window.SpeechRecognition||window.webkitSpeechRecognition;if(!R){$("#liveText").textContent="Reconhecimento de voz indisponível neste navegador.";return}voiceMode=true;$("#listen").querySelector("b").textContent="ENCERRAR CONVERSA";$("#voiceModeLabel").textContent="INICIANDO VOZ";$("#mVoice").textContent="ON";$("#liveText").textContent="Conversa contínua ativada. Pode falar.";startListening()};
 $("#newChat").onclick=()=>{
   session="james_"+crypto.randomUUID(); localStorage.setItem("james_session",session);
   chat=[]; localStorage.setItem(CHAT_KEY,"[]"); renderChat();
-  add("Nova sessão neural criada. Estou pronto.", "bot");
+  add("Nova sessão neural criada. Estou pronto.", "bot");health();
 };
-$("#clear").onclick=()=>{localStorage.removeItem("james_session");location.reload()};
+$("#clear").onclick=async()=>{if(!window.confirm("Apagar o histórico, as tarefas e as memórias desta sessão?"))return;let cloudMessage="O D1 não foi apagado.";try{const result=await controlRequest("clear","POST",{confirm:true});const partial=Object.values(result.cleared||{}).some(value=>value===null);cloudMessage=partial?"D1 parcialmente apagado; algumas tabelas ainda não existem.":"Dados desta sessão apagados do D1."}catch(error){cloudMessage="D1 não foi apagado: "+error.message}localStorage.removeItem(CHAT_KEY);chat=[];session="james_"+crypto.randomUUID();localStorage.setItem("james_session",session);renderChat();add("Sessão local apagada. "+cloudMessage);health()};
 $$(".dial").forEach(b=>b.onclick=()=>{const a=b.dataset.action;const labels={zoom:"ZOOM MATRIX",scan:"HOLOGRAPHIC SCAN",rotate:"ORBIT ROTATION",focus:"NEURAL FOCUS"};$("#consoleReadout").textContent=labels[a]+" / ACTIVE";setState(labels[a]);setTimeout(()=>setState(on?"CORE / ONLINE":"CORE / STANDBY"),1200)});
 setInterval(()=>{$("#clock").textContent=new Date().toLocaleTimeString("pt-BR");if(startedAt&&on){const s=Math.floor((Date.now()-startedAt)/1000);$("#uptime").textContent=[Math.floor(s/3600),Math.floor(s/60)%60,s%60].map(v=>String(v).padStart(2,"0")).join(":")}},1000);
 health();
