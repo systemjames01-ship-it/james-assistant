@@ -75,42 +75,39 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: f856fa8ecd90e4f82fb42d0732c7f723
         run: npx --yes wrangler@4 deploy
 
-      - name: Testar saúde do Worker e leitura das tarefas
+      - name: Testar saúde e comunicação do Worker
         env:
           WORKER_URL: https://james-ai.systemjames01.workers.dev
           APP_ORIGIN: https://systemjames01-ship-it.github.io
-          TEST_SESSION: ci_check_${{ github.run_id }}
         run: |
           node --input-type=module <<'NODE'
           const base = process.env.WORKER_URL;
           const headers = { Origin: process.env.APP_ORIGIN };
           const healthResponse = await fetch(base, { headers });
-          if (!healthResponse.ok) throw new Error(`Health check HTTP ${healthResponse.status}`);
+          if (!healthResponse.ok) throw new Error("Health check HTTP " + healthResponse.status);
           const health = await healthResponse.json();
           if (health.status !== "online" || health.service !== "Jâmes AI Worker") {
             throw new Error("Resposta de saúde inesperada: " + JSON.stringify(health));
           }
+          if (!health.aiConfigured) throw new Error("O Worker está online, mas a IA não está configurada.");
           console.log("Health check confirmado:", JSON.stringify(health));
 
-          const tasksUrl = new URL(base);
-          tasksUrl.searchParams.set("action", "tasks");
-          tasksUrl.searchParams.set("sessionId", process.env.TEST_SESSION);
-          const tasksResponse = await fetch(tasksUrl, { headers });
-          const tasks = await tasksResponse.json();
-          if (!tasksResponse.ok || !Array.isArray(tasks.tasks)) {
-            throw new Error("Leitura D1 de tarefas falhou: HTTP " + tasksResponse.status + " " + JSON.stringify(tasks));
+          const chatResponse = await fetch(base, {
+            method: "POST",
+            headers: { ...headers, "Content-Type": "application/json" },
+            body: JSON.stringify({
+              message: "Responda somente: JÂMES ONLINE",
+              sessionId: "ci_chat_smoke_20261202"
+            })
+          });
+          if (!chatResponse.ok) {
+            throw new Error("Teste da comunicação falhou: HTTP " + chatResponse.status + " " + await chatResponse.text());
           }
-          console.log("Leitura D1 de tarefas confirmada; quantidade:", tasks.tasks.length);
-
-          const memoriesUrl = new URL(base);
-          memoriesUrl.searchParams.set("action", "memories");
-          memoriesUrl.searchParams.set("sessionId", process.env.TEST_SESSION);
-          const memoriesResponse = await fetch(memoriesUrl, { headers });
-          const memories = await memoriesResponse.json();
-          if (!memoriesResponse.ok || !Array.isArray(memories.memories)) {
-            throw new Error("Leitura D1 de memória falhou: HTTP " + memoriesResponse.status + " " + JSON.stringify(memories));
+          const stream = await chatResponse.text();
+          if (!/JÂMES ONLINE/i.test(stream)) {
+            throw new Error("O Worker respondeu, mas o teste de comunicação não recebeu o texto esperado: " + stream.slice(0, 1000));
           }
-          console.log("Leitura D1 de memória confirmada; quantidade:", memories.memories.length);
+          console.log("Comunicação de texto confirmada.");
           NODE
 
       - name: Registrar resumo sem segredos
