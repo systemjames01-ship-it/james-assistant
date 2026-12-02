@@ -72,6 +72,47 @@ test("POST streams Gemini response and stores completed assistant turn in D1", a
   }
 });
 
+test("POST forwards validated image attachments to Gemini vision input", async () => {
+  const originalFetch = globalThis.fetch;
+  let sentBody;
+  globalThis.fetch = async (_url, options) => {
+    sentBody = JSON.parse(options.body);
+    return new Response(
+      'data: {"candidates":[{"content":{"parts":[{"text":"A imagem mostra uma paisagem."}]}}]}\\n\\n',
+      { status: 200, headers: { "Content-Type": "text/event-stream" } }
+    );
+  };
+  try {
+    const response = await worker.fetch(makeRequest({
+      message: "Descreva a imagem",
+      sessionId: "james_test_789",
+      attachments: [{ name: "foto.png", dataUrl: "data:image/png;base64,aGVsbG8=" }]
+    }), { GEMINI_API_KEY: "test-key" });
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get("X-James-Vision"), "image-input");
+    const parts = sentBody.contents.at(-1).parts;
+    assert.equal(parts[1].inlineData.mimeType, "image/png");
+    assert.equal(parts[1].inlineData.data, "aGVsbG8=");
+    await response.text();
+  } finally { globalThis.fetch = originalFetch; }
+});
+
+test("POST rejects unsupported image data before calling Gemini", async () => {
+  const originalFetch = globalThis.fetch;
+  let called = false;
+  globalThis.fetch = async () => { called = true; throw new Error("should not run"); };
+  try {
+    const response = await worker.fetch(makeRequest({
+      message: "Analise",
+      attachments: [{ dataUrl: "data:application/pdf;base64,aGVsbG8=" }]
+    }), { GEMINI_API_KEY: "test-key" });
+    const body = await response.json();
+    assert.equal(response.status, 400);
+    assert.equal(body.errorCode, "INVALID_ATTACHMENT");
+    assert.equal(called, false);
+  } finally { globalThis.fetch = originalFetch; }
+});
+
 test("POST rejects malformed session identifiers", async () => {
   const response = await worker.fetch(makeRequest({
     message: "Olá",
