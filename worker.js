@@ -1,5 +1,5 @@
 /* Jâmes Core — text conversation gateway, versioned contract */
-/* Production deploy verification: 2026-12-02 */
+/* Production deploy verification: 2026-12-02 / autonomy core */
 const ORIGIN = "https://systemjames01-ship-it.github.io";
 const MODEL = "gemini-3.8-flash";
 const FALLBACK_MODEL = "gemini-3.5-flash-lite";
