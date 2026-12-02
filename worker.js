@@ -5,6 +5,8 @@ const FALLBACK_MODEL = "gemini-3.5-flash-lite";
 const SECONDARY_FALLBACK_MODEL = "gemini-3.1-flash-lite";
 const MODEL_CHAIN = [MODEL, FALLBACK_MODEL, SECONDARY_FALLBACK_MODEL];
 const REQUEST_TIMEOUT_MS = 30000;
+const RETRY_BACKOFF_BASE_MS = 600;
+const RETRY_BACKOFF_MAX_MS = 5000;
 const MAX_MESSAGE_CHARS = 12000;
 const MAX_HISTORY_ITEMS = 20;
 const MAX_HISTORY_CHARS = 3000;
@@ -25,9 +27,12 @@ async function browserMarkdown(env, url) {
   const text = await result.text();
   try {
     const packet = JSON.parse(text);
+    if (packet?.success === false) throw new Error(packet?.errors?.[0]?.message || "BROWSER_RUN_ERROR");
     if (typeof packet?.result === "string") return packet.result;
     if (typeof packet?.result?.markdown === "string") return packet.result.markdown;
-  } catch {}
+  } catch (error) {
+    if (error?.message && error.message !== "Unexpected token") throw error;
+  }
   return text;
 }
 
@@ -283,7 +288,7 @@ Responda em português do Brasil por padrão. Seja natural, inteligente, objetiv
     return json({
       ok: false,
       errorCode: timeout ? "AI_TIMEOUT" : "NETWORK_ERROR",
-      reply: timeout ? "A conexão com a IA excedeu o limite de 90 segundos." : "Não foi possível conectar ao serviço de IA."
+      reply: timeout ? "A conexão com a IA excedeu o limite configurado de 30 segundos." : "Não foi possível conectar ao serviço de IA."
     }, timeout ? 504 : 502, origin);
   }
 }
