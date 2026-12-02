@@ -4,7 +4,6 @@ on:
   push:
     branches:
       - james-v5-architecture
-  workflow_dispatch:
 
 permissions:
   contents: read
