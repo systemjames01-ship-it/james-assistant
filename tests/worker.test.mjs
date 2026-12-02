@@ -47,6 +47,30 @@ test("POST rejects missing API key without contacting provider", async () => {
   assert.equal(body.errorCode, "NO_API_KEY");
 });
 
+test("temporary primary-model outage retries through the free-tier fallback model", async () => {
+  const originalFetch = globalThis.fetch;
+  const urls = [];
+  globalThis.fetch = async url => {
+    urls.push(String(url));
+    if (urls.length === 1) return new Response(
+      JSON.stringify({ error: { status: "UNAVAILABLE" } }),
+      { status: 503, headers: { "Content-Type": "application/json" } }
+    );
+    return new Response(
+      'data: {"candidates":[{"content":{"parts":[{"text":"Resposta pelo modelo alternativo."}]}}]}\\n\\n',
+      { status: 200, headers: { "Content-Type": "text/event-stream" } }
+    );
+  };
+  try {
+    const response = await worker.fetch(makeRequest({ message: "Teste de recuperação" }), { GEMINI_API_KEY: "test-key" });
+    assert.equal(response.status, 200);
+    assert.equal(urls.length, 2);
+    assert.ok(urls[0].includes("gemini-3.8-flash"));
+    assert.ok(urls[1].includes("gemini-3.5-flash-lite"));
+    assert.match(await response.text(), /Resposta pelo modelo alternativo/);
+  } finally { globalThis.fetch = originalFetch; }
+});
+
 test("POST streams Gemini response and stores completed assistant turn in D1", async () => {
   const originalFetch = globalThis.fetch;
   const inserts = [];
