@@ -47,9 +47,15 @@ function startListening(){if(!voiceMode||busy||!on||recognitionActive)return;if(
 function setState(v){$("#systemState").textContent=v}
 async function health(){try{const r=await fetch(API,{cache:"no-store"}),x=await r.json();$("#networkState").textContent=x.status==="online"?(x.aiConfigured?"AI LINK / ONLINE":"WORKER ONLINE / AI SEM CHAVE"):"LINK / ERROR";$("#apiState").textContent=x.aiConfigured?"online":"SEM CHAVE";$("#mMemory").textContent=x.databaseReady?"D1":"LOCAL";$("#memoryState").textContent=x.databaseReady?"D1 conectado":"somente navegador";$("#memoryCore").textContent=x.databaseReady?"D1":"LOCAL";$("#net").textContent="ONLINE";$("#latency").textContent="READY"}catch{$("#networkState").textContent="LINK / OFFLINE";$("#apiState").textContent="offline";$("#net").textContent="OFF";$("#latency").textContent="—"}}
 async function perms(){if(!navigator.mediaDevices?.getUserMedia){add("Este navegador não expõe sensores de mídia.");return false}try{stream=await navigator.mediaDevices.getUserMedia({audio:true,video:true});$("#mic").textContent="authorized";$("#cam").textContent="authorized";$("#mVoice").textContent="ON";$("#mVision").textContent="ON";$("#per").textContent="ACTIVE";$("#camera").srcObject=stream;return true}catch{$("#mic").textContent="blocked";$("#cam").textContent="blocked";add("Microfone/câmera não autorizados. Você pode liberar as permissões nas configurações do navegador.");return false}}
-async function send(t){
-  t=String(t||"").trim(); if(!t||busy)return;
-  add(t,"user"); busy=true;
+function fileToDataUrl(file){return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve({name:file.name,dataUrl:String(reader.result)});reader.onerror=()=>reject(new Error("Não foi possível ler a imagem."));reader.readAsDataURL(file)})}
+async function send(t,files=[]){
+  t=String(t||"").trim(); if((!t&&!files.length)||busy)return;
+  if(files.length>3){add("Envie no máximo três imagens por vez.");return}
+  if(files.some(file=>!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>5*1024*1024)){add("Use imagens JPG, PNG ou WebP de até 5 MB cada.");return}
+  if(!t&&files.length)t="Analise as imagens anexadas.";
+  let attachments=[];
+  try{attachments=await Promise.all(files.map(fileToDataUrl))}catch(e){add(e.message);return}
+  add(t+(files.length?" [Imagens anexadas: "+files.map(file=>file.name).join(", ")+"]":""),"user"); busy=true;
   const button=$("#form button"); button.disabled=true; button.innerHTML="RECEBENDO <span>◌</span>";
   setState("CORE / PROCESSING"); $("#liveText").textContent="Jâmes está preparando a resposta…";
   const started=performance.now();
