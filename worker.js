@@ -208,7 +208,7 @@ async function dataApi(request, env, origin, action) {
       return json({ ok: true, tasks: result.results || [] }, 200, origin);
     }
     if (action === "tasks" && request.method === "POST") {
-      const body = await request.json();
+      let body; try { body = await request.json(); } catch { return json({ ok: false, errorCode: "INVALID_JSON" }, 400, origin); }
       if (body.operation === "complete") {
         const id = Number(body.taskId);
         if (!Number.isSafeInteger(id) || id < 1) return json({ ok: false, errorCode: "INVALID_TASK_ID" }, 400, origin);
@@ -232,7 +232,7 @@ async function dataApi(request, env, origin, action) {
       return json({ ok: true, memories: result.results || [] }, 200, origin);
     }
     if (action === "memories" && request.method === "POST") {
-      const body = await request.json();
+      let body; try { body = await request.json(); } catch { return json({ ok: false, errorCode: "INVALID_JSON" }, 400, origin); }
       const key = String(body.key || "").trim();
       if (!key || key.length > 100) return json({ ok: false, errorCode: "INVALID_MEMORY_KEY" }, 400, origin);
       if (body.operation === "delete") {
