@@ -264,11 +264,21 @@ export default {
     if (request.method === "GET") {
       const databaseConfigured = Boolean(env.DB);
       let databaseReady = false;
+      let tasksReady = false;
+      let memoriesReady = false;
       if (databaseConfigured) {
-        try {
-          await env.DB.prepare("SELECT 1 AS ok FROM james_conversation_messages_v21 LIMIT 1").first();
-          databaseReady = true;
-        } catch { databaseReady = false; }
+        const tableExists = async name => {
+          const row = await env.DB.prepare(
+            "SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?"
+          ).bind(name).first();
+          return Boolean(row);
+        };
+        try { databaseReady = await tableExists("james_conversation_messages_v21"); }
+        catch { databaseReady = false; }
+        try { tasksReady = await tableExists("james_tasks_v21"); }
+        catch { tasksReady = false; }
+        try { memoriesReady = await tableExists("james_memories_v21"); }
+        catch { memoriesReady = false; }
       }
       return json({
         status: "online",
@@ -276,10 +286,15 @@ export default {
         aiConfigured: Boolean(env.GEMINI_API_KEY),
         databaseConfigured,
         databaseReady,
+        tasksReady,
+        memoriesReady,
         capabilities: [
           "text_chat",
           "browser_conversation_context",
-          ...(databaseReady ? ["persistent_conversation_memory"] : [])
+          "image_vision_input",
+          ...(databaseReady ? ["persistent_conversation_memory"] : []),
+          ...(tasksReady ? ["persistent_tasks"] : []),
+          ...(memoriesReady ? ["explicit_owner_memory"] : [])
         ]
       }, 200, origin);
     }
