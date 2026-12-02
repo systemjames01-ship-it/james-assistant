@@ -50,7 +50,7 @@ function extractText(event) {
       .map(part => typeof part.text === "string" ? part.text : "").join("");
   } catch { return ""; }
 }
-function streamWithPersistence(upstream, db, sessionId) {
+function streamWithPersistence(upstream, db, sessionId, userMessage) {
   const decoder = new TextDecoder();
   let buffer = "";
   let answer = "";
@@ -66,7 +66,7 @@ function streamWithPersistence(upstream, db, sessionId) {
       buffer += decoder.decode();
       if (buffer.trim()) answer += extractText(buffer);
       if (answer.trim()) {
-        try { await saveMessage(db, sessionId, "model", answer); }
+        try { await saveMessage(db, sessionId, "user", userMessage); await saveMessage(db, sessionId, "model", answer); }
         catch (error) { console.error("JAMES_D1_WRITE_FAILED", error?.message || "unknown"); }
       }
     }
@@ -133,7 +133,7 @@ async function handleChat(request, env, origin) {
     }, 502, origin);
 
     const stream = env.DB && sessionId
-      ? streamWithPersistence(upstream.body, env.DB, sessionId)
+      ? streamWithPersistence(upstream.body, env.DB, sessionId, message)
       : upstream.body;
     return new Response(stream, {
       status: 200,
