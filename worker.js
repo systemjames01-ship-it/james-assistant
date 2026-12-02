@@ -8,6 +8,7 @@ const MODEL_CHAIN = [MODEL, FALLBACK_MODEL, SECONDARY_FALLBACK_MODEL];
 const REQUEST_TIMEOUT_MS = 30000;
 const RETRY_BACKOFF_BASE_MS = 600;
 const RETRY_BACKOFF_MAX_MS = 5000;
+const PROVIDER_RETRIES = 2;
 const MAX_MESSAGE_CHARS = 12000;
 const MAX_HISTORY_ITEMS = 20;
 const MAX_HISTORY_CHARS = 3000;
@@ -230,29 +231,40 @@ Responda em português do Brasil por padrão. Seja natural, inteligente, objetiv
     const failures = [];
     for (const model of MODEL_CHAIN) {
       const url = "https://generativelanguage.googleapis.com/v1beta/models/" + model + ":streamGenerateContent?alt=sse";
-      try {
-        upstream = await fetch(url, {
-          method: "POST",
-          headers: { "Content-Type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY },
-          body: JSON.stringify({
-            systemInstruction: { parts: [{ text: system }] },
-            contents,
-            generationConfig: { thinkingConfig: { thinkingLevel: "medium" } }
-          }),
-          signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS)
-        });
-      } catch (error) {
-        failures.push({ model, code: error?.name === "TimeoutError" || error?.name === "AbortError" ? "TIMEOUT" : "NETWORK_ERROR" });
+      for (let attempt = 0; attempt <= PROVIDER_RETRIES; attempt++) {
+        try {
+          upstream = await fetch(url, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY, "Connection": "keep-alive" },
+            body: JSON.stringify({
+              systemInstruction: { parts: [{ text: system }] },
+              contents,
+              generationConfig: { thinkingConfig: { thinkingLevel: "medium" } }
+            }),
+            signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS)
+          });
+        } catch (error) {
+          const code = error?.name === "TimeoutError" || error?.name === "AbortError" ? "TIMEOUT" : "NETWORK_ERROR";
+          failures.push({ model, attempt: attempt + 1, code });
+          upstream = null;
+          if (attempt < PROVIDER_RETRIES) {
+            const wait = Math.min(RETRY_BACKOFF_MAX_MS, RETRY_BACKOFF_BASE_MS * (2 ** attempt));
+            await new Promise(resolve => setTimeout(resolve, wait));
+            continue;
+          }
+          break;
+        }
+        if (upstream.ok) break;
+        const details = await upstream.json().catch(() => ({}));
+        const code = String(details?.error?.status || details?.error?.code || upstream.status);
+        failures.push({ model, attempt: attempt + 1, code });
+        const retryable = [408, 429, 500, 502, 503, 504].includes(upstream.status);
         upstream = null;
-        continue;
+        if (!retryable || attempt >= PROVIDER_RETRIES) break;
+        const wait = Math.min(RETRY_BACKOFF_MAX_MS, RETRY_BACKOFF_BASE_MS * (2 ** attempt));
+        await new Promise(resolve => setTimeout(resolve, wait));
       }
-      if (upstream.ok) break;
-      const details = await upstream.json().catch(() => ({}));
-      const code = String(details?.error?.status || details?.error?.code || upstream.status);
-      failures.push({ model, code });
-      const retryable = [429, 500, 502, 503, 504].includes(upstream.status);
-      if (!retryable) break;
-      upstream = null;
+      if (upstream?.ok) break;
     }
     if (!upstream) {
       const last = failures.at(-1) || { code: "AI_UNAVAILABLE" };
@@ -281,7 +293,9 @@ Responda em português do Brasil por padrão. Seja natural, inteligente, objetiv
         "X-James-Memory": persisted ? "d1" : "browser-context",
         "X-James-Vision": imageParts.length ? "image-input" : "off",
         "X-James-Web": webStatus,
-        "X-James-Web-Sources": String(webSources.length)
+        "X-James-Web-Sources": String(webSources.length),
+        "X-James-Retry": String(failures.length ? failures.length : 0),
+        "X-James-Provider": upstream ? "online" : "failed"
       }
     });
   } catch (error) {
@@ -408,6 +422,8 @@ export default {
       return json({
         status: "online",
         service: "Jâmes AI Worker",
+        autonomyEngine: true,
+        resilience: { retry: true, exponentialBackoff: true, modelFailover: true },
         aiConfigured: Boolean(env.GEMINI_API_KEY),
         databaseConfigured,
         databaseReady,
