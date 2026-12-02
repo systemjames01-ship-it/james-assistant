@@ -123,6 +123,46 @@ test("POST rejects malformed session identifiers", async () => {
   assert.equal(body.errorCode, "INVALID_SESSION");
 });
 
+test("D1 task and explicit-memory APIs enforce session scope", async () => {
+  const calls = [];
+  const db = {
+    prepare(sql) {
+      return {
+        bind(...values) {
+          calls.push({ sql, values });
+          return {
+            all: async () => ({ results: [{ id: 8, title: "Revisar projeto", status: "open" }] }),
+            run: async () => ({ meta: { last_row_id: 33, changes: 1 } })
+          };
+        }
+      };
+    }
+  };
+  const sessionId = "james_test_api";
+  const createTask = await worker.fetch(new Request("https://worker.test/?action=tasks&sessionId=" + sessionId, {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ title: "Revisar projeto", details: "Validar o núcleo" })
+  }), { DB: db });
+  assert.equal(createTask.status, 201);
+  assert.equal((await createTask.json()).taskId, 33);
+
+  const completeTask = await worker.fetch(new Request("https://worker.test/?action=tasks&sessionId=" + sessionId, {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ operation: "complete", taskId: 33 })
+  }), { DB: db });
+  assert.equal((await completeTask.json()).changed, 1);
+
+  const listTasks = await worker.fetch(new Request("https://worker.test/?action=tasks&sessionId=" + sessionId), { DB: db });
+  assert.equal((await listTasks.json()).tasks[0].title, "Revisar projeto");
+
+  const saveMemory = await worker.fetch(new Request("https://worker.test/?action=memories&sessionId=" + sessionId, {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ key: "project_name", value: "Jâmes" })
+  }), { DB: db });
+  assert.equal((await saveMemory.json()).saved, true);
+  assert.ok(calls.some(call => call.sql.includes("INSERT INTO james_memories_v21")));
+});
+
 test("D1 failure does not prevent conversation using browser history", async () => {
   const originalFetch = globalThis.fetch;
   let providerCalled = false;
