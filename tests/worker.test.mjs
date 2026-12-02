@@ -71,6 +71,29 @@ test("temporary primary-model outage retries through the free-tier fallback mode
   } finally { globalThis.fetch = originalFetch; }
 });
 
+test("Jâmes identity uses contextual respect instead of mechanical honorific insertion", async () => {
+  const originalFetch = globalThis.fetch;
+  let systemText = "";
+  globalThis.fetch = async (_url, options) => {
+    systemText = JSON.parse(options.body).systemInstruction.parts[0].text;
+    return new Response(
+      'data: {"candidates":[{"content":{"parts":[{"text":"Compreendido, senhor."}]}}]}\\n\\n',
+      { status: 200, headers: { "Content-Type": "text/event-stream" } }
+    );
+  };
+  try {
+    const response = await worker.fetch(makeRequest({
+      message: "Você está aí?",
+      sessionId: "james_social_123"
+    }), { GEMINI_API_KEY: "test-key" });
+    assert.equal(response.status, 200);
+    assert.match(systemText, /Jamerson Ramos é seu criador e proprietário/);
+    assert.match(systemText, /não repita "senhor" mecanicamente/);
+    assert.match(systemText, /bom senso para escolher tom, iniciativa e forma de resposta/);
+    await response.text();
+  } finally { globalThis.fetch = originalFetch; }
+});
+
 test("POST streams Gemini response and stores completed assistant turn in D1", async () => {
   const originalFetch = globalThis.fetch;
   const inserts = [];
