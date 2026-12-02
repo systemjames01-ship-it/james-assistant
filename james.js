@@ -6,6 +6,8 @@ const msgs=$("#messages");
 const CHAT_KEY="james_chat_v4";
 let chat=JSON.parse(localStorage.getItem(CHAT_KEY)||"[]");
 let busy=false;
+let healthTimer=null;
+let lastHealth=0;
 let speechQueue=[],speechActive=false;
 function add(t,w="bot",save=true){
   const d=document.createElement("div"); d.className="msg "+w; d.textContent=t;
@@ -100,6 +102,38 @@ async function refreshSessionData(healthData){
 }
 async function health(){try{const r=await fetch(API,{cache:"no-store"}),x=await r.json();$("#networkState").textContent=x.status==="online"?(x.aiConfigured?"AI LINK / ONLINE":"WORKER ONLINE / AI SEM CHAVE"):"LINK / ERROR";$("#apiState").textContent=x.aiConfigured?"online":"SEM CHAVE";$("#mMemory").textContent=x.databaseReady?"D1":"LOCAL";$("#memoryState").textContent=x.databaseReady?"D1 conectado":"somente navegador";$("#memoryCore").textContent=x.databaseReady?"D1":"LOCAL";$("#net").textContent="ONLINE";$("#latency").textContent="READY";await refreshSessionData(x)}catch{$("#networkState").textContent="LINK / OFFLINE";$("#apiState").textContent="offline";$("#net").textContent="OFF";$("#latency").textContent="—";$("#taskStatus").textContent="Worker indisponível; tarefas não sincronizadas." ;$("#memoryStatus").textContent="Worker indisponível; memórias não sincronizadas."}}
 async function perms(){if(!navigator.mediaDevices?.getUserMedia){add("Este navegador não expõe sensores de mídia.");return false}try{stream=await navigator.mediaDevices.getUserMedia({audio:true,video:true});$("#mic").textContent="authorized";$("#cam").textContent="authorized";$("#mVoice").textContent="ON";$("#mVision").textContent="ON";$("#per").textContent="ACTIVE";$("#camera").srcObject=stream;return true}catch{$("#mic").textContent="blocked";$("#cam").textContent="blocked";add("Microfone/câmera não autorizados. Você pode liberar as permissões nas configurações do navegador.");return false}}
+function renderActions(actions=[]){
+  const rail=$("#actionRail"); if(!rail)return;
+  rail.replaceChildren();
+  const normalized=Array.isArray(actions)?actions.slice(0,5):[];
+  normalized.forEach(action=>{
+    const b=document.createElement("button"); b.className="action-chip";
+    b.textContent=String(action.label||"AÇÃO").slice(0,40);
+    b.onclick=async()=>{try{await (action.run||(()=>{}))();}catch{}};
+    rail.appendChild(b);
+  });
+}
+function contextActions(text){
+  const value=String(text||"").toLowerCase(), actions=[];
+  actions.push({label:"COPIAR RESPOSTA",run:async()=>{
+    const last=[...msgs.querySelectorAll(".msg.bot")].at(-1)?.textContent||"";
+    if(last) await navigator.clipboard?.writeText(last);
+  }});
+  if(/pesquis|internet|site|notícia|preço|agora|hoje/.test(value)) actions.push({label:"PESQUISAR NA WEB",run:async()=>send("Pesquise na Internet e traga fontes sobre: "+text)});
+  if(/imagem|foto|câmera|visual/.test(value)) actions.push({label:"ATIVAR VISÃO",run:()=>$("#quickVision").click()});
+  actions.push({label:"FALAR RESPOSTA",run:()=>speak([...msgs.querySelectorAll(".msg.bot")].at(-1)?.textContent||"")});
+  return actions;
+}
+async function resilientHealth(){
+  const started=performance.now();
+  for(let attempt=0;attempt<3;attempt++){
+    try{await health();lastHealth=Date.now();$("#autoLink").textContent="ONLINE";$("#autoRetry").textContent="AUTO";$("#autonomyState").textContent="SELF-HEALING";$("#autonomyNote").textContent="Núcleo monitorado / recuperação automática ativa / latência "+Math.round(performance.now()-started)+" ms.";return true}
+    catch{}
+    await new Promise(resolve=>setTimeout(resolve,Math.min(4000,500*(2**attempt))));
+  }
+  $("#autoLink").textContent="RETRY";$("#autonomyState").textContent="RECOVERY";$("#autonomyNote").textContent="Link neural indisponível. Tentando recuperação automática…";
+  return false;
+}
 function fileToDataUrl(file){return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve({name:file.name,dataUrl:String(reader.result)});reader.onerror=()=>reject(new Error("Não foi possível ler a imagem."));reader.readAsDataURL(file)})}
 async function send(t,files=[]){
   t=String(t||"").trim(); if((!t&&!files.length)||busy)return;
@@ -116,7 +150,15 @@ async function send(t,files=[]){
   const typing=document.createElement("div"); typing.className="msg bot typing"; typing.textContent="Jâmes está conectando…"; msgs.appendChild(typing); msgs.scrollTop=msgs.scrollHeight;
   let bubble=null,fullText="",firstChunkAt=null,responseData={},speechBuffer="";
   try{
-    const r=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:t,sessionId:session,mode:"text",history,attachments})});
+    let r=null, lastError=null;
+    for(let attempt=0;attempt<3;attempt++){
+      try{
+        r=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:t,sessionId:session,mode:"text",history,attachments}),cache:"no-store"});
+        if(r.ok||![408,429,500,502,503,504].includes(r.status))break;
+      }catch(error){lastError=error}
+      await new Promise(resolve=>setTimeout(resolve,Math.min(5000,600*(2**attempt))));
+    }
+    if(!r) throw Error(lastError?.message||"Falha de conexão.");
     const contentType=r.headers.get("content-type")||"";
     if(!r.ok||!contentType.includes("text/event-stream")){
       responseData=await r.json().catch(()=>({}));
@@ -153,6 +195,7 @@ async function send(t,files=[]){
     chat.push({role:"model",text:fullText});chat=chat.slice(-40);localStorage.setItem(CHAT_KEY,JSON.stringify(chat));
     $("#latency").textContent="1º trecho "+Math.round(firstChunkAt-started)+"ms · total "+Math.round(performance.now()-started)+"ms";
     $("#liveText").textContent="Resposta concluída.";
+    renderActions(contextActions(t));
     if(on&&speechBuffer.trim()){extractSpeechChunks(speechBuffer,true).chunks.forEach(queueSpeech);speechBuffer="";}
   }catch(e){
     typing.remove();
@@ -162,13 +205,14 @@ async function send(t,files=[]){
     const code=responseData.errorCode||responseData.code||"STREAM_OR_NETWORK_ERROR";
     add((fullText?"A conexão foi interrompida. Parte da resposta foi preservada. ":"")+"Falha no núcleo de IA: "+(e?.message||"erro de comunicação")+". Código: "+code+".","bot");
     $("#liveText").textContent="Falha no link neural.";
+    $("#autonomyState").textContent="RECOVERING"; $("#autonomyNote").textContent="Falha detectada. O núcleo tentará recuperar a conexão automaticamente.";
   }finally{
     busy=false; button.disabled=false; button.innerHTML="ENVIAR <span>↗</span>";
     setState(on?"CORE / ONLINE":"CORE / STANDBY");if(voiceMode){$("#avatarState").textContent="OUVINDO";scheduleListening(850);}
   }
 }
-async function turnOn(){on=true;startedAt=Date.now();$("#power").classList.add("on");$("#powerText").textContent="ONLINE";$("#coreStatus").textContent="ONLINE";$("#coreMode").textContent="ACTIVE";$("#coreMessage").textContent="Interface neural iniciada. Sensores aguardando autorização.";setState("CORE / ONLINE");await health();$("#liveText").textContent="Link neural estabelecido."}
-function turnOff(){on=false;voiceMode=false;stopListening();$("#power").classList.remove("on");$("#powerText").textContent="STANDBY";$("#coreStatus").textContent="STANDBY";$("#coreMode").textContent="DORMANT";$("#coreMessage").textContent="O núcleo está em repouso. Ligue o sistema para iniciar a interface.";setState("CORE / STANDBY");$("#per").textContent="STANDBY";if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}$("#mVoice").textContent="OFF";$("#mVision").textContent="OFF";$("#liveText").textContent="Jâmes aguardando comando.";stopSpeech()}
+async function turnOn(){on=true;startedAt=Date.now();$("#power").classList.add("on");$("#powerText").textContent="ONLINE";$("#coreStatus").textContent="ONLINE";$("#coreMode").textContent="ACTIVE";$("#coreMessage").textContent="Interface neural iniciada. Sensores aguardando autorização.";setState("CORE / ONLINE");await resilientHealth();$("#liveText").textContent="Link neural estabelecido."; if(healthTimer)clearInterval(healthTimer); healthTimer=setInterval(()=>{if(on&&!busy)resilientHealth()},30000)}
+function turnOff(){on=false; if(healthTimer)clearInterval(healthTimer); healthTimer=null;voiceMode=false;stopListening();$("#power").classList.remove("on");$("#powerText").textContent="STANDBY";$("#coreStatus").textContent="STANDBY";$("#coreMode").textContent="DORMANT";$("#coreMessage").textContent="O núcleo está em repouso. Ligue o sistema para iniciar a interface.";setState("CORE / STANDBY");$("#per").textContent="STANDBY";if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}$("#mVoice").textContent="OFF";$("#mVision").textContent="OFF";$("#liveText").textContent="Jâmes aguardando comando.";stopSpeech()}
 $("#power").onclick=()=>on?turnOff():turnOn();
 $("#permBtn").onclick=perms;
 $("#quickVision").onclick=async()=>{const video=$("#camera");if(!stream||!video.videoWidth||!video.videoHeight){add("Autorize os sensores e aguarde a câmera iniciar antes de capturar uma imagem.");return}const canvas=document.createElement("canvas");canvas.width=video.videoWidth;canvas.height=video.videoHeight;canvas.getContext("2d").drawImage(video,0,0,canvas.width,canvas.height);const dataUrl=canvas.toDataURL("image/jpeg",.82);$("#visualState").textContent="IMAGE CAPTURED";$("#visualStage").innerHTML='<div class="visual-orb"></div><span>IMAGE SENT FOR ANALYSIS</span>';$("#mVision").textContent="IMAGE";$("#per").textContent="IMAGE INPUT";await send("Analise o que aparece nesta imagem da câmera.",[{name:"captura-camera.jpg",dataUrl}]);};
