@@ -113,6 +113,18 @@
       <article class="control-card"><div class="card-top"><h3>MEMÓRIA</h3><span>03</span></div><p>Sessão <i id="memoryState">local</i></p><p>Persistência <i>browser</i></p><button id="clear" class="danger-button">PURGAR SESSÃO</button></article>
       <article class="control-card"><div class="card-top"><h3>CONEXÕES</h3><span>04</span></div><p>Android <i>via navegador</i></p><p>Web App <i>online</i></p><p>AI Worker <i id="apiState">offline</i></p><p>Secure Link <i>HTTPS</i></p></article>
       <article class="control-card wide-card"><div class="card-top"><h3>HOLOGRAPHIC MANUAL CONTROL</h3><span>05</span></div><div class="dial-row"><button class="dial" data-action="zoom"><b>◎</b><small>ZOOM</small></button><button class="dial" data-action="scan"><b>⌁</b><small>SCAN</small></button><button class="dial" data-action="rotate"><b>⟳</b><small>ROTATE</small></button><button class="dial" data-action="focus"><b>✦</b><small>FOCUS</small></button></div><div class="console-readout" id="consoleReadout">MANUAL DECK READY / AWAITING INPUT</div></article>
+      <article class="control-card wide-card data-manager">
+        <div class="card-top"><h3>TAREFAS DA SESSÃO</h3><span>06 / D1</span></div>
+        <form id="taskForm" class="data-form"><input id="taskTitle" maxlength="160" placeholder="Nova tarefa para Jâmes"><button>CRIAR TAREFA</button></form>
+        <p id="taskStatus" class="data-status">Aguardando conexão com memória persistente.</p>
+        <div id="taskList" class="data-list"></div>
+      </article>
+      <article class="control-card wide-card data-manager">
+        <div class="card-top"><h3>MEMÓRIA EXPLÍCITA DA SESSÃO</h3><span>07 / D1</span></div>
+        <form id="memoryForm" class="data-form memory-form"><input id="memoryKey" maxlength="100" placeholder="Chave (ex.: objetivo)"><input id="memoryValue" maxlength="4000" placeholder="Informação que Jâmes deve lembrar"><button>SALVAR MEMÓRIA</button></form>
+        <p id="memoryStatus" class="data-status">Memórias só são salvas quando você as registra aqui.</p>
+        <div id="memoryList" class="data-list"></div>
+      </article>
     </div>
   </section>
 </main>
