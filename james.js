@@ -57,7 +57,7 @@ async function send(t){
   const typing=document.createElement("div"); typing.className="msg bot typing"; typing.textContent="Jâmes está conectando…"; msgs.appendChild(typing); msgs.scrollTop=msgs.scrollHeight;
   let bubble=null,fullText="",firstChunkAt=null,responseData={},speechBuffer="";
   try{
-    const r=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:t,sessionId:session,mode:"text",history})});
+    const r=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:t,sessionId:session,mode:"text",history,attachments})});
     const contentType=r.headers.get("content-type")||"";
     if(!r.ok||!contentType.includes("text/event-stream")){
       responseData=await r.json().catch(()=>({}));
@@ -114,7 +114,7 @@ $("#power").onclick=()=>on?turnOff():turnOn();
 $("#permBtn").onclick=perms;
 $("#quickVision").onclick=()=>{ $("#visualState").textContent="NOT CONNECTED"; $("#visualStage").innerHTML='<div class="visual-orb"></div><span>VISION MODULE NOT CONNECTED</span>'; $("#mVision").textContent="OFF"; $("#per").textContent="VISION OFF"; add("A visão computacional ainda não está conectada ao núcleo. Nenhuma imagem foi capturada ou analisada."); };
 $$(".tab").forEach(b=>b.onclick=()=>{$$(".tab").forEach(x=>x.classList.remove("active"));$$(".view").forEach(x=>x.classList.remove("active"));b.classList.add("active");$("#"+b.dataset.tab).classList.add("active")});
-$("#form").onsubmit=e=>{e.preventDefault();const v=$("#input").value.trim();$("#input").value="";send(v)};
+$("#form").onsubmit=e=>{e.preventDefault();const v=$("#input").value.trim();const files=[...$("#attachments").files];$("#input").value="";$("#attachments").value="";$("#attachmentLabel").textContent="＋ IMAGEM";send(v,files)};\n$("#attachments").onchange=()=>{$("#attachmentLabel").textContent=$("#attachments").files.length?"＋ "+$("#attachments").files.length+" IMAGEM(NS)":"＋ IMAGEM"};
 $("#input").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();$("#form").requestSubmit()}});
 $("#listen").onclick=()=>{if(!on){$("#liveText").textContent="Ligue o Jâmes primeiro.";return}if(voiceMode){voiceMode=false;stopListening();stopSpeech();$("#listen").querySelector("b").textContent="INICIAR CONVERSA";$("#voiceModeLabel").textContent="VOICE STANDBY";$("#mVoice").textContent="OFF";$("#liveText").textContent="Conversa por voz pausada.";$("#avatarState").textContent="EM ESPERA";return}const R=window.SpeechRecognition||window.webkitSpeechRecognition;if(!R){$("#liveText").textContent="Reconhecimento de voz indisponível neste navegador.";return}voiceMode=true;$("#listen").querySelector("b").textContent="ENCERRAR CONVERSA";$("#voiceModeLabel").textContent="INICIANDO VOZ";$("#mVoice").textContent="ON";$("#liveText").textContent="Conversa contínua ativada. Pode falar.";startListening()};
 $("#newChat").onclick=()=>{
