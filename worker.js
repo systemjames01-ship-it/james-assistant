@@ -196,6 +196,22 @@ async function dataApi(request, env, origin, action) {
   if (!SESSION_RE.test(sessionId)) return json({ ok: false, errorCode: "INVALID_SESSION" }, 400, origin);
 
   try {
+    if (action === "clear" && request.method === "POST") {
+      let body; try { body = await request.json(); } catch { return json({ ok: false, errorCode: "INVALID_JSON" }, 400, origin); }
+      if (body.confirm !== true) return json({ ok: false, errorCode: "CONFIRMATION_REQUIRED" }, 400, origin);
+      const cleared = {};
+      for (const [key, table] of [
+        ["messages", "james_conversation_messages_v21"],
+        ["tasks", "james_tasks_v21"],
+        ["memories", "james_memories_v21"]
+      ]) {
+        try {
+          const result = await env.DB.prepare("DELETE FROM " + table + " WHERE session_id = ?").bind(sessionId).run();
+          cleared[key] = Number(result.meta?.changes || 0);
+        } catch { cleared[key] = null; }
+      }
+      return json({ ok: true, cleared }, 200, origin);
+    }
     if (action === "history" && request.method === "GET") {
       const result = await env.DB.prepare(
         "SELECT id, role, content, created_at FROM james_conversation_messages_v21 WHERE session_id = ? ORDER BY id DESC LIMIT 100"
@@ -261,7 +277,7 @@ export default {
     const origin = request.headers.get("Origin") || ORIGIN;
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors(origin) });
     const action = new URL(request.url).searchParams.get("action");
-    if (action && ["history", "tasks", "memories"].includes(action)) {
+    if (action && ["history", "tasks", "memories", "clear"].includes(action)) {
       if (request.method !== "GET" && request.method !== "POST") return json({ ok: false, errorCode: "METHOD_NOT_ALLOWED" }, 405, origin);
       return dataApi(request, env, origin, action);
     }
