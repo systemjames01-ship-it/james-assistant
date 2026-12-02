@@ -6,4 +6,3 @@ workers_dev = true
 
 [browser]
 binding = "BROWSER"
-remote = true
