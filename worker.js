@@ -97,7 +97,6 @@ async function handleChat(request, env, origin) {
   if (env.DB && sessionId) {
     try {
       history = await loadHistory(env.DB, sessionId);
-      await saveMessage(env.DB, sessionId, "user", message);
       persisted = true;
     } catch (error) {
       console.error("JAMES_D1_READ_WRITE_FAILED", error?.message || "unknown");
