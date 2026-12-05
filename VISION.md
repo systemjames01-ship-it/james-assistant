@@ -71,3 +71,14 @@ A inspiração Stark é estética e conceitual; não se deve afirmar que tecnolo
 6. Conectar sandbox de execução e ferramentas externas somente depois de configurar e testar os serviços correspondentes.
 7. Evoluir a interface para visualização 3D/espacial e integração gradual com hardware.
 
+
+
+## Atualização 2026-12-05 — Jâmes 5.1
+
+- Criada a Oficina de Projetos no Laboratório de Criação.
+- Projetos podem ser registrados localmente com nome, tipo, descrição e etapa de evolução: Conceito, Pesquisa, Projeto técnico, Protótipo, Testes ou Concluído.
+- Cada projeto salvo pode ser retomado em uma nova conversa com contexto estruturado.
+- Criado o Modo Imersivo, que usa tela cheia quando o navegador oferece suporte.
+- Corrigido o registro dos eventos dos quatro módulos do Laboratório: todos os atalhos recebem interação.
+- Os projetos desta versão são armazenados no navegador do dispositivo; sincronização em nuvem permanece como trabalho futuro.
+- Cache de assets atualizado para versão 5.1.
