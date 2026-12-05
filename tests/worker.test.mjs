@@ -244,7 +244,7 @@ test("explicit web-search control injects browser results into the model context
   const browser = {
     quickAction: async () => {
       browserCalls++;
-      return { text: async () => "Resultado de pesquisa https://example.com fonte de teste." };
+      return { text: async () => JSON.stringify({ success: true, result: { markdown: "Resultado de pesquisa https://example.com fonte de teste." } }) };
     }
   };
   try {
