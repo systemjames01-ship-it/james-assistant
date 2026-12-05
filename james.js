@@ -308,3 +308,25 @@ ensureStarkStudio();
 document.addEventListener("fullscreenchange",()=>{$("#immersiveMode").textContent=document.fullscreenElement?"◈ SAIR DO MODO IMERSIVO":"◈ MODO IMERSIVO"});
 
 health();
+/* Jâmes 5.2 — personal world navigation and gentle focus mode */
+function openJTab(name,seed="",scrollTarget=""){
+  const tab=document.querySelector('.tab[data-tab="'+name+'"]');
+  if(tab)tab.click();
+  if(name==="chat"&&seed){$("#input").value=seed;$("#input").focus()}
+  if(scrollTarget){setTimeout(()=>document.querySelector(scrollTarget)?.scrollIntoView({behavior:"smooth",block:"start"}),120)}
+}
+document.querySelectorAll("[data-open-tab]").forEach(button=>button.addEventListener("click",()=>{
+  openJTab(button.dataset.openTab,button.dataset.seed||"",button.dataset.scroll||"");
+}));
+function updateWelcome(){
+  const hour=new Date().getHours();
+  const greeting=hour<12?"BOM DIA, JAMERSON":hour<18?"BOA TARDE, JAMERSON":"BOA NOITE, JAMERSON";
+  if($("#welcomeGreeting"))$("#welcomeGreeting").textContent=greeting;
+  if($("#welcomeDate"))$("#welcomeDate").textContent=new Date().toLocaleDateString("pt-BR",{weekday:"long",day:"2-digit",month:"long"}).toUpperCase();
+}
+updateWelcome();
+$("#pauseMode")?.addEventListener("click",()=>{
+  const active=document.body.classList.toggle("gentle-mode");
+  $("#pauseMode").textContent=active?"✦ SAIR DO MODO PAUSA":"☾ MODO PAUSA";
+  $("#liveText").textContent=active?"Modo pausa ativado. Respire; o laboratório continua aqui quando quiser.":"Modo laboratório reativado.";
+});
