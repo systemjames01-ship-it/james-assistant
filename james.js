@@ -265,4 +265,14 @@ $("#newChat").onclick=()=>{
 $("#clear").onclick=async()=>{if(!window.confirm("Apagar o histórico, as tarefas e as memórias desta sessão?"))return;let cloudMessage="O D1 não foi apagado.";try{const result=await controlRequest("clear","POST",{confirm:true});const partial=Object.values(result.cleared||{}).some(value=>value===null);cloudMessage=partial?"D1 parcialmente apagado; algumas tabelas ainda não existem.":"Dados desta sessão apagados do D1."}catch(error){cloudMessage="D1 não foi apagado: "+error.message}localStorage.removeItem(CHAT_KEY);chat=[];session="james_"+crypto.randomUUID();localStorage.setItem("james_session",session);renderChat();add("Sessão local apagada. "+cloudMessage);health()};
 $$(".dial").forEach(b=>b.onclick=()=>{const a=b.dataset.action;const labels={zoom:"ZOOM MATRIX",scan:"HOLOGRAPHIC SCAN",rotate:"ORBIT ROTATION",focus:"NEURAL FOCUS"};$("#consoleReadout").textContent=labels[a]+" / ACTIVE";setState(labels[a]);setTimeout(()=>setState(on?"CORE / ONLINE":"CORE / STANDBY"),1200)});
 setInterval(()=>{$("#clock").textContent=new Date().toLocaleTimeString("pt-BR");if(startedAt&&on){const s=Math.floor((Date.now()-startedAt)/1000);$("#uptime").textContent=[Math.floor(s/3600),Math.floor(s/60)%60,s%60].map(v=>String(v).padStart(2,"0")).join(":")}},1000);
+// Stark Lab: transforma os módulos de engenharia em comandos reais para o canal do Jâmes.
+$("#starkLab [data-prompt]").forEach(button=>button.addEventListener("click",()=>{
+  const prompt=button.dataset.prompt||"";
+  const chatTab=$('.tab[data-tab="chat"]');
+  if(chatTab)chatTab.click();
+  $("#input").value=prompt;
+  $("#input").focus();
+  $("#liveText").textContent="Módulo de engenharia selecionado. Revise o comando e envie para iniciar o projeto.";
+}));
+
 health();
