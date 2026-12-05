@@ -16,7 +16,7 @@ function add(t,w="bot",save=true){
 }
 function renderChat(){
   msgs.innerHTML="";
-  if(!chat.length){add("Jâmes 4.0 conectado ao canal de comunicação. Como posso ajudar?", "bot", false);return}
+  if(!chat.length){add("Jâmes 5.1 conectado ao canal de comunicação. Como posso ajudar?", "bot", false);return}
   chat.forEach(x=>add(x.text,x.role==="user"?"user":"bot",false));
 }
 renderChat();
@@ -265,8 +265,38 @@ $("#newChat").onclick=()=>{
 $("#clear").onclick=async()=>{if(!window.confirm("Apagar o histórico, as tarefas e as memórias desta sessão?"))return;let cloudMessage="O D1 não foi apagado.";try{const result=await controlRequest("clear","POST",{confirm:true});const partial=Object.values(result.cleared||{}).some(value=>value===null);cloudMessage=partial?"D1 parcialmente apagado; algumas tabelas ainda não existem.":"Dados desta sessão apagados do D1."}catch(error){cloudMessage="D1 não foi apagado: "+error.message}localStorage.removeItem(CHAT_KEY);chat=[];session="james_"+crypto.randomUUID();localStorage.setItem("james_session",session);renderChat();add("Sessão local apagada. "+cloudMessage);health()};
 $$(".dial").forEach(b=>b.onclick=()=>{const a=b.dataset.action;const labels={zoom:"ZOOM MATRIX",scan:"HOLOGRAPHIC SCAN",rotate:"ORBIT ROTATION",focus:"NEURAL FOCUS"};$("#consoleReadout").textContent=labels[a]+" / ACTIVE";setState(labels[a]);setTimeout(()=>setState(on?"CORE / ONLINE":"CORE / STANDBY"),1200)});
 setInterval(()=>{$("#clock").textContent=new Date().toLocaleTimeString("pt-BR");if(startedAt&&on){const s=Math.floor((Date.now()-startedAt)/1000);$("#uptime").textContent=[Math.floor(s/3600),Math.floor(s/60)%60,s%60].map(v=>String(v).padStart(2,"0")).join(":")}},1000);
-// Stark Lab: transforma os módulos de engenharia em comandos reais para o canal do Jâmes.
-$("#starkLab [data-prompt]").forEach(button=>button.addEventListener("click",()=>{
+// Stark Lab 5.1: comandos de engenharia, carteira de projetos local e modo imersivo.
+const PROJECTS_KEY="james_stark_projects_v1";
+function loadLabProjects(){try{return JSON.parse(localStorage.getItem(PROJECTS_KEY)||"[]")}catch{return []}}
+function saveLabProjects(items){localStorage.setItem(PROJECTS_KEY,JSON.stringify(items.slice(0,40)))}
+function ensureStarkStudio(){
+  const lab=$("#starkLab");if(!lab||$("#starkStudio"))return;
+  const studio=document.createElement("section");studio.id="starkStudio";studio.className="stark-studio";
+  studio.innerHTML='<div class="studio-top"><div><span class="eyebrow">PROJECT ARCHIVE / PERSONAL R&D</span><h4>OFICINA DE PROJETOS</h4><p>Registre ideias, acompanhe etapas e retome qualquer construção neste dispositivo.</p></div><button id="immersiveMode" class="studio-action">◈ MODO IMERSIVO</button></div><form id="projectForm" class="project-form"><input id="projectName" maxlength="90" placeholder="Nome do projeto (ex.: Exoesqueleto Mk-I)" required><select id="projectType"><option>Engenharia</option><option>Hardware</option><option>Automação</option><option>Software</option><option>Pesquisa</option></select><textarea id="projectBrief" maxlength="1600" rows="2" placeholder="Objetivo, ideia ou próximo experimento..."></textarea><button type="submit">＋ REGISTRAR PROJETO</button></form><div class="project-archive-head"><b>ARQUIVO DE CONSTRUÇÕES</b><span id="projectCount">0 PROJETOS</span></div><div id="projectArchive" class="project-archive"></div><p class="studio-footnote">Os projetos ficam salvos neste navegador. A sincronização em nuvem será adicionada quando o armazenamento de projetos estiver disponível no Worker.</p>';
+  lab.appendChild(studio);
+  $("#projectForm").onsubmit=e=>{e.preventDefault();const name=$("#projectName").value.trim();if(!name)return;const items=loadLabProjects();items.unshift({id:crypto.randomUUID(),name,type:$("#projectType").value,brief:$("#projectBrief").value.trim(),stage:"Conceito",createdAt:new Date().toISOString()});saveLabProjects(items);$("#projectName").value="";$("#projectBrief").value="";renderLabProjects()};
+  $("#immersiveMode").onclick=async()=>{try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen();else await document.exitFullscreen()}catch{$("#consoleReadout").textContent="MODO IMERSIVO NÃO DISPONÍVEL NESTE NAVEGADOR"}};
+  renderLabProjects();
+}
+function renderLabProjects(){
+  const host=$("#projectArchive");if(!host)return;const items=loadLabProjects();host.replaceChildren();$("#projectCount").textContent=items.length+" PROJETO(S)";
+  if(!items.length){const empty=document.createElement("div");empty.className="project-empty";empty.textContent="Nenhuma construção registrada. Crie o primeiro projeto acima.";host.appendChild(empty);return}
+  items.forEach(project=>{
+    const card=document.createElement("article");card.className="project-entry";
+    const info=document.createElement("div");info.className="project-entry-info";
+    const title=document.createElement("b");title.textContent=project.name;
+    const meta=document.createElement("small");meta.textContent=project.type+" · "+new Date(project.createdAt).toLocaleDateString("pt-BR");
+    const brief=document.createElement("p");brief.textContent=project.brief||"Sem descrição adicional.";
+    info.append(title,meta,brief);
+    const controls=document.createElement("div");controls.className="project-entry-controls";
+    const stage=document.createElement("select");["Conceito","Pesquisa","Projeto técnico","Protótipo","Testes","Concluído"].forEach(value=>{const option=document.createElement("option");option.value=value;option.textContent=value;option.selected=value===project.stage;stage.appendChild(option)});
+    stage.onchange=()=>{const all=loadLabProjects();const item=all.find(x=>x.id===project.id);if(item){item.stage=stage.value;saveLabProjects(all);renderLabProjects()}};
+    const resume=document.createElement("button");resume.textContent="RETOMAR COM JÂMES";resume.onclick=()=>{const prompt="Vamos retomar este projeto do meu Laboratório Jâmes. Nome: "+project.name+". Tipo: "+project.type+". Etapa atual: "+project.stage+". Contexto: "+(project.brief||"a definir")+". Faça um diagnóstico do que já existe e proponha o próximo passo concreto, com segurança, materiais, custos e testes quando aplicável.";const tab=$('.tab[data-tab="chat"]');if(tab)tab.click();$("#input").value=prompt;$("#input").focus()};
+    const remove=document.createElement("button");remove.className="project-delete";remove.textContent="EXCLUIR";remove.onclick=()=>{if(!confirm("Excluir o registro deste projeto deste navegador?"))return;saveLabProjects(loadLabProjects().filter(x=>x.id!==project.id));renderLabProjects()};
+    controls.append(stage,resume,remove);card.append(info,controls);host.appendChild(card);
+  });
+}
+$(".lab-project").forEach(button=>button.addEventListener("click",()=>{
   const prompt=button.dataset.prompt||"";
   const chatTab=$('.tab[data-tab="chat"]');
   if(chatTab)chatTab.click();
@@ -274,5 +304,7 @@ $("#starkLab [data-prompt]").forEach(button=>button.addEventListener("click",()=
   $("#input").focus();
   $("#liveText").textContent="Módulo de engenharia selecionado. Revise o comando e envie para iniciar o projeto.";
 }));
+ensureStarkStudio();
+document.addEventListener("fullscreenchange",()=>{$("#immersiveMode").textContent=document.fullscreenElement?"◈ SAIR DO MODO IMERSIVO":"◈ MODO IMERSIVO"});
 
 health();
