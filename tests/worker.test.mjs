@@ -179,6 +179,56 @@ test("POST rejects unsupported image data before calling Gemini", async () => {
   } finally { globalThis.fetch = originalFetch; }
 });
 
+
+test("image generation endpoint returns Gemini image data without exposing the API key", async () => {
+  const originalFetch = globalThis.fetch;
+  let requestedUrl = "";
+  let sentBody;
+  globalThis.fetch = async (url, options) => {
+    requestedUrl = String(url);
+    sentBody = JSON.parse(options.body);
+    return new Response(JSON.stringify({
+      candidates: [{ content: { parts: [
+        { text: "Imagem criada." },
+        { inlineData: { mimeType: "image/png", data: "aGVsbG8=" } }
+      ] } }]
+    }), { status: 200, headers: { "Content-Type": "application/json" } });
+  };
+  try {
+    const response = await worker.fetch(new Request("https://worker.test/?action=generate-image", {
+      method: "POST",
+      headers: { Origin: origin, "Content-Type": "application/json" },
+      body: JSON.stringify({ prompt: "Um laboratório holográfico ciano" })
+    }), { GEMINI_API_KEY: "private-test-key" });
+    const body = await response.json();
+    assert.equal(response.status, 200);
+    assert.ok(requestedUrl.includes("models/gemini-nano-banana-2.1:generateContent"));
+    assert.ok(requestedUrl.includes("private-test-key"));
+    assert.deepEqual(sentBody.generationConfig.responseModalities, ["TEXT", "IMAGE"]);
+    assert.equal(body.ok, true);
+    assert.equal(body.image.mimeType, "image/png");
+    assert.equal(body.image.data, "aGVsbG8=");
+    assert.equal(JSON.stringify(body).includes("private-test-key"), false);
+  } finally { globalThis.fetch = originalFetch; }
+});
+
+test("image generation endpoint rejects missing prompts before contacting provider", async () => {
+  const originalFetch = globalThis.fetch;
+  let called = false;
+  globalThis.fetch = async () => { called = true; throw new Error("should not run"); };
+  try {
+    const response = await worker.fetch(new Request("https://worker.test/?action=generate-image", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ prompt: "   " })
+    }), { GEMINI_API_KEY: "test-key" });
+    const body = await response.json();
+    assert.equal(response.status, 400);
+    assert.equal(body.errorCode, "EMPTY_PROMPT");
+    assert.equal(called, false);
+  } finally { globalThis.fetch = originalFetch; }
+});
+
 test("POST rejects malformed session identifiers", async () => {
   const response = await worker.fetch(makeRequest({
     message: "Olá",
