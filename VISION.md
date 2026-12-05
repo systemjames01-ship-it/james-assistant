@@ -89,7 +89,7 @@ A inspiração Stark é estética e conceitual; não se deve afirmar que tecnolo
 - Redesenhada a entrada do Núcleo como recepção do universo pessoal de Jamerson, com saudação contextual, núcleo visual, mensagem acolhedora e atalhos de acesso.
 - Adicionados atalhos diretos para Comunicação, Laboratório, Captura de Ideias e Central de Controle.
 - Adicionado Modo Pausa, que reduz estímulos e pausa animações selecionadas sem desligar o sistema.
-- Atualizada a identidade visual do ícone PWA para um núcleo Jâmes ciano com órbitas e detalhe dourado.
+- Atualizada a identidade visual do ícone PWA para um núcleo Jâmes ciano com órbitas, sem acentos dourados.
 - Manifest e favicon passam a usar o SVG existente/atualizado, eliminando referências a ícones PNG que não estavam no diretório icons.
 - Mantidas as três áreas funcionais existentes e as capacidades anteriores.
 - A preferência estética inclui acolhimento, baixa fricção, movimento suave, responsividade e respeito à preferência do sistema por movimento reduzido.
