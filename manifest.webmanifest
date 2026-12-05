@@ -1,1 +1,17 @@
-{"name":"Jâmes — Sistema Autônomo","short_name":"Jâmes","start_url":".","display":"standalone","background_color":"#020711","theme_color":"#020711","description":"Assistente pessoal de Jamerson Ramos","icons":[{"src":"icons/icon-192.png","sizes":"192x192","type":"image/png"},{"src":"icons/icon-512.png","sizes":"512x512","type":"image/png"}]}
+{
+  "name": "Jâmes — Seu Universo Tecnológico",
+  "short_name": "Jâmes",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#06111c",
+  "theme_color": "#06111c",
+  "description": "O laboratório virtual pessoal de Jamerson Ramos.",
+  "icons": [
+    {
+      "src": "icons/james-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
