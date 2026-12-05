@@ -229,6 +229,37 @@ test("image generation endpoint rejects missing prompts before contacting provid
   } finally { globalThis.fetch = originalFetch; }
 });
 
+
+test("explicit web-search control injects browser results into the model context", async () => {
+  const originalFetch = globalThis.fetch;
+  let browserCalls = 0;
+  let systemText = "";
+  globalThis.fetch = async (_url, options) => {
+    systemText = JSON.parse(options.body).systemInstruction.parts[0].text;
+    return new Response(
+      'data: {"candidates":[{"content":{"parts":[{"text":"Resultado com fonte."}]}}]}\\n\\n',
+      { status: 200, headers: { "Content-Type": "text/event-stream" } }
+    );
+  };
+  const browser = {
+    quickAction: async () => {
+      browserCalls++;
+      return { text: async () => "Resultado de pesquisa https://example.com fonte de teste." };
+    }
+  };
+  try {
+    const response = await worker.fetch(makeRequest({
+      message: "Me mostre os resultados",
+      webSearch: true
+    }), { GEMINI_API_KEY: "test-key", BROWSER: browser });
+    assert.equal(response.status, 200);
+    assert.equal(browserCalls, 2);
+    assert.match(systemText, /FONTE DE PESQUISA/);
+    assert.match(systemText, /https:\/\/example.com/);
+    await response.text();
+  } finally { globalThis.fetch = originalFetch; }
+});
+
 test("POST rejects malformed session identifiers", async () => {
   const response = await worker.fetch(makeRequest({
     message: "Olá",
