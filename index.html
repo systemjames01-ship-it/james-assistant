@@ -171,10 +171,10 @@
   </section>
 
   <section id="control" class="view">
-    <div class="section-title"><div><span class="eyebrow">MANUAL COMMAND DECK</span><h2>Controle</h2></div><span class="version">JÂMES / 04.0</span></div>
+    <div class="section-title"><div><span class="eyebrow">MANUAL COMMAND DECK</span><h2>Controle</h2></div><span class="version">JÂMES / 06.0</span></div>
     <div class="control-grid">
       <article class="control-card sensor"><div class="card-top"><h3>PERCEPÇÃO</h3><span>01</span></div><button id="permBtn" class="wide-button">AUTORIZAR SENSORES</button><p>Microfone <i id="mic">standby</i></p><p>Câmera <i id="cam">standby</i></p><p>Voz sintética <i>ready</i></p></article>
-      <article class="control-card"><div class="card-top"><h3>CORE ENGINE</h3><span>02</span></div><p>Raciocínio <i>Gemini</i></p><p>Web <i>não conectado</i></p><p>Fallback <i>não configurado</i></p><p>Contexto <i>navegador</i></p></article>
+      <article class="control-card"><div class="card-top"><h3>CORE ENGINE</h3><span>02</span></div><p>Raciocínio <i>Gemini</i></p><p>Pesquisa web <i id="webConnectionState">verificando</i></p><p>Geração de imagem <i id="imageConnectionState">API</i></p><p>Fallback <i>não configurado</i></p><p>Contexto <i>navegador</i></p></article>
       <article class="control-card"><div class="card-top"><h3>MEMÓRIA</h3><span>03</span></div><p>Sessão <i id="memoryState">local</i></p><p>Persistência <i>browser</i></p><button id="clear" class="danger-button">PURGAR SESSÃO</button></article>
       <article class="control-card"><div class="card-top"><h3>CONEXÕES</h3><span>04</span></div><p>Android <i>via navegador</i></p><p>Web App <i>online</i></p><p>AI Worker <i id="apiState">offline</i></p><p>Secure Link <i>HTTPS</i></p></article>
       <article class="control-card wide-card"><div class="card-top"><h3>HOLOGRAPHIC MANUAL CONTROL</h3><span>05</span></div><div class="dial-row"><button class="dial" data-action="zoom"><b>◎</b><small>ZOOM</small></button><button class="dial" data-action="scan"><b>⌁</b><small>SCAN</small></button><button class="dial" data-action="rotate"><b>⟳</b><small>ROTATE</small></button><button class="dial" data-action="focus"><b>✦</b><small>FOCUS</small></button></div><div class="console-readout" id="consoleReadout">MANUAL DECK READY / AWAITING INPUT</div></article>
