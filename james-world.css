@@ -1,4 +1,5 @@
-/* JÂMES 6.1 — PERSONAL SPACE LAYER */\n#chat{padding-bottom:86px}
+/* JÂMES 6.1 — PERSONAL SPACE LAYER */
+#chat{padding-bottom:86px}
 #jamesSpaceDock{position:fixed;z-index:40;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;align-items:center;gap:7px;padding:8px;border:1px solid rgba(89,224,247,.38);border-radius:16px;background:rgba(2,13,22,.88);backdrop-filter:blur(18px);box-shadow:0 12px 42px #0009,0 0 28px #25dfff16}
 #jamesSpaceDock button,.js-space-action{border:1px solid rgba(84,201,224,.22);border-radius:10px;background:linear-gradient(145deg,#0b2b3a,#04121b);color:#b8f8ff;padding:10px 13px;font-family:inherit;font-size:9px;font-weight:700;line-height:1.2;letter-spacing:1px;cursor:pointer;white-space:nowrap;transition:background .18s,border-color .18s,transform .18s}
 #jamesSpaceDock button:hover,.js-space-action:hover{border-color:#62efff;background:#0b3545;transform:translateY(-2px)}
