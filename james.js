@@ -319,10 +319,8 @@ document.querySelectorAll("[data-open-tab]").forEach(button=>button.addEventList
   openJTab(button.dataset.openTab,button.dataset.seed||"",button.dataset.scroll||"");
 }));
 function updateWelcome(){
-  const hour=new Date().getHours();
-  const greeting=hour<12?"BOM DIA, JAMERSON":hour<18?"BOA TARDE, JAMERSON":"BOA NOITE, JAMERSON";
-  if($("#welcomeGreeting"))$("#welcomeGreeting").textContent=greeting;
-  if($("#welcomeDate"))$("#welcomeDate").textContent=new Date().toLocaleDateString("pt-BR",{weekday:"long",day:"2-digit",month:"long"}).toUpperCase();
+  if($("#welcomeGreeting"))$("#welcomeGreeting").textContent="PROJETO INDEPENDENTE · INTELIGÊNCIA ARTIFICIAL";
+  if($("#welcomeDate"))$("#welcomeDate").textContent="JÂMES / BUILD 05.3 · "+new Date().toLocaleDateString("pt-BR",{day:"2-digit",month:"short",year:"numeric"}).toUpperCase();
 }
 updateWelcome();
 $("#pauseMode")?.addEventListener("click",()=>{
