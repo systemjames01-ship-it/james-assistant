@@ -1,11 +1,11 @@
 {
-  "name": "Jâmes — Seu Universo Tecnológico",
+  "name": "Jâmes — Holographic Interface",
   "short_name": "Jâmes",
   "start_url": ".",
   "display": "standalone",
-  "background_color": "#06111c",
-  "theme_color": "#06111c",
-  "description": "O laboratório virtual pessoal de Jamerson Ramos.",
+  "background_color": "#02070d",
+  "theme_color": "#02070d",
+  "description": "Interface holográfica pessoal Jâmes.",
   "icons": [
     {
       "src": "icons/james-icon.svg",
