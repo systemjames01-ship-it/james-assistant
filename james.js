@@ -261,6 +261,7 @@ $("#attachments").onchange=()=>{$("#attachmentLabel").textContent=$("#attachment
 function setRoomMode(mode,enabled){
   if(mode==="search"){
     webSearchMode=enabled??!webSearchMode;
+    if(webSearchMode&&imageMode)setRoomMode("image",false);
     $("#webSearchToggle").setAttribute("aria-pressed",String(webSearchMode));
     $("#webSearchToggle").classList.toggle("active",webSearchMode);
     $("#webState").textContent=webSearchMode?"ARMED":($("#webState").textContent==="ONLINE"?"ONLINE":"OFF");
@@ -283,7 +284,7 @@ function appendGeneratedImage(data,text){
   msgs.appendChild(wrap);msgs.scrollTop=msgs.scrollHeight;
 }
 async function generateImage(prompt,files=[]){
-  prompt=String(prompt||"").trim();if(!prompt){$("#input").focus();return}
+  prompt=String(prompt||"").trim();if(!prompt&&files.length)prompt="Crie uma versão visual aprimorada da imagem anexada, preservando o assunto principal.";if(!prompt){$("#input").focus();return}
   if(files.length>3){add("Envie no máximo três imagens por vez.");return}
   if(files.some(file=>{const mime=file.type||"";return !["image/jpeg","image/png","image/webp"].includes(mime)||file.size>5*1024*1024})){add("Use imagens JPG, PNG ou WebP de até 5 MB cada.");return}
   let attachments=[];
