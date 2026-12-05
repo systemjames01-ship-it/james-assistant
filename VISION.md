@@ -1,0 +1,73 @@
+# Jâmes — Visão do Projeto
+
+**Criador e proprietário:** Jamerson Ramos  
+**Missão:** construir um assistente pessoal de tecnologia avançada, inspirado na experiência ficcional do J.A.R.V.I.S. e nos laboratórios de Tony Stark, usando componentes reais, seguros e verificáveis.
+
+## Princípio central
+
+Jâmes não deve ser apenas uma caixa de chat. Deve evoluir para um centro pessoal de inteligência, criação, percepção e controle. A experiência precisa combinar interface cinematográfica, voz natural, visão computacional, memória útil, pesquisa, engenharia assistida e automações autorizadas.
+
+A inspiração Stark é estética e conceitual; não se deve afirmar que tecnologias ficcionais (hologramas volumétricos livres, armaduras super-humanas, autonomia irrestrita) já existem no produto.
+
+## Experiência desejada
+
+1. **Núcleo ao vivo:** esfera/estrutura neural holográfica, HUD com métricas reais, estados de sistema, animações suaves, áudio e presença visual marcante.
+2. **Comunicação:** conversa por texto e voz em português do Brasil, respostas em streaming, entrada de imagens e fala de resposta.
+3. **Controle:** diagnóstico, sensores com permissão explícita, memória, tarefas, conexões, monitoramento e ações autorizadas.
+4. **Laboratório de criação:** espaço para transformar ideias de Jamerson em projetos de engenharia, dispositivos, automações, software, protótipos e planos de teste.
+
+## Capacidades a construir por etapas
+
+- Conversação natural e streaming resiliente.
+- Voz bidirecional com indicador claro de microfone ativo e opção imediata de desligar.
+- Visão por câmera e análise de imagens anexadas, sempre com consentimento.
+- Memória persistente com controles de consulta, edição e exclusão.
+- Pesquisa na web com fontes verificáveis e indicação explícita quando a busca não estiver conectada.
+- Análise de documentos, código, pesquisas e dados com sínteses executivas.
+- Planejamento de projetos e geração de código com testes automatizados.
+- Execução em sandbox isolada; nunca executar código arbitrário no dispositivo do usuário sem autorização e ambiente seguro.
+- Integrações com dispositivos e automações por conectores/gateways explícitos, com permissões e logs.
+- Monitoramento de saúde, diagnósticos e recuperação automática de falhas transitórias.
+- Futuras experiências espaciais/3D e integração com hardware físico, conforme dispositivos e APIs reais disponíveis.
+
+## Regras de engenharia
+
+- Não simular capacidades inexistentes nem mostrar um estado como ONLINE sem confirmação do serviço.
+- Não expor chaves, tokens ou segredos no frontend, no repositório ou em logs.
+- Toda ação externa deve ser autorizada, rastreável e reversível quando possível.
+- Mudanças devem passar por testes; deploy só é considerado concluído após health check e teste funcional.
+- A interface web e o Worker Cloudflare têm ciclos de publicação diferentes. Uma mudança no GitHub não significa, por si só, que o Worker já foi atualizado.
+- Não pedir que Jamerson refaça configurações já existentes. Primeiro inspecionar o repositório, workflows, bindings e histórico.
+- Manter as três áreas principais e a identidade visual holográfica; remover elementos visuais que Jamerson já rejeitou, como a linha vertical de varredura diante da esfera e o rótulo “PERSONAL”.
+
+## Infraestrutura existente
+
+- Repositório: `systemjames01-ship-it/james-assistant`
+- Aplicação web: `https://systemjames01-ship-it.github.io/james-assistant/`
+- Cloudflare Worker: `https://james-ai.systemjames01.workers.dev`
+- Worker: `james-ai`
+- Provedor de IA: Gemini via segredo `GEMINI_API_KEY`
+- Deploy Worker: workflow `.github/workflows/deploy-james-v21.yml`
+- Memória/tarefas: Cloudflare D1, quando o binding e as migrações estiverem ativos.
+
+## Estado registrado em 2026-12-05
+
+- Interface atual tem três áreas: núcleo, comunicação e controle.
+- Foi adicionado um Laboratório de Criação com quatro atalhos interativos: projetar armadura/exoesqueleto, criar dispositivo, construir automação e analisar ideia.
+- O Laboratório envia o comando escolhido para a aba de comunicação, para que Jâmes ajude a desenvolver o projeto.
+- Foi corrigido o failover do Worker: resposta HTTP 503 agora troca imediatamente para o próximo modelo em vez de gastar todas as tentativas na rota indisponível.
+- O teste automatizado de failover passou no workflow de deploy.
+- Foi removido o workflow Cloudflare duplicado; o fluxo principal de produção é `deploy-james-v21.yml`.
+- **Bloqueio de publicação do Worker:** o workflow principal validou os testes, mas falhou na etapa de credenciais porque não encontrou `CLOUDFLARE_API_TOKEN` (ou um dos aliases aceitos). Migrações e publicação foram puladas. Nenhum deploy do Worker deve ser declarado concluído até que o segredo exista e o health/chat smoke test passe.
+- A interface web teve publicação bem-sucedida no commit que introduziu o Laboratório; confirmar a execução mais recente do Pages antes de declarar o último commit publicado.
+
+## Próxima sequência de trabalho
+
+1. Concluir e verificar a publicação web mais recente.
+2. Resolver uma única vez a credencial do deploy Cloudflare sem recriar projeto ou banco.
+3. Publicar Worker, aplicar migrações existentes e validar health + conversa real.
+4. Expandir o Laboratório com projetos salvos, anexos/documentos e painéis de progresso.
+5. Implementar análise de documentos/dados e planejamento de projetos.
+6. Conectar sandbox de execução e ferramentas externas somente depois de configurar e testar os serviços correspondentes.
+7. Evoluir a interface para visualização 3D/espacial e integração gradual com hardware.
+
