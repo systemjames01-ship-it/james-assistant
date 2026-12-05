@@ -3,10 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#02070d">
+<meta name="theme-color" content="#06111c">
+<link rel="icon" type="image/svg+xml" href="icons/james-icon.svg">
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="james.css?v=5.1">
+<link rel="stylesheet" href="james.css?v=5.2">
 <title>Jâmes — Neural Command Interface</title>
 </head>
 <body>
@@ -19,9 +20,9 @@
     <div class="brand">
       <div class="brand-mark"><span></span><span></span><span></span></div>
       <div>
-        <div class="eyebrow">NEURAL COMMAND SYSTEM / 04.0</div>
+        <div class="eyebrow">YOUR PERSONAL TECHNOLOGY UNIVERSE</div>
         <h1>Jâmes</h1>
-        <p>INTELLIGENCE FOR <b>JAMERSON RAMOS</b></p>
+        <p>BUILT AROUND YOUR IMAGINATION</p>
       </div>
     </div>
     <button id="power" class="power" aria-label="Ligar Jâmes">
@@ -43,6 +44,27 @@
   </nav>
 
   <section id="core" class="view active">
+    <section class="welcome-world" aria-label="Boas-vindas ao mundo Jâmes">
+      <div class="welcome-copy">
+        <span class="welcome-kicker"><i></i> SEU UNIVERSO PARTICULAR</span>
+        <p class="welcome-greeting" id="welcomeGreeting">BEM-VINDO DE VOLTA, JAMERSON</p>
+        <h2>Seu mundo.<br><em>Suas possibilidades.</em></h2>
+        <p class="welcome-subtitle">Entre, respire, imagine. O próximo grande projeto pode começar com uma ideia pequena.</p>
+        <div class="welcome-actions">
+          <button class="welcome-primary" data-open-tab="chat">◉ CONVERSAR COM JÂMES <span>↗</span></button>
+          <button class="welcome-quiet" id="pauseMode">☾ MODO PAUSA</button>
+        </div>
+      </div>
+      <div class="welcome-reactor" aria-hidden="true"><div class="welcome-ring ring-one"></div><div class="welcome-ring ring-two"></div><div class="welcome-ring ring-three"></div><div class="welcome-core"><b>J</b><small>JÂMES</small></div><span class="reactor-label label-top">IDEAS INTO REALITY</span><span class="reactor-label label-bottom">PERSONAL LAB / ONLINE</span></div>
+      <div class="welcome-bottom"><span>✦ UM ESPAÇO PARA CRIAR SEM PRESSA</span><span id="welcomeDate">LABORATÓRIO PESSOAL</span></div>
+    </section>
+    <div class="quick-launch">
+      <button class="launch-tile tile-chat" data-open-tab="chat"><span class="launch-icon">◉</span><span class="launch-text"><b>CONVERSAR</b><small>Ideias, perguntas e companhia</small></span><i>↗</i></button>
+      <button class="launch-tile tile-lab" data-open-tab="control" data-scroll="#starkLab"><span class="launch-icon">⌘</span><span class="launch-text"><b>MEU LABORATÓRIO</b><small>Projetos, invenções e protótipos</small></span><i>↗</i></button>
+      <button class="launch-tile tile-idea" data-open-tab="chat" data-seed="Jâmes, quero registrar uma ideia. Ajude-me a transformá-la em algo concreto, começando pelo primeiro passo."><span class="launch-icon">✧</span><span class="launch-text"><b>CAPTURAR UMA IDEIA</b><small>Não deixe a inspiração escapar</small></span><i>↗</i></button>
+      <button class="launch-tile tile-control" data-open-tab="control"><span class="launch-icon">◈</span><span class="launch-text"><b>CENTRAL DE CONTROLE</b><small>Estado do núcleo e ferramentas</small></span><i>↗</i></button>
+    </div>
+    <div class="world-note"><span class="world-note-mark">✦</span><div><b>Você não precisa chegar com tudo resolvido.</b><p>Este espaço também é para explorar, descansar a mente, experimentar e descobrir o que é possível.</p></div><span class="world-note-orbit">J / 01</span></div>
     <div class="hero-grid">
       <div class="core-stage">
         <div class="stage-head"><span>AVATAR HOLOGRÁFICO / JÂMES</span><b id="coreMode">DORMANT</b></div>
@@ -138,6 +160,6 @@
     </div>
   </section>
 </main>
-<script src="james.js?v=5.1"></script>
+<script src="james.js?v=5.2"></script>
 </body>
 </html>
