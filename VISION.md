@@ -107,3 +107,14 @@ A inspiração Stark é estética e conceitual; não se deve afirmar que tecnolo
 - A nova identidade PWA usa somente a paleta holográfica ciano/azul.
 - A personalidade do Worker foi ajustada para evitar slogans, saudações artificiais e frases motivacionais prontas.
 - **Publicação:** o frontend é publicado pelo GitHub Pages. O endpoint de imagem e a alteração explícita da busca exigem o deploy atualizado do Worker; validar o workflow e o health check antes de declarar essas capacidades ativas.
+
+
+## Atualização 2026-12-05 — Jâmes 6.1 / Camada de espaço pessoal
+
+- Adicionada uma dock flutuante de acesso rápido para abrir o painel do espaço, capturar notas, acessar projetos e ativar o modo pausa.
+- O painel do espaço reúne indicadores reais já expostos pela interface, atalhos para comunicação/laboratório/pesquisa/criação visual e captura rápida de notas.
+- Notas rápidas e posição do painel são armazenadas localmente no navegador. Não há sincronização em nuvem nesta etapa.
+- O painel pode ser arrastado em telas maiores; em celulares, adapta-se à largura e à área segura da tela.
+- O modo pausa reduz estímulos visuais e desacelera animações sem interromper a sessão ou desativar os serviços.
+- Atalho de teclado: Ctrl + Shift + J abre/fecha o painel do espaço.
+- A camada é modular e não substitui nem recria o Worker; os recursos de pesquisa e imagem continuam dependentes das integrações e do deploy do Worker já documentados.
