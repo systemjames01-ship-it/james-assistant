@@ -1,6 +1,6 @@
-/* JÂMES 6.1 — PERSONAL SPACE LAYER */
+/* JÂMES 6.1 — PERSONAL SPACE LAYER */\n#chat{padding-bottom:86px}
 #jamesSpaceDock{position:fixed;z-index:40;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;align-items:center;gap:7px;padding:8px;border:1px solid rgba(89,224,247,.38);border-radius:16px;background:rgba(2,13,22,.88);backdrop-filter:blur(18px);box-shadow:0 12px 42px #0009,0 0 28px #25dfff16}
-#jamesSpaceDock button,.js-space-action{border:1px solid rgba(84,201,224,.22);border-radius:10px;background:linear-gradient(145deg,#0b2b3a,#04121b);color:#b8f8ff;padding:10px 13px;font:700 9px/1.2 inherit;letter-spacing:1px;cursor:pointer;white-space:nowrap;transition:background .18s,border-color .18s,transform .18s}
+#jamesSpaceDock button,.js-space-action{border:1px solid rgba(84,201,224,.22);border-radius:10px;background:linear-gradient(145deg,#0b2b3a,#04121b);color:#b8f8ff;padding:10px 13px;font-family:inherit;font-size:9px;font-weight:700;line-height:1.2;letter-spacing:1px;cursor:pointer;white-space:nowrap;transition:background .18s,border-color .18s,transform .18s}
 #jamesSpaceDock button:hover,.js-space-action:hover{border-color:#62efff;background:#0b3545;transform:translateY(-2px)}
 #jamesSpaceDock button[aria-pressed=true]{border-color:#62efff;box-shadow:inset 0 0 18px #31dcff22;color:#fff}
 #jamesSpacePanel{position:fixed;z-index:39;right:28px;top:130px;width:min(390px,calc(100vw - 28px));max-height:min(72vh,700px);overflow:auto;border:1px solid rgba(93,224,247,.42);background:linear-gradient(155deg,rgba(5,27,40,.97),rgba(1,8,15,.97));box-shadow:0 20px 70px #000b,0 0 35px #28dfff1c;backdrop-filter:blur(22px);color:#dffcff}
@@ -21,7 +21,7 @@
 .js-space-shortcuts button span{display:block;font-size:8px;color:#75d8e8;margin-bottom:5px}
 .js-space-shortcuts button small{font-size:8px;color:#8eabb5;font-weight:400;letter-spacing:0}
 .js-space-notes{display:grid;gap:8px}
-.js-space-notes textarea{width:100%;min-height:88px;resize:vertical;border:1px solid #1a5365;background:#020d15;color:#e4fcff;padding:10px;font:12px/1.5 inherit;outline:none}
+.js-space-notes textarea{width:100%;min-height:88px;resize:vertical;border:1px solid #1a5365;background:#020d15;color:#e4fcff;padding:10px;font-family:inherit;font-size:12px;line-height:1.5;outline:none}
 .js-space-notes textarea:focus{border-color:#62efff;box-shadow:0 0 0 2px #62efff16}
 .js-space-note-list{display:grid;gap:6px}
 .js-space-note{display:flex;align-items:flex-start;gap:8px;padding:8px;border:1px solid #153c4a;background:#03131d}
