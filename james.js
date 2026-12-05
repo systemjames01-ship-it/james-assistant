@@ -296,7 +296,7 @@ function renderLabProjects(){
     controls.append(stage,resume,remove);card.append(info,controls);host.appendChild(card);
   });
 }
-$(".lab-project").forEach(button=>button.addEventListener("click",()=>{
+document.querySelectorAll(".lab-project").forEach(button=>button.addEventListener("click",()=>{
   const prompt=button.dataset.prompt||"";
   const chatTab=$('.tab[data-tab="chat"]');
   if(chatTab)chatTab.click();
