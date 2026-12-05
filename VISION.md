@@ -93,3 +93,17 @@ A inspiração Stark é estética e conceitual; não se deve afirmar que tecnolo
 - Manifest e favicon passam a usar o SVG existente/atualizado, eliminando referências a ícones PNG que não estavam no diretório icons.
 - Mantidas as três áreas funcionais existentes e as capacidades anteriores.
 - A preferência estética inclui acolhimento, baixa fricção, movimento suave, responsividade e respeito à preferência do sistema por movimento reduzido.
+
+
+## Atualização 2026-12-05 — Jâmes 6.0 / Sala holográfica
+
+- A experiência inicial passa a abrir diretamente no canal de comunicação, dentro de uma sala holográfica persistente.
+- A composição usa ciano, azul elétrico, branco frio, transparências, linhas técnicas e painéis com diagramas vetoriais; foram removidos os acentos dourados e a antiga recepção com frases de efeito.
+- A sala de comunicação reúne o chat, atalhos para núcleo/engenharia, painel visual, utilitários e controles de voz, anexos, pesquisa web e geração de imagem.
+- Pesquisa web pode ser solicitada explicitamente pelo botão; a execução depende do binding Cloudflare Browser. Se não estiver conectado, Jâmes deve informar que a pesquisa não pôde ser realizada.
+- Adicionado endpoint de geração de imagens via Gemini Nano Banana 2.1, usando o segredo GEMINI_API_KEY no Worker. A disponibilidade real depende de acesso do projeto ao modelo e da publicação do Worker.
+- Anexos continuam limitados a imagens JPG, PNG e WebP de até 5 MB cada; análise de documentos e outras ferramentas avançadas ainda não equivalem à paridade completa com o ChatGPT.
+- A conversa permanece no centro da interface enquanto os painéis laterais oferecem diagramas, indicadores e atalhos; no celular, os painéis se reorganizam para preservar o canal de conversa.
+- A nova identidade PWA usa somente a paleta holográfica ciano/azul.
+- A personalidade do Worker foi ajustada para evitar slogans, saudações artificiais e frases motivacionais prontas.
+- **Publicação:** o frontend é publicado pelo GitHub Pages. O endpoint de imagem e a alteração explícita da busca exigem o deploy atualizado do Worker; validar o workflow e o health check antes de declarar essas capacidades ativas.
