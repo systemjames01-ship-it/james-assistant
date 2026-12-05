@@ -19,13 +19,21 @@ const WEB_SEARCH_INTENT_RE = /\b(pesquis|busc|procure|procura|pesquisa|internet|
 
 async function browserMarkdown(env, url) {
   if (!env.BROWSER?.quickAction) throw new Error("BROWSER_RUN_NOT_CONFIGURED");
-  const result = await Promise.race([
-    env.BROWSER.quickAction("markdown", {
-      url,
-      gotoOptions: { waitUntil: "networkidle2" }
-    }),
-    new Promise((_, reject) => setTimeout(() => reject(new Error("BROWSER_TIMEOUT")), WEB_SEARCH_TIMEOUT_MS))
-  ]);
+  let timeoutId;
+  let result;
+  try {
+    result = await Promise.race([
+      env.BROWSER.quickAction("markdown", {
+        url,
+        gotoOptions: { waitUntil: "networkidle2" }
+      }),
+      new Promise((_, reject) => {
+        timeoutId = setTimeout(() => reject(new Error("BROWSER_TIMEOUT")), WEB_SEARCH_TIMEOUT_MS);
+      })
+    ]);
+  } finally {
+    if (timeoutId) clearTimeout(timeoutId);
+  }
   const text = await result.text();
   try {
     const packet = JSON.parse(text);
@@ -210,7 +218,7 @@ async function handleChat(request, env, origin) {
         webStatus = "online";
       } else {
         webStatus = web.errorCode;
-        webContext = "\\n\\nA busca na Internet foi solicitada, mas a ferramenta de navegador não está disponível agora. Não finja que pesquisou.";
+        webContext = web.errorCode === "BROWSER_RUN_NOT_CONFIGURED" ? "\\n\\nA busca na Internet foi solicitada, mas a ferramenta de navegador não está conectada. Não finja que pesquisou." : "\\n\\nA busca na Internet foi tentada, mas falhou nesta solicitação. Não finja que pesquisou.";
       }
     } catch (error) {
       console.error("JAMES_WEB_SEARCH_FAILED", error?.message || "unknown");
