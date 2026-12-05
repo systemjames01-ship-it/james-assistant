@@ -7,8 +7,8 @@
 <link rel="icon" type="image/svg+xml" href="icons/james-icon.svg">
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="james.css?v=5.2">
-<title>Jâmes — Neural Command Interface</title>
+<link rel="stylesheet" href="james.css?v=5.3">
+<title>Jâmes — Centro de Inteligência e Engenharia</title>
 </head>
 <body>
 <div class="space"></div>
@@ -44,27 +44,41 @@
   </nav>
 
   <section id="core" class="view active">
-    <section class="welcome-world" aria-label="Boas-vindas ao mundo Jâmes">
-      <div class="welcome-copy">
-        <span class="welcome-kicker"><i></i> SEU UNIVERSO PARTICULAR</span>
-        <p class="welcome-greeting" id="welcomeGreeting">BEM-VINDO DE VOLTA, JAMERSON</p>
-        <h2>Seu mundo.<br><em>Suas possibilidades.</em></h2>
-        <p class="welcome-subtitle">Entre, respire, imagine. O próximo grande projeto pode começar com uma ideia pequena.</p>
-        <div class="welcome-actions">
-          <button class="welcome-primary" data-open-tab="chat">◉ CONVERSAR COM JÂMES <span>↗</span></button>
-          <button class="welcome-quiet" id="pauseMode">☾ MODO PAUSA</button>
+    <section class="hangar-entry" aria-label="Centro de comando Jâmes">
+      <div class="hangar-grid"></div><div class="hangar-vignette"></div>
+      <div class="hangar-topline"><span><i></i> JÂMES / SISTEMA PESSOAL</span><span>LABORATÓRIO DIGITAL <b>—</b> 2026</span></div>
+      <div class="hangar-copy">
+        <div class="hangar-index">01 <span>/</span> NÚCLEO CENTRAL</div>
+        <p class="hangar-overline" id="welcomeGreeting">PROJETO INDEPENDENTE · INTELIGÊNCIA ARTIFICIAL</p>
+        <h2>JÂMES<span class="hangar-period">.</span></h2>
+        <p class="hangar-descriptor">CENTRO DE INTELIGÊNCIA<br> E ENGENHARIA PESSOAL</p>
+        <div class="hangar-rule"></div>
+        <p class="hangar-description">Uma plataforma em construção para pensar, projetar, experimentar e transformar ideias em sistemas reais.</p>
+        <div class="hangar-actions">
+          <button class="hangar-enter" data-open-tab="chat"><span class="enter-symbol">↗</span><span><b>ABRIR CANAL DE COMANDO</b><small>INICIAR INTERAÇÃO COM JÂMES</small></span></button>
+          <button class="hangar-pause" id="pauseMode">PAUSAR AMBIENTE <span>Ⅱ</span></button>
         </div>
       </div>
-      <div class="welcome-reactor" aria-hidden="true"><div class="welcome-ring ring-one"></div><div class="welcome-ring ring-two"></div><div class="welcome-ring ring-three"></div><div class="welcome-core"><b>J</b><small>JÂMES</small></div><span class="reactor-label label-top">IDEAS INTO REALITY</span><span class="reactor-label label-bottom">PERSONAL LAB / ONLINE</span></div>
-      <div class="welcome-bottom"><span>✦ UM ESPAÇO PARA CRIAR SEM PRESSA</span><span id="welcomeDate">LABORATÓRIO PESSOAL</span></div>
+      <div class="hangar-reactor" aria-hidden="true">
+        <div class="reactor-shadow"></div><div class="reactor-halo"></div>
+        <div class="reactor-track track-a"></div><div class="reactor-track track-b"></div><div class="reactor-track track-c"></div>
+        <div class="reactor-track track-d"></div><div class="reactor-track track-e"></div>
+        <div class="reactor-ticks"></div><div class="reactor-core"><div class="core-glass"><b>J</b></div><span class="core-light"></span></div>
+        <span class="reactor-coordinate coord-a">NÚCLEO / 001</span><span class="reactor-coordinate coord-b">FLUXO DE ENERGIA</span>
+        <span class="reactor-coordinate coord-c">SISTEMA EM ESPERA</span>
+        <div class="reactor-cross cross-a"></div><div class="reactor-cross cross-b"></div>
+      </div>
+      <div class="hangar-readouts">
+        <div><small>ARQUITETURA</small><b>MODULAR</b></div><div><small>INTERFACE</small><b>HOLOGRÁFICA</b></div><div><small>ESTADO DO NÚCLEO</small><b><i></i> STANDBY</b></div>
+      </div>
+      <div class="hangar-bottomline"><span>PROJETADO E DESENVOLVIDO POR JAMERSON RAMOS</span><span id="welcomeDate">JÂMES / BUILD 05.3</span></div>
     </section>
-    <div class="quick-launch">
-      <button class="launch-tile tile-chat" data-open-tab="chat"><span class="launch-icon">◉</span><span class="launch-text"><b>CONVERSAR</b><small>Ideias, perguntas e companhia</small></span><i>↗</i></button>
-      <button class="launch-tile tile-lab" data-open-tab="control" data-scroll="#starkLab"><span class="launch-icon">⌘</span><span class="launch-text"><b>MEU LABORATÓRIO</b><small>Projetos, invenções e protótipos</small></span><i>↗</i></button>
-      <button class="launch-tile tile-idea" data-open-tab="chat" data-seed="Jâmes, quero registrar uma ideia. Ajude-me a transformá-la em algo concreto, começando pelo primeiro passo."><span class="launch-icon">✧</span><span class="launch-text"><b>CAPTURAR UMA IDEIA</b><small>Não deixe a inspiração escapar</small></span><i>↗</i></button>
-      <button class="launch-tile tile-control" data-open-tab="control"><span class="launch-icon">◈</span><span class="launch-text"><b>CENTRAL DE CONTROLE</b><small>Estado do núcleo e ferramentas</small></span><i>↗</i></button>
-    </div>
-    <div class="world-note"><span class="world-note-mark">✦</span><div><b>Você não precisa chegar com tudo resolvido.</b><p>Este espaço também é para explorar, descansar a mente, experimentar e descobrir o que é possível.</p></div><span class="world-note-orbit">J / 01</span></div>
+    <nav class="command-dock" aria-label="Acesso rápido">
+      <button data-open-tab="chat"><span class="dock-number">01</span><b>COMUNICAÇÃO</b><small>FALAR COM JÂMES</small><i>↗</i></button>
+      <button data-open-tab="control" data-scroll="#starkLab"><span class="dock-number">02</span><b>OFICINA</b><small>PROJETOS E PROTÓTIPOS</small><i>↗</i></button>
+      <button data-open-tab="chat" data-seed="Jâmes, registre esta ideia e ajude-me a estruturar os próximos passos: "><span class="dock-number">03</span><b>REGISTRO DE IDEIA</b><small>CAPTURAR UM CONCEITO</small><i>↗</i></button>
+      <button data-open-tab="control"><span class="dock-number">04</span><b>DIAGNÓSTICO</b><small>ESTADO E FERRAMENTAS</small><i>↗</i></button>
+    </nav>
     <div class="hero-grid">
       <div class="core-stage">
         <div class="stage-head"><span>AVATAR HOLOGRÁFICO / JÂMES</span><b id="coreMode">DORMANT</b></div>
