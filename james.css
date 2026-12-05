@@ -35,3 +35,24 @@
 .lab-foot{display:flex;justify-content:space-between;gap:12px;margin-top:18px;padding-top:12px;border-top:1px solid #16404e;color:#547f8d;font-size:7px;letter-spacing:1.4px;position:relative}
 @keyframes labSweep{0%{background-position:180% 0}100%{background-position:-40% 0}}
 @media(max-width:620px){.lab-heading{align-items:flex-start;flex-direction:column}.lab-grid{grid-template-columns:1fr}.lab-project{min-height:112px}.lab-foot{flex-direction:column}}
+
+/* JÂMES 5.1 — project archive and immersive command deck */
+.stark-studio{margin-top:16px;padding:16px;border:1px solid #1a596b;background:linear-gradient(145deg,#061a25,#020a10);box-shadow:inset 0 0 35px #24dfff0a}
+.studio-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.studio-top h4{font-size:14px;letter-spacing:2px;color:#d8faff;margin:6px 0}
+.studio-top p,.studio-footnote{font-size:9px;line-height:1.5;color:#648d99;margin:4px 0}
+.studio-action,.project-form button,.project-entry-controls button{border:1px solid #27798d;background:#06212d;color:#8cecf8;padding:10px;font-size:7px;letter-spacing:1px;cursor:pointer}
+.project-form{display:grid;grid-template-columns:1fr 150px;gap:7px;margin:14px 0}
+.project-form input,.project-form select,.project-form textarea,.project-entry-controls select{min-width:0;border:1px solid #174354;background:#03121b;color:#dffcff;padding:10px;font:inherit;font-size:9px}
+.project-form textarea{grid-column:1/-1;resize:vertical}
+.project-form button{grid-column:1/-1}
+.project-archive-head{display:flex;justify-content:space-between;border-top:1px solid #17404e;padding-top:12px;margin-top:12px;color:#80ddeb;font-size:8px;letter-spacing:1.4px}
+.project-archive{display:grid;gap:8px;margin-top:9px}
+.project-empty{padding:15px;border:1px dashed #1c4b5a;color:#638c98;font-size:9px;text-align:center}
+.project-entry{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;padding:12px;border:1px solid #164251;background:#03111a}
+.project-entry-info{min-width:0}.project-entry-info b{display:block;color:#d6faff;font-size:10px}.project-entry-info small{display:block;color:#55a3b3;font-size:7px;margin-top:4px}.project-entry-info p{font-size:8px;color:#769da8;margin:7px 0 0;overflow-wrap:anywhere}
+.project-entry-controls{display:flex;flex-direction:column;gap:6px;min-width:125px}.project-entry-controls select{width:100%;font-size:8px}.project-entry-controls button{padding:8px 5px}.project-entry-controls .project-delete{border-color:#583a40;color:#c98b91;background:#1b1015}
+.studio-footnote{margin-top:10px}
+:fullscreen .app{max-width:1500px;padding-top:26px}
+:fullscreen .holo{min-height:520px}
+@media(max-width:560px){.studio-top{flex-direction:column}.project-form{grid-template-columns:1fr}.project-form textarea,.project-form button{grid-column:auto}.project-entry{grid-template-columns:1fr}.project-entry-controls{display:grid;grid-template-columns:1fr 1fr}.project-entry-controls select{grid-column:1/-1}}
