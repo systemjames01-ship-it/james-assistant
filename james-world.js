@@ -62,7 +62,7 @@
   const action=b.dataset.space;
   if(action==="chat"){openChat();setPanel(false)}
   if(action==="lab"){document.querySelector('.tab[data-tab="control"]')?.click();setTimeout(()=>$("#starkStudio")?.scrollIntoView({behavior:"smooth",block:"start"}),120);setPanel(false)}
-  if(action==="web"){seedPrompt("Pesquise na web sobre: ");setPanel(false);$("#input")?.focus()}
+  if(action==="web"){seedPrompt("Pesquise na web sobre: ","web");setPanel(false);$("#input")?.focus()}
   if(action==="image"){seedPrompt("Crie uma imagem de: ","image");setPanel(false)}
  });
  $("#jsSpaceSaveNote").addEventListener("click",()=>{
