@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import worker from "../worker.js";
+// Jâmes 7.1 regression coverage: PDF input and personalized response settings.
 
 const origin = "https://systemjames01-ship-it.github.io";
 const makeRequest = (body) => new Request("https://worker.test/", {
