@@ -136,7 +136,7 @@ function parseChatAttachments(value) {
   if (!Array.isArray(value) || value.length > 3) throw new Error("Envie no máximo três arquivos por mensagem.");
   return value.map(item => {
     const dataUrl = String(item?.dataUrl || "");
-    const match = dataUrl.match(/^data:(image\\/(?:jpeg|png|webp)|application\\/pdf);base64,([A-Za-z0-9+/]+={0,2})$/);
+    const match = dataUrl.match(/^data:(image[/](?:jpeg|png|webp)|application[/]pdf);base64,([A-Za-z0-9+/]+={0,2})$/);
     if (!match) throw new Error("Arquivo inválido. Use JPG, PNG, WebP ou PDF.");
     const encoded = match[2];
     const limit = match[1] === "application/pdf" ? 14_000_000 : 7_000_000;
@@ -144,7 +144,8 @@ function parseChatAttachments(value) {
     return { inlineData: { mimeType: match[1], data: encoded } };
   });
 }
-\nfunction extractText(event) {
+
+function extractText(event) {
   const data = event.split("\n").filter(line => line.startsWith("data:"))
     .map(line => line.slice(5).trim()).join("\n");
   if (!data || data === "[DONE]") return "";
