@@ -341,8 +341,7 @@ document.querySelectorAll("[data-room-tool]").forEach(button=>button.addEventLis
   if(tool==="voice")$("#listen").click();
 }));
 document.querySelectorAll("[data-open-lab]").forEach(button=>button.addEventListener("click",()=>{
-  const tab=document.querySelector('.tab[data-tab="control"]');if(tab)tab.click();
-  setTimeout(()=>$("#starkLab")?.scrollIntoView({behavior:"smooth",block:"start"}),100);
+  window.JamesDesktop?.open("lab");
 }));
 document.querySelectorAll(".room-mini-grid [data-seed]").forEach(button=>button.addEventListener("click",()=>{
   $("#input").value=button.dataset.seed||"";
@@ -350,8 +349,8 @@ document.querySelectorAll(".room-mini-grid [data-seed]").forEach(button=>button.
   $("#input").focus();
 }));
 $("#voiceChatButton").onclick=()=>$("#listen").click();
-$("#settingsFromChat").onclick=()=>document.querySelector(".tab[data-tab=control]")?.click();
-$("#settingsButton").onclick=()=>document.querySelector(".tab[data-tab=control]")?.click();
+$("#settingsFromChat").onclick=()=>window.JamesDesktop?.open("control");
+$("#settingsButton").onclick=()=>window.JamesDesktop?.open("control");
 
 $("#input").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();$("#form").requestSubmit()}});
 $("#listen").onclick=()=>{if(!on){$("#liveText").textContent="Ligue o Jâmes primeiro.";return}if(voiceMode){voiceMode=false;stopListening();stopSpeech();$("#listen").querySelector("b").textContent="INICIAR CONVERSA";$("#voiceModeLabel").textContent="VOICE STANDBY";$("#mVoice").textContent="OFF";$("#liveText").textContent="Conversa por voz pausada.";$("#avatarState").textContent="EM ESPERA";return}const R=window.SpeechRecognition||window.webkitSpeechRecognition;if(!R){$("#liveText").textContent="Reconhecimento de voz indisponível neste navegador.";return}voiceMode=true;$("#listen").querySelector("b").textContent="ENCERRAR CONVERSA";$("#voiceModeLabel").textContent="INICIANDO VOZ";$("#mVoice").textContent="ON";$("#liveText").textContent="Conversa contínua ativada. Pode falar.";startListening()};
@@ -392,7 +391,7 @@ function renderLabProjects(){
 }
 document.querySelectorAll(".lab-project").forEach(button=>button.addEventListener("click",()=>{
   const prompt=button.dataset.prompt||"";
-  const chatTab=$('.tab[data-tab="chat"]');
+  const chatTab=$(' .tab[data-tab="chat"]'.trim());
   if(chatTab)chatTab.click();
   $("#input").value=prompt;
   $("#input").focus();
