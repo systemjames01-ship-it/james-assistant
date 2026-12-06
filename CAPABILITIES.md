@@ -49,3 +49,6 @@ Jâmes é um produto independente e não pode copiar o modelo GPT, a infraestrut
 - Monitoramento de câmera opcional: o usuário inicia a câmera traseira por um serviço Android em primeiro plano, com notificação persistente e comando de parada. O processamento compara amostras de luminância localmente para detectar mudanças relevantes; nenhuma imagem ou áudio é armazenado ou transmitido pelo serviço.
 - O monitor não é um sistema de vigilância certificado, não garante detecção de pessoas/objetos e não reinicia automaticamente após encerramento pelo sistema. A disponibilidade com tela bloqueada depende do Android e do fabricante; deve ser validada em aparelho real.
 - A interface web oferece acesso à câmera em primeiro plano apenas enquanto o navegador mantém a página ativa.
+
+- Recursos adicionais no laboratório web: localização pontual com consentimento, seletor Bluetooth, bateria quando exposta pelo navegador e Screen Wake Lock. Compatibilidade depende do navegador e do dispositivo.
+- O estúdio visual web mantém controles sincronizados com comandos de aparência feitos no chat.
