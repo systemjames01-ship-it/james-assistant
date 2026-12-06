@@ -150,3 +150,25 @@ body[data-james-avatar="helmet"] .holo .core-logo strong:after{content:"";positi
 @keyframes coreOrbit2{from{transform:rotateX(var(--core-orbit2-tilt,70deg)) rotateZ(var(--core-orbit2-rotation,-30deg))}to{transform:rotateX(var(--core-orbit2-tilt,70deg)) rotateZ(calc(var(--core-orbit2-rotation,-30deg) - 360deg))}}
 @keyframes coreOrbit3{from{transform:rotateY(var(--core-orbit3-tilt,68deg)) rotateZ(var(--core-orbit3-rotation,20deg))}to{transform:rotateY(var(--core-orbit3-tilt,68deg)) rotateZ(calc(var(--core-orbit3-rotation,20deg) + 360deg))}}
 @keyframes coreOrbit4{from{transform:rotateY(var(--core-orbit4-tilt,72deg)) rotateZ(var(--core-orbit4-rotation,-18deg))}to{transform:rotateY(var(--core-orbit4-tilt,72deg)) rotateZ(calc(var(--core-orbit4-rotation,-18deg) - 360deg))}}
+
+/* Procedural neural mesh and precision architecture presets. */
+.holo .neural-points circle{fill:var(--core-accent,#62efff);filter:drop-shadow(0 0 3px var(--core-accent,#62efff))}
+.holo .neural-links path{stroke:var(--core-accent,#62efff);stroke-width:.8;fill:none;stroke-dasharray:2 3}
+.holo[data-core="crystal"] .brain-shell{border-radius:9%;border-style:solid;box-shadow:inset 0 0 24px color-mix(in srgb,var(--core-accent),transparent 75%),0 0 18px color-mix(in srgb,var(--core-accent),transparent 75%)}
+.holo[data-core="crystal"] .shell-a{transform:rotate(35deg) scaleX(.78)}
+.holo[data-core="crystal"] .shell-b{transform:rotate(-35deg) scaleY(.8)}
+.holo[data-core="crystal"] .shell-c{transform:rotate(90deg) scaleX(.7)}
+.holo[data-core="plasma"] .neural-glow{background:radial-gradient(ellipse,var(--core-accent),color-mix(in srgb,var(--core-secondary),transparent 35%) 35%,transparent 72%);filter:blur(18px);opacity:.8}
+.holo[data-core="plasma"] .node{box-shadow:0 0 18px 5px var(--core-accent);animation-duration:var(--core-pulse)}
+.holo[data-core="helix"] .shell-a,.holo[data-core="helix"] .shell-b{border-radius:50%;width:85px;height:220px}
+.holo[data-core="helix"] .shell-a{transform:rotate(28deg)}
+.holo[data-core="helix"] .shell-b{transform:rotate(-28deg)}
+.holo[data-core="helix"] .shell-c{width:205px;height:80px;transform:rotate(90deg)}
+.holo[data-core="lattice"] .brain-shell{border-radius:8%;border-style:dashed}
+.holo[data-core="lattice"] .synapses path{stroke-dasharray:1 4;stroke-width:1.7}
+.holo[data-core="quantum"] .brain-shell{border-radius:50%;border-style:dotted}
+.holo[data-core="quantum"] .neural-glow{width:210px;height:210px;border-radius:50%;background:radial-gradient(circle,var(--core-accent),transparent 68%);filter:blur(15px)}
+.holo[data-core="stellar"] .neural-glow{width:230px;height:230px;border-radius:50%;background:radial-gradient(circle,#fff 0%,var(--core-accent) 12%,color-mix(in srgb,var(--core-secondary),transparent 30%) 40%,transparent 72%);filter:blur(11px)}
+.holo[data-core="stellar"] .brain-shell{border-radius:50%;border-color:var(--core-accent);box-shadow:0 0 20px var(--core-accent),inset 0 0 20px var(--core-accent)}
+.holo[data-core="orbital"] .synapses{opacity:.18}
+.holo[data-core="minimal"] .neural-glow{opacity:.25}
