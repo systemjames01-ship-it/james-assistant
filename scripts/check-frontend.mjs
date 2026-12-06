@@ -39,10 +39,10 @@ for (const feature of [".core-studio", ".studio-stage", ".neural-points circle",
 if (!sw.includes('const CACHE="james-v95"') || !sw.includes("james-desktop.js?v=9.5")) {
   throw new Error("Service worker não está usando o cache atual do Jâmes.");
 }
-for (const feature of ["android.permission.CAMERA", "android.permission.FOREGROUND_SERVICE_CAMERA", "android.permission.WAKE_LOCK", 'android:name=".JamesCameraMonitorService"', 'android:name=".JamesCameraMonitorStopReceiver"']) {
+for (const feature of ["android.permission.CAMERA", "android.permission.FOREGROUND_SERVICE_CAMERA", "android.permission.WAKE_LOCK", "android.permission.ACCESS_FINE_LOCATION", "android.permission.BLUETOOTH_CONNECT", 'android:name=".JamesCameraMonitorService"', 'android:name=".JamesCameraMonitorStopReceiver"']) {
   if (!androidManifest.includes(feature)) throw new Error("Permissão/serviço Android ausente: " + feature);
 }
-for (const feature of ["startCameraMonitor", "JamesSensorMonitor", "ATIVAR LEITURAS DOS SENSORES", "INICIAR MONITORAMENTO"]) {
+for (const feature of ["startCameraMonitor", "JamesSensorMonitor", "ATIVAR LEITURAS DOS SENSORES", "INICIAR MONITORAMENTO", "requestDeviceLocation", "showPairedBluetooth"]) {
   if (!androidMain.includes(feature)) throw new Error("Integração do laboratório Android ausente: " + feature);
 }
 if (!androidCamera.includes("FOREGROUND_SERVICE_TYPE_CAMERA") || !androidCamera.includes("Parar câmera") ||
