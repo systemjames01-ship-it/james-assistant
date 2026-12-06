@@ -29,7 +29,7 @@ O monitor de câmera compara pequenas amostras de luminância no próprio aparel
 
 - A câmera só inicia por ação explícita do usuário. O monitor nativo mantém uma notificação persistente e oferece ação para parar.
 - O serviço não reinicia automaticamente se for encerrado pelo sistema.
-- A continuidade com tela bloqueada depende da versão do Android, do fabricante, das políticas de câmera e da otimização de bateria. Validar no aparelho real antes de confiar em uso de segurança.
+- O serviço mantém a CPU acordada por até 8 horas por meio de wake lock enquanto está ativo, o que pode consumir bastante bateria. A continuidade com tela bloqueada ainda depende da versão do Android, do fabricante, das políticas de câmera e da otimização de bateria. Validar no aparelho real antes de confiar em uso de segurança.
 - Sensores variam por modelo. Ausência de leitura pode significar que o aparelho não tem aquele sensor ou que o navegador não o expõe.
 - Localização e Bluetooth dependem de APIs e permissões próprias. Nenhum desses dados é enviado ao servidor por este painel.
 - O aplicativo não substitui câmera de segurança dedicada, alarme certificado ou monitoramento profissional.
