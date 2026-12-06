@@ -123,12 +123,24 @@ try {
     el.value = "2";
     el.dispatchEvent(new Event("input", { bubbles: true }));
   });
+  await page.locator('input[data-prop="backgroundColor"]').evaluate(el => {
+    el.value = "#112233";
+    el.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  await page.locator('input[data-prop="network"]').evaluate(el => {
+    el.value = "50";
+    el.dispatchEvent(new Event("input", { bubbles: true }));
+  });
   const studio = await page.evaluate(() => {
     const main = document.querySelector(".core-stage .holo");
     const preview = document.querySelector(".studio-stage .holo");
     return {
       mainAccent: main?.style.getPropertyValue("--core-accent"),
       previewAccent: preview?.style.getPropertyValue("--core-accent"),
+      mainBackground: main?.style.getPropertyValue("--core-background-color"),
+      previewBackground: preview?.style.getPropertyValue("--core-background-color"),
+      mainPoints: [...(main?.querySelectorAll(".neural-points circle") || [])].filter(n => n.style.display !== "none").length,
+      previewPoints: [...(preview?.querySelectorAll(".neural-points circle") || [])].filter(n => n.style.display !== "none").length,
       mainOrbits: [...(main?.querySelectorAll(".orbit") || [])].filter(node => node.style.display !== "none").length,
       previewOrbits: [...(preview?.querySelectorAll(".orbit") || [])].filter(node => node.style.display !== "none").length,
       neuralPoints: preview?.querySelectorAll(".neural-points circle").length || 0
@@ -136,6 +148,12 @@ try {
   });
   if (studio.mainAccent !== "#ff00aa" || studio.previewAccent !== studio.mainAccent) {
     throw new Error("A prévia do estúdio não corresponde ao núcleo real após alterar a cor.");
+  }
+  if (studio.mainBackground !== "#112233" || studio.previewBackground !== studio.mainBackground) {
+    throw new Error("A cor do ambiente não foi sincronizada entre núcleo e prévia.");
+  }
+  if (studio.mainPoints !== 42 || studio.previewPoints !== 42) {
+    throw new Error("A densidade da malha neural não foi aplicada ao núcleo e à prévia.");
   }
   if (studio.mainOrbits !== 2 || studio.previewOrbits !== 2) {
     throw new Error("A edição de órbitas não foi aplicada ao núcleo real e à prévia.");
