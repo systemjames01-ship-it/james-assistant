@@ -177,3 +177,6 @@ body[data-james-avatar="helmet"] .holo .core-logo strong:after{content:"";positi
 .holo{background:radial-gradient(circle at 50% 50%,var(--core-background-color,#0b3548) 0,#041b29 25%,#020b12 58%,#01060b 100%)}
 .holo .neural-links{opacity:var(--core-network,1)}
 .holo .neural-points{opacity:var(--core-network,1)}
+
+/* Reserve scroll space beneath window actions so the always-on launcher never covers controls. */
+.james-window-body{padding-bottom:110px}
