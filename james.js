@@ -334,11 +334,7 @@ document.querySelectorAll("[data-room-action]").forEach(button=>button.addEventL
   const name=button.dataset.roomAction;const tab=document.querySelector('.tab[data-tab="'+name+'"]');if(tab)tab.click();
 }));
 document.querySelectorAll("[data-room-tool]").forEach(button=>button.addEventListener("click",()=>{
-  const tool=button.dataset.roomTool;
-  if(tool==="search")setRoomMode("search");
-  if(tool==="image")setRoomMode("image",true);
-  if(tool==="attach")$("#attachments").click();
-  if(tool==="voice")$("#listen").click();
+  window.JamesDesktop?.open(button.dataset.roomTool);
 }));
 document.querySelectorAll("[data-open-lab]").forEach(button=>button.addEventListener("click",()=>{
   window.JamesDesktop?.open("lab");
