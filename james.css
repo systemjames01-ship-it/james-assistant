@@ -58,7 +58,7 @@
 @media(max-width:560px){.studio-top{flex-direction:column}.project-form{grid-template-columns:1fr}.project-form textarea,.project-form button{grid-column:auto}.project-entry{grid-template-columns:1fr}.project-entry-controls{display:grid;grid-template-columns:1fr 1fr}.project-entry-controls select{grid-column:1/-1}}
 
 /* JÂMES 5.2 — immersive personal world */
-:root{--warm:#d9bd8b;--soft-glow:rgba(116,211,224,.14)}
+:root{--soft-glow:rgba(116,211,224,.14)}
 body{background:radial-gradient(ellipse at 50% 0%,#153747 0,#0a202d 26%,#06111b 61%,#03080e 100%)}
 .space{opacity:.24;background-size:83px 83px,151px 151px}
 .noise{opacity:.035}
