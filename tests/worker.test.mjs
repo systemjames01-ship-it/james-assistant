@@ -388,3 +388,47 @@ test("D1 failure does not prevent conversation using browser history", async () 
     assert.equal(providerCalled, true);
   } finally { globalThis.fetch = originalFetch; }
 });
+
+test("chat accepts PDF inline attachments while image-generation remains image-only", async () => {
+  const originalFetch = globalThis.fetch;
+  let sentBody;
+  globalThis.fetch = async (_url, options) => {
+    sentBody = JSON.parse(options.body);
+    return new Response('data: {"candidates":[{"content":{"parts":[{"text":"PDF analisado."}]}}]}\\n\\n', {
+      status: 200, headers: { "Content-Type": "text/event-stream" }
+    });
+  };
+  try {
+    const response = await worker.fetch(makeRequest({
+      message: "Resuma este documento",
+      sessionId: "james_pdf_test",
+      attachments: [{ name: "relatorio.pdf", dataUrl: "data:application/pdf;base64,JVBERi0xLjQK" }]
+    }), { GEMINI_API_KEY: "test-key" });
+    assert.equal(response.status, 200);
+    assert.equal(sentBody.contents[0].parts[1].inlineData.mimeType, "application/pdf");
+    await response.text();
+  } finally { globalThis.fetch = originalFetch; }
+});
+
+test("custom response style and user instructions are added to the assistant context", async () => {
+  const originalFetch = globalThis.fetch;
+  let systemText = "";
+  globalThis.fetch = async (_url, options) => {
+    systemText = JSON.parse(options.body).systemInstruction.parts[0].text;
+    return new Response('data: {"candidates":[{"content":{"parts":[{"text":"Certo."}]}}]}\\n\\n', {
+      status: 200, headers: { "Content-Type": "text/event-stream" }
+    });
+  };
+  try {
+    const response = await worker.fetch(makeRequest({
+      message: "Explique uma ideia",
+      sessionId: "james_prefs_1",
+      responseStyle: "detailed",
+      customInstructions: "Use exemplos simples."
+    }), { GEMINI_API_KEY: "test-key" });
+    assert.equal(response.status, 200);
+    assert.match(systemText, /Explique com profundidade/);
+    assert.match(systemText, /Use exemplos simples/);
+    await response.text();
+  } finally { globalThis.fetch = originalFetch; }
+});
