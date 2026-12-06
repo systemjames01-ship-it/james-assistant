@@ -59,6 +59,7 @@ class MainActivity : android.app.Activity() {
         private const val REQ_NOTIFICATIONS = 4102
         private const val REQ_MICROPHONE = 4106
         private const val REQ_CAMERA_PERMISSION = 4107
+        private const val REQ_CAMERA_MONITOR = 4110
         private const val REQ_EXPORT_TEXT = 4108
         private const val COLOR_BG = 0xFF050A12.toInt()
         private const val COLOR_PANEL = 0xFF0B1A29.toInt()
@@ -96,6 +97,8 @@ class MainActivity : android.app.Activity() {
     private var liveVisionPending = false
     private var resumeLiveAfterBackground = false
     private var pendingVoicePreview = false
+    private var deviceSensorMonitor: JamesSensorMonitor? = null
+    private var sensorReadout: TextView? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -463,6 +466,30 @@ class MainActivity : android.app.Activity() {
         addButton(panel, "ATUALIZAR DIAGNÓSTICO", secondary = true) { showPage("device") }
         page.addView(panel)
 
+        val sensors = card()
+        addText(sensors, "SENSORES FÍSICOS DO APARELHO", 10f, COLOR_CYAN, true)
+        addText(sensors, "Leituras locais de movimento, orientação, campo magnético, luz, proximidade e pressão, conforme o hardware disponível. Nenhuma leitura é enviada ao servidor.", 10f, COLOR_MUTED, top = 7)
+        sensorReadout = addText(sensors, "Sensores desligados.", 10f, COLOR_TEXT, top = 9)
+        addButton(sensors, "ATIVAR LEITURAS DOS SENSORES", secondary = true) {
+            val monitor = deviceSensorMonitor ?: JamesSensorMonitor(this) { value ->
+                runOnUiThread { sensorReadout?.text = value }
+            }.also { deviceSensorMonitor = it }
+            val count = monitor.start()
+            sensorReadout?.text = if (count > 0) "Sensores ativos. Aguardando leituras…" else "Este aparelho não informou sensores compatíveis."
+        }
+        addButton(sensors, "PAUSAR SENSORES", secondary = true) {
+            deviceSensorMonitor?.stop()
+            sensorReadout?.text = "Sensores em pausa."
+        }
+        page.addView(sensors)
+
+        val cameraMonitor = card()
+        addText(cameraMonitor, "CÂMERA DE SEGURANÇA", 10f, COLOR_CYAN, true)
+        addText(cameraMonitor, "Monitoramento iniciado por você, com notificação persistente. A análise de movimento acontece localmente; imagens e áudio não são enviados. O Android pode limitar a câmera em alguns aparelhos ou modos de economia.", 10f, COLOR_MUTED, top = 7)
+        addButton(cameraMonitor, "INICIAR MONITORAMENTO", secondary = true) { startCameraMonitor() }
+        addButton(cameraMonitor, "PARAR MONITORAMENTO", secondary = true) { stopCameraMonitor() }
+        page.addView(cameraMonitor)
+
         val service = card()
         addText(service, "CONEXÃO COM O NÚCLEO", 10f, COLOR_CYAN, true)
         addText(service, backendSummary, 11f, COLOR_MUTED, top = 7)
@@ -475,6 +502,36 @@ class MainActivity : android.app.Activity() {
         addButton(service, "TESTAR CONEXÃO", secondary = true) { refreshBackendStatus() }
         page.addView(service)
         mountScrollable(page)
+    }
+
+    private fun startCameraMonitor() {
+        val permissions = mutableListOf<String>()
+        if (checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) permissions.add(Manifest.permission.CAMERA)
+        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) permissions.add(Manifest.permission.POST_NOTIFICATIONS)
+        if (permissions.isNotEmpty()) {
+            requestPermissions(permissions.toTypedArray(), REQ_CAMERA_MONITOR)
+            return
+        }
+        startCameraMonitorService()
+    }
+
+    private fun startCameraMonitorService() {
+        try {
+            val intent = Intent(this, JamesCameraMonitorService::class.java).setAction(JamesCameraMonitorService.ACTION_START)
+            if (Build.VERSION.SDK_INT >= 26) startForegroundService(intent) else startService(intent)
+            setStatus("MONITORAMENTO SOLICITADO · NOTIFICAÇÃO DO SISTEMA")
+        } catch (error: Exception) {
+            setStatus("NÃO FOI POSSÍVEL INICIAR A CÂMERA: " + (error.message ?: "erro"))
+        }
+    }
+
+    private fun stopCameraMonitor() {
+        try {
+            startService(Intent(this, JamesCameraMonitorService::class.java).setAction(JamesCameraMonitorService.ACTION_STOP))
+            setStatus("MONITORAMENTO ENCERRADO")
+        } catch (error: Exception) {
+            setStatus("NÃO FOI POSSÍVEL ENCERRAR: " + (error.message ?: "erro"))
+        }
     }
 
     private fun loadHistory() {
@@ -1268,6 +1325,11 @@ class MainActivity : android.app.Activity() {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode == REQ_NOTIFICATIONS) {
             setStatus(if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) "NOTIFICAÇÕES AUTORIZADAS" else "NOTIFICAÇÕES NÃO AUTORIZADAS")
+        } else if (requestCode == REQ_CAMERA_MONITOR) {
+            val cameraGranted = checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
+            val notificationsGranted = Build.VERSION.SDK_INT < 33 || checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+            if (cameraGranted && notificationsGranted) startCameraMonitorService()
+            else setStatus("MONITORAMENTO NÃO INICIADO · PERMISSÕES NECESSÁRIAS")
         } else if (requestCode == REQ_MICROPHONE) {
             if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
                 startLiveConversation()
@@ -1294,6 +1356,7 @@ class MainActivity : android.app.Activity() {
     }
 
     override fun onStop() {
+        deviceSensorMonitor?.stop()
         resumeLiveAfterBackground = liveConversationEnabled
         if (liveConversationEnabled) stopLiveConversation()
         super.onStop()
