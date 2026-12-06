@@ -485,7 +485,7 @@ class MainActivity : android.app.Activity() {
 
         val cameraMonitor = card()
         addText(cameraMonitor, "CÂMERA DE SEGURANÇA", 10f, COLOR_CYAN, true)
-        addText(cameraMonitor, "Monitoramento iniciado por você, com notificação persistente. A análise de movimento acontece localmente; imagens e áudio não são enviados. O Android pode limitar a câmera em alguns aparelhos ou modos de economia.", 10f, COLOR_MUTED, top = 7)
+        addText(cameraMonitor, "Monitoramento iniciado por você, com notificação persistente e processamento local por até 8 horas com tela bloqueada, conforme o Android e o fabricante. Pode consumir bastante bateria. Imagens e áudio não são gravados nem enviados.", 10f, COLOR_MUTED, top = 7)
         addButton(cameraMonitor, "INICIAR MONITORAMENTO", secondary = true) { startCameraMonitor() }
         addButton(cameraMonitor, "PARAR MONITORAMENTO", secondary = true) { stopCameraMonitor() }
         page.addView(cameraMonitor)
