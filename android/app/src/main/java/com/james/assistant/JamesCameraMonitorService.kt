@@ -82,7 +82,7 @@ class JamesCameraMonitorService : Service() {
     }
 
     private fun notification(message: String): Notification {
-        val stopIntent = Intent(this, JamesCameraMonitorService::class.java).setAction(ACTION_STOP)
+        val stopIntent = Intent(this, JamesCameraMonitorStopReceiver::class.java)
         val stopPending = PendingIntent.getService(this, 9302, stopIntent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val launch = packageManager.getLaunchIntentForPackage(packageName)
         val openPending = launch?.let { PendingIntent.getActivity(this, 9303, it, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE) }
