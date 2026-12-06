@@ -10,8 +10,23 @@ let webSearchMode=false,imageMode=false;
 let healthTimer=null;
 let lastHealth=0;
 let speechQueue=[],speechActive=false;
+function formatMessage(value){
+  const escapeHtml=text=>String(text).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
+  const parts=String(value||"").split(/```([\\w+-]*)\\n([\\s\\S]*?)```/g);
+  let html="";
+  for(let i=0;i<parts.length;){
+    if(i%3===1){html+="<pre><code>"+escapeHtml(parts[i+1]||"")+"</code></pre>";i+=3;continue}
+    let prose=escapeHtml(parts[i]||"");
+    prose=prose.replace(/`([^`]+)`/g,"<code>$1</code>");
+    prose=prose.replace(/\\*\\*(.+?)\\*\\*/g,"<strong>$1</strong>");
+    prose=prose.replace(/\\*(.+?)\\*/g,"<em>$1</em>");
+    prose=prose.replace(/\\[([^\\]]+)\\]\\((https?:\\/\\/[^\\s)]+)\\)/g,'<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
+    html+=prose.replace(/\\n/g,"<br>");i++;
+  }
+  return html;
+}
 function add(t,w="bot",save=true){
-  const d=document.createElement("div"); d.className="msg "+w; d.textContent=t;
+  const d=document.createElement("div"); d.className="msg "+w; d.innerHTML=formatMessage(t);
   msgs.appendChild(d); msgs.scrollTop=msgs.scrollHeight;
   if(save){chat.push({role:w==="user"?"user":"model",text:t});chat=chat.slice(-40);localStorage.setItem(CHAT_KEY,JSON.stringify(chat))}
 }
@@ -225,7 +240,7 @@ async function send(t,files=[]){
       fullText+=piece;
       if(voiceMode){speechBuffer+=piece;const speech=extractSpeechChunks(speechBuffer);speechBuffer=speech.rest;speech.chunks.forEach(queueSpeech)}
       if(!bubble){typing.remove();bubble=document.createElement("div");bubble.className="msg bot";msgs.appendChild(bubble)}
-      bubble.textContent=fullText;msgs.scrollTop=msgs.scrollHeight;
+      bubble.innerHTML=formatMessage(fullText);msgs.scrollTop=msgs.scrollHeight;
     };
     while(true){
       const {value,done}=await reader.read();
@@ -413,11 +428,11 @@ $("#pauseMode")?.addEventListener("click",()=>{
  const ARCHIVE_KEY="james_conversations_v1";
  const $=s=>document.querySelector(s);
  const read=()=>{try{const v=JSON.parse(localStorage.getItem(ARCHIVE_KEY)||"[]");return Array.isArray(v)?v:[]}catch{return []}};
- const write=items=>localStorage.setItem(ARCHIVE_KEY,JSON.stringify(items.slice(0,80)));
+ const write=items=>localStorage.setItem(ARCHIVE_KEY,JSON.stringify(items.slice(0,12)));
  function persist(){
   const items=read(),first=chat.find(item=>item.role==="user"&&item.text);
   const title=(first?.text||"Nova conversa").replace(/\s+/g," ").slice(0,54);
-  const record={sessionId:session,title,messages:chat.slice(-80),updatedAt:new Date().toISOString()};
+  const record={sessionId:session,title,messages:chat.slice(-30).map(item=>({role:item.role,text:String(item.text||"").slice(0,4000)})),updatedAt:new Date().toISOString()};
   write([record,...items.filter(item=>item.sessionId!==session)]);
   render();
  }
