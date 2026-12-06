@@ -139,7 +139,6 @@ class JamesCameraMonitorService : Service() {
                             val request = device.createCaptureRequest(CameraDevice.TEMPLATE_PREVIEW).apply {
                                 addTarget(surface)
                                 set(CaptureRequest.CONTROL_MODE, CaptureRequest.CONTROL_MODE_AUTO)
-                                set(CaptureRequest.CONTROL_AE_TARGET_FPS_RANGE, android.util.Range(5, 10))
                             }.build()
                             configured.setRepeatingRequest(request, null, handler)
                             getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, notification("Monitoramento ativo · detecção local de movimento"))
