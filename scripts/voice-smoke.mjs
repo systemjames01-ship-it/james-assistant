@@ -161,6 +161,20 @@ try {
   if (studio.neuralPoints !== 84) {
     throw new Error("A malha neural procedural não foi gerada corretamente.");
   }
+  await page.evaluate(() => {
+    const input = document.querySelector("#input");
+    input.value = "mude a cor do fundo para azul elétrico";
+    document.querySelector("#form").dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+  });
+  await page.waitForFunction(() => document.querySelector(".core-stage .holo")?.style.getPropertyValue("--core-background-color") === "#168bff");
+  const commandState = await page.evaluate(() => ({
+    accent: document.querySelector(".core-stage .holo")?.style.getPropertyValue("--core-accent"),
+    background: document.querySelector(".studio-stage .holo")?.style.getPropertyValue("--core-background-color"),
+    control: document.querySelector('input[data-prop="backgroundColor"]')?.value
+  }));
+  if (commandState.accent !== "#ff00aa" || commandState.background !== "#168bff" || commandState.control !== "#168bff") {
+    throw new Error("O comando em português não atualizou o fundo sem alterar a cor principal ou os controles.");
+  }
   await page.locator('[data-action="save"]').click();
   const appearanceWindow = page.locator(".james-window").filter({ has: page.locator(".core-studio") });
   await appearanceWindow.locator('[data-act="max"]').click();
