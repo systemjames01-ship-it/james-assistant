@@ -12,16 +12,16 @@ let lastHealth=0;
 let speechQueue=[],speechActive=false;
 function formatMessage(value){
   const escapeHtml=text=>String(text).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
-  const parts=String(value||"").split(/```([\\w+-]*)\\n([\\s\\S]*?)```/g);
+  const parts=String(value||"").split(/\x60{3}([\w+-]*)\n([\s\S]*?)\x60{3}/g);
   let html="";
   for(let i=0;i<parts.length;){
     if(i%3===1){html+="<pre><code>"+escapeHtml(parts[i+1]||"")+"</code></pre>";i+=3;continue}
     let prose=escapeHtml(parts[i]||"");
-    prose=prose.replace(/`([^`]+)`/g,"<code>$1</code>");
-    prose=prose.replace(/\\*\\*(.+?)\\*\\*/g,"<strong>$1</strong>");
-    prose=prose.replace(/\\*(.+?)\\*/g,"<em>$1</em>");
-    prose=prose.replace(/\\[([^\\]]+)\\]\\((https?:\\/\\/[^\\s)]+)\\)/g,'<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
-    html+=prose.replace(/\\n/g,"<br>");i++;
+    prose=prose.replace(/\x60([^\x60]+)\x60/g,"<code>$1</code>");
+    prose=prose.replace(/\*\*(.+?)\*\*/g,"<strong>$1</strong>");
+    prose=prose.replace(/\*(.+?)\*/g,"<em>$1</em>");
+    prose=prose.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g,'<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
+    html+=prose.replace(/\n/g,"<br>");i++;
   }
   return html;
 }
