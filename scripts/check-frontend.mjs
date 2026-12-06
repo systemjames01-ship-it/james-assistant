@@ -1,102 +1,54 @@
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
 
-const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
-const scripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)];
-if (scripts.length === 0) {
-  throw new Error("No inline JavaScript block found in index.html");
-}
-for (let i = 0; i < scripts.length; i++) {
-  new vm.Script(scripts[i][1], { filename: "index.html:inline-script-" + (i + 1) });
-}
+const read = path => readFileSync(new URL("../" + path, import.meta.url), "utf8");
+const html = read("index.html");
+const desktopJs = read("james-desktop.js");
+const desktopCss = read("james-desktop.css");
+const mainJs = read("james.js");
+const worldJs = read("james-world.js");
+const worker = read("worker.js");
+const sw = read("sw.js");
+const manifest = JSON.parse(read("manifest.webmanifest"));
+const androidManifest = read("android/app/src/main/AndroidManifest.xml");
+const androidMain = read("android/app/src/main/java/com/james/assistant/MainActivity.kt");
+const androidCamera = read("android/app/src/main/java/com/james/assistant/JamesCameraMonitorService.kt");
+const androidSensors = read("android/app/src/main/java/com/james/assistant/JamesSensorMonitor.kt");
 
-const manifest = JSON.parse(readFileSync(new URL("../manifest.webmanifest", import.meta.url), "utf8"));
-if (manifest.name !== "Jâmes — Assistente Pessoal" || manifest.display !== "standalone") {
-  throw new Error("PWA manifest is missing the expected app identity or standalone display mode.");
+for (const [name, source] of [["james.js", mainJs], ["james-desktop.js", desktopJs], ["james-world.js", worldJs], ["worker.js", worker]]) {
+  new vm.Script(source, { filename: name });
 }
-readFileSync(new URL("../icons/james-icon.svg", import.meta.url), "utf8");
-
-const hologramCss = readFileSync(new URL("../interface-v27.css", import.meta.url), "utf8");
-const hologramJs = readFileSync(new URL("../hologram-v24.js", import.meta.url), "utf8");
-new vm.Script(hologramJs, { filename: "hologram-v24.js" });
-if (!html.includes('id="holoProjection"') || !html.includes('id="headMic"') ||
-    !html.includes('href="./hologram-v24.css"') || !html.includes('src="./hologram-v24.js"') ||
-    !hologramCss.includes(".projection-frame") || !hologramJs.includes("BidiGenerateContentConstrained") || !hologramJs.includes("action=live-token") || !hologramJs.includes("realtimeInput") || !html.includes('id="headVision"') || !html.includes('id="jamesPower"') || !html.includes('id="worldView"') || !html.includes("james://world/") || !html.includes('action?.type==="windows_protocol"') || !html.includes("navigator.userAgentData?.platform") || !html.includes('id="headCameraFlip"') || !html.includes("Central holográfica de comando") || !html.includes('href="./interface-v27.css"') || html.includes(">◉ CABEÇA</button>")) {
-  throw new Error("Holographic command deck, Windows world integration, master power, camera switching, real-time voice, or script integration is missing.");
+if (!manifest.name?.includes("Jâmes") || manifest.display !== "standalone") {
+  throw new Error("Manifesto PWA sem identidade Jâmes ou modo standalone.");
 }
-
-const windowsInstaller = readFileSync(new URL("../windows-companion/Install-JamesCompanion.ps1", import.meta.url), "utf8");
-const windowsAgent = readFileSync(new URL("../windows-companion/James-WorldView.ps1", import.meta.url), "utf8");
-if (!windowsInstaller.includes("HKCU:\\Software\\Classes\\james") || !windowsAgent.includes("github.com/bilawalsidhu/gods-eye-view.git") || !["install", "open", "update", "stop"].every(action => windowsAgent.includes('"'+action+'"'))) {
-  throw new Error("Windows companion installer or allowed world-view actions are missing.");
+if (!html.includes('data-tab="core"') || !html.includes('data-tab="chat"') ||
+    (html.match(/class="tab(?:\s|")/g) || []).length !== 2 ||
+    !html.includes('id="settingsButton"') || !html.includes('id="control"') ||
+    !html.includes('class="holo"') || !html.includes('class="neural"')) {
+  throw new Error("A interface principal deve ter Núcleo e Chat, painel de controle e núcleo holográfico.");
 }
-
-const serviceWorker = readFileSync(new URL("../service-worker.js", import.meta.url), "utf8");
-new vm.Script(serviceWorker, { filename: "service-worker.js" });
-
-if (!html.includes('id="voiceOutput"') || !html.includes("if(voiceOutputEnabled)speak(data.reply)")) {
-  throw new Error("Voice output must remain user-controllable and connected to AI replies.");
+if (!html.includes('james-desktop.css?v=9.3') || !html.includes('james-desktop.js?v=9.3')) {
+  throw new Error("A versão atual do estúdio visual não está referenciada no HTML.");
 }
-
-const neuralCss = readFileSync(new URL("../james-v3.css", import.meta.url), "utf8");
-const neuralVoice = readFileSync(new URL("../james-neural-voice.js", import.meta.url), "utf8");
-const holographicBrain = neuralVoice.includes("const pointCount = 112") && neuralVoice.includes("const goldenAngle") && neuralVoice.includes("ctx.ellipse(cx, cy") && neuralVoice.includes("const edges = []");
-const liveVoice = hologramJs;
-const workerCode = readFileSync(new URL("../worker.js", import.meta.url), "utf8");
-const appShell = serviceWorker;
-if (!html.includes('id="jamesNeuralCanvas"') ||
-    !html.includes('id="downloadNeuralVoice"') ||
-    !html.includes('type="module" src="./james-neural-voice.js"') ||
-    !html.includes('href="./james-v3.css"') ||
-    !neuralCss.includes(".hero.head-view") ||
-    !neuralCss.includes("#jamesNeuralCanvas") ||
-    !neuralVoice.includes("Pedro21062014/vozz@v0.2.7") ||
-    !neuralVoice.includes("falarEmFluxo") ||
-    !holographicBrain ||
-    !neuralVoice.includes("Sintetizador") ||
-    !neuralVoice.includes("VOZZ_SYNTH") ||
-    !neuralVoice.includes("VOZZ_ASSETS") ||
-    !neuralVoice.includes('dispositivo: "auto"') ||
-    !neuralVoice.includes("aoProgredir") ||
-    !neuralVoice.includes("Piper.carregar") ||
-    !neuralVoice.includes('voice: "bruno"') ||
-    html.includes("speechSynthesis") ||
-    html.includes("SpeechSynthesisUtterance") ||
-    html.includes("JamesAndroid.speak") ||
-    !liveVoice.includes('responseModalities:["TEXT"]') ||
-    !liveVoice.includes("window.JamesNeuralVoice?.speak") ||
-    !workerCode.includes('responseModalities: ["TEXT"]') ||
-    workerCode.includes('responseModalities: ["AUDIO"]') ||
-    workerCode.includes("voiceName: [\"Charon\", \"Algieba\", \"Algenib\"]") ||
-    !appShell.includes("./james-neural-voice.js") ||
-    !appShell.includes("./james-v3.css")) {
-  throw new Error("Local Piper/Faber Brazilian Portuguese voice, original voice profiles, redesigned neural command interface, or live text-to-neural-speech integration is missing; system TTS fallback must remain disabled.");
+for (const feature of ["function buildNeural", "function setVars", "function appearance", "function deviceLab", "function command", "navigator.geolocation", "navigator.bluetooth", "navigator.wakeLock", "getUserMedia", "deviceorientation", "data-prop=\\"orbit1Tilt\\""]) {
+  if (!desktopJs.includes(feature)) throw new Error("Recurso do estúdio/laboratório ausente: " + feature);
 }
-
-const navStart = html.indexOf('<nav class="view-nav module-nav v4-nav"');
-const navEnd = html.indexOf("</nav>", navStart);
-const primaryNav = navStart >= 0 && navEnd >= 0 ? html.slice(navStart, navEnd + 6) : "";
-const visualBriefing = readFileSync(new URL("../james-visual-briefing.js", import.meta.url), "utf8");
-const voiceSmoke = readFileSync(new URL("../scripts/voice-smoke.mjs", import.meta.url), "utf8");
-new vm.Script(visualBriefing, { filename: "james-visual-briefing.js" });
-if ((primaryNav.match(/data-view-target=/g) || []).length !== 3 ||
-    !primaryNav.includes('data-view-target="overview"') ||
-    !primaryNav.includes('data-view-target="intelligence"') ||
-    !primaryNav.includes('data-view-target="control"') ||
-    !html.includes('id="newChat"') ||
-    !html.includes('id="chatSessionList"') ||
-    !voiceSmoke.includes('[data-view-target="control"]') ||
-    !html.includes('id="visualBriefing"') ||
-    !html.includes('src="./james-visual-briefing.js"') ||
-    !visualBriefing.includes("setInterval(showItem,7000)") ||
-    !visualBriefing.includes("commons.wikimedia.org/w/api.php") ||
-    !visualBriefing.includes("if(sensitive.test(String(userText||\"\")))") ||
-    !html.includes("window.JamesVisualBriefing?.show(text,data.reply)") ||
-    !hologramJs.includes("window.JamesVisualBriefing?.show(inputText,spoken)") ||
-    !html.includes('const controlSectionIds=["controlView","voicesView","perceptionView","deviceView","worldView"]') ||
-    !html.includes('const CHAT_SESSIONS_KEY="james_chat_sessions_v4"') ||
-    !serviceWorker.includes('james-shell-v4-1')) {
-  throw new Error("Jâmes v4 must expose exactly three primary areas, a local multi-conversation manager, a unified control panel, and a refreshed PWA cache.");
+for (const feature of [".core-studio", ".studio-stage", ".neural-points circle", "coreOrbit1", 'data-core="crystal"', 'data-core="plasma"']) {
+  if (!desktopCss.includes(feature)) throw new Error("Estilo do estúdio ou núcleo ausente: " + feature);
 }
-
-console.log("Validated Jâmes v4 three-area interface, local multi-conversation sessions, holographic live controls, PWA shell, local pt-BR voice, and existing integrations.");
+if (!sw.includes('const CACHE="james-v93"') || !sw.includes("james-desktop.js?v=9.3")) {
+  throw new Error("Service worker não está usando o cache atual do Jâmes.");
+}
+for (const feature of ["android.permission.CAMERA", "android.permission.FOREGROUND_SERVICE_CAMERA", 'android:name=".JamesCameraMonitorService"', 'android:name=".JamesCameraMonitorStopReceiver"']) {
+  if (!androidManifest.includes(feature)) throw new Error("Permissão/serviço Android ausente: " + feature);
+}
+for (const feature of ["startCameraMonitor", "JamesSensorMonitor", "ATIVAR LEITURAS DOS SENSORES", "INICIAR MONITORAMENTO"]) {
+  if (!androidMain.includes(feature)) throw new Error("Integração do laboratório Android ausente: " + feature);
+}
+if (!androidCamera.includes("FOREGROUND_SERVICE_TYPE_CAMERA") || !androidCamera.includes("Parar câmera") ||
+    !androidCamera.includes("lastMotionRatio") || !androidSensors.includes("TYPE_GYROSCOPE")) {
+  throw new Error("Monitoramento nativo ou leituras de sensores incompletos.");
+}
+read("docs/PORTABLE_LAB.md");
+read("icons/james-icon.svg");
+console.log("Jâmes frontend check passed: two-area UI, synchronized hologram studio, device APIs, Android sensors/camera service, PWA cache and documentation.");
