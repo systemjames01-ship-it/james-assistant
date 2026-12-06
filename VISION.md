@@ -118,3 +118,13 @@ A inspiração Stark é estética e conceitual; não se deve afirmar que tecnolo
 - O modo pausa reduz estímulos visuais e desacelera animações sem interromper a sessão ou desativar os serviços.
 - Atalho de teclado: Ctrl + Shift + J abre/fecha o painel do espaço.
 - A camada é modular e não substitui nem recria o Worker; os recursos de pesquisa e imagem continuam dependentes das integrações e do deploy do Worker já documentados.
+
+
+## Jâmes 7.0 — Arquitetura de assistente pessoal
+
+- Navegação reorganizada: Núcleo (entrada/voz), Chat (espaço de conversação com histórico lateral) e Configurações/Controles.
+- A aba Chat recebe arquivo local de conversas, busca no histórico e nova conversa.
+- Preferências de resposta (equilibrada, concisa ou detalhada), instruções pessoais e leitura em voz alta ficam configuráveis e armazenadas localmente.
+- O chat amplia a entrada de arquivos para imagens, PDFs e arquivos de texto/código comuns.
+- Recursos existentes preservados: visão por imagem, pesquisa web condicionada ao binding Browser, geração de imagem condicionada ao acesso do modelo, histórico persistente D1, tarefas, memórias explícitas e diagnósticos.
+- Não se afirma paridade total com ChatGPT: execução Python isolada, conectores externos, sincronização de projetos, geração de vídeo, voz em tempo real de baixa latência e ações de terceiros ainda exigem serviços e integrações próprias.
