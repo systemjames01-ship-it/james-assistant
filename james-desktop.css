@@ -46,3 +46,23 @@ body[data-james-avatar="minimal"] .holo .brain-shell,body[data-james-avatar="min
 body[data-james-avatar="face"] .holo .core-logo strong{font-size:44px;border:1px solid var(--james-accent);border-radius:50%;padding:18px 14px;box-shadow:0 0 18px var(--james-accent)}
 body[data-james-avatar="helmet"] .holo .core-logo strong{font-size:44px;border:3px double var(--james-accent);border-radius:35% 35% 48% 48%;padding:18px 14px}
 @media(max-width:760px){.james-window{left:5px!important;top:5px!important;width:calc(100vw - 10px)!important;height:calc(100dvh - 10px)!important;min-width:0}.james-window.maximized{width:calc(100vw - 8px)!important;height:calc(100dvh - 8px)!important}.appearance-layout{grid-template-columns:1fr}.appearance-preview-panel{position:relative}.james-live-preview{height:230px}.appearance-sliders{grid-template-columns:1fr 1fr}.james-window-launcher{right:7px;bottom:7px}.james-window-launcher button{padding:9px;font-size:8px}}
+
+/* Bind the selected palette to the real hologram, not only the preview */
+body .holo .orbit{border-color:rgba(var(--james-accent-rgb),.42);animation-duration:var(--james-speed)}
+body .holo .brain-shell{border-color:rgba(var(--james-accent-rgb),.58);box-shadow:inset 0 0 15px rgba(var(--james-accent-rgb),.12)}
+body .holo .node{background:var(--james-accent);box-shadow:0 0 12px 3px rgba(var(--james-accent-rgb),.75)}
+body .holo .synapses path{stroke:rgba(var(--james-accent-rgb),.72)}
+body .holo .core-logo strong{background:linear-gradient(#fff,var(--james-accent));-webkit-background-clip:text;background-clip:text}
+body .holo .data-tag{border-left-color:var(--james-accent)}
+body .holo .reticle{color:var(--james-accent)}
+body .holo .neural{animation-duration:var(--james-speed)}
+body[data-james-motion="scan"] .holo .neural{animation:previewScan var(--james-speed) linear infinite}
+body[data-james-core="sphere"] .holo .neural-glow{border:1px solid var(--james-accent);border-radius:50%;background:radial-gradient(circle,rgba(var(--james-accent-rgb),.38),transparent 68%)}
+body[data-james-core="reactor"] .holo .neural-glow{border:7px double var(--james-accent);border-radius:50%;width:150px;height:150px}
+body[data-james-core="rings"] .holo .neural-glow{border:0;background:transparent}
+body[data-james-core="rings"] .holo .brain-shell{border-radius:50%;border-style:dashed}
+body[data-james-avatar="face"] .holo .core-logo strong{font-size:0!important;width:82px;height:104px;display:block;border:1px solid var(--james-accent);border-radius:48% 48% 42% 42%;background:linear-gradient(180deg,rgba(var(--james-accent-rgb),.28),rgba(var(--james-accent-rgb),.03));-webkit-background-clip:border-box;box-shadow:0 0 18px var(--james-accent);position:relative}
+body[data-james-avatar="face"] .holo .core-logo strong:before{content:"";position:absolute;left:17px;right:17px;top:36px;height:4px;border-left:8px solid var(--james-accent);border-right:8px solid var(--james-accent);filter:drop-shadow(0 0 5px var(--james-accent))}
+body[data-james-avatar="face"] .holo .core-logo strong:after{content:"";position:absolute;left:34px;top:57px;width:12px;height:16px;border-bottom:1px solid var(--james-accent)}
+body[data-james-avatar="helmet"] .holo .core-logo strong{font-size:0!important;width:92px;height:112px;display:block;border:3px double var(--james-accent);border-radius:35% 35% 48% 48%;background:linear-gradient(180deg,rgba(var(--james-accent-rgb),.28),transparent);-webkit-background-clip:border-box;position:relative}
+body[data-james-avatar="helmet"] .holo .core-logo strong:after{content:"";position:absolute;left:12px;right:12px;top:42px;height:5px;background:var(--james-accent);box-shadow:0 0 12px var(--james-accent)}
