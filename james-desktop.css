@@ -180,3 +180,5 @@ body[data-james-avatar="helmet"] .holo .core-logo strong:after{content:"";positi
 
 /* Reserve scroll space beneath window actions so the always-on launcher never covers controls. */
 .james-window-body{padding-bottom:110px}
+
+.studio-tools{padding-bottom:100px}
