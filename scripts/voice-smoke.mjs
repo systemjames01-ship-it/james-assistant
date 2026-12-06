@@ -162,12 +162,20 @@ try {
     throw new Error("A malha neural procedural não foi gerada corretamente.");
   }
   await page.locator('[data-action="save"]').click();
+  const appearanceWindow = page.locator(".james-window").filter({ has: page.locator(".core-studio") });
+  await appearanceWindow.locator('[data-act="max"]').click();
+  await page.waitForFunction(() => document.querySelector(".james-window")?.classList.contains("maximized"));
+  await appearanceWindow.locator('[data-act="max"]').click();
+  await page.waitForFunction(() => !document.querySelector(".james-window")?.classList.contains("maximized"));
 
   // Open the portable device lab without requesting hardware permissions.
   await page.locator('[data-open="device"]').click();
   await page.locator("#deviceCamera").waitFor({ state: "attached" });
   await page.locator('[data-device="location"]').waitFor({ state: "attached" });
   await page.locator('[data-device="bluetooth"]').waitFor({ state: "attached" });
+  if (await page.locator(".james-window").count() !== 2) {
+    throw new Error("O desktop não manteve duas janelas independentes abertas.");
+  }
 
   const result = await page.evaluate(() => ({
     request: window.__workerRequest,
