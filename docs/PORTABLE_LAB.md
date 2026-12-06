@@ -13,7 +13,7 @@ A janela **Laboratório do dispositivo** solicita permissões apenas quando um r
 
 Fechar a janela do laboratório encerra a câmera web, remove os listeners de sensores e libera o bloqueio de tela.
 
-## Aplicativo Android nativo 3.1.2
+## Aplicativo Android nativo 3.1.3
 
 O projeto Android é construído pelo workflow **Build Jâmes APK** no GitHub Actions. O APK de depuração fica no artefato james-apk da execução concluída.
 
@@ -21,7 +21,8 @@ Na aplicação:
 1. Abra **DISPOSITIVO**.
 2. Em **SENSORES FÍSICOS DO APARELHO**, toque em **ATIVAR LEITURAS DOS SENSORES**. As leituras são locais; toque em **PAUSAR SENSORES** para interromper.
 3. Em **CÂMERA DE SEGURANÇA**, toque em **INICIAR MONITORAMENTO** e conceda câmera e notificações.
-4. O Android exibe uma notificação persistente com a ação **Parar câmera**. O botão **PARAR MONITORAMENTO** dentro do app também encerra o serviço.
+4. Em **LOCALIZAÇÃO E BLUETOOTH**, você pode solicitar uma posição atual e consultar os nomes de dispositivos já pareados. O app não faz varredura Bluetooth nem pareia automaticamente.
+5. O Android exibe uma notificação persistente com a ação **Parar câmera**. O botão **PARAR MONITORAMENTO** dentro do app também encerra o serviço.
 
 O monitor de câmera compara pequenas amostras de luminância no próprio aparelho e notifica mudanças visuais relevantes. Não grava vídeo, não captura áudio e não envia quadros ao servidor. É detecção básica de movimento, não reconhecimento de pessoas, objetos ou eventos.
 
@@ -31,5 +32,5 @@ O monitor de câmera compara pequenas amostras de luminância no próprio aparel
 - O serviço não reinicia automaticamente se for encerrado pelo sistema.
 - O serviço mantém a CPU acordada por até 8 horas por meio de wake lock enquanto está ativo, o que pode consumir bastante bateria. A continuidade com tela bloqueada ainda depende da versão do Android, do fabricante, das políticas de câmera e da otimização de bateria. Validar no aparelho real antes de confiar em uso de segurança.
 - Sensores variam por modelo. Ausência de leitura pode significar que o aparelho não tem aquele sensor ou que o navegador não o expõe.
-- Localização e Bluetooth dependem de APIs e permissões próprias. Nenhum desses dados é enviado ao servidor por este painel.
+- Localização e Bluetooth dependem de APIs e permissões próprias. A localização é solicitada pontualmente e os nomes de dispositivos pareados ficam no painel local. Nenhum desses dados é enviado ao servidor por este painel.
 - O aplicativo não substitui câmera de segurança dedicada, alarme certificado ou monitoramento profissional.
