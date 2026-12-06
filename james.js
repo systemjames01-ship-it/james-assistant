@@ -335,7 +335,7 @@ document.querySelectorAll(".room-mini-grid [data-seed]").forEach(button=>button.
   $("#input").focus();
 }));
 $("#voiceChatButton").onclick=()=>$("#listen").click();
-$("#settingsFromChat").onclick=()=>document.querySelector(".tab[data-tab=control]")?.click();
+$("#settingsFromChat").onclick=()=>document.querySelector(".tab[data-tab=control]")?.click();\n$("#settingsButton").onclick=()=>document.querySelector(".tab[data-tab=control]")?.click();
 
 $("#input").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();$("#form").requestSubmit()}});
 $("#listen").onclick=()=>{if(!on){$("#liveText").textContent="Ligue o Jâmes primeiro.";return}if(voiceMode){voiceMode=false;stopListening();stopSpeech();$("#listen").querySelector("b").textContent="INICIAR CONVERSA";$("#voiceModeLabel").textContent="VOICE STANDBY";$("#mVoice").textContent="OFF";$("#liveText").textContent="Conversa por voz pausada.";$("#avatarState").textContent="EM ESPERA";return}const R=window.SpeechRecognition||window.webkitSpeechRecognition;if(!R){$("#liveText").textContent="Reconhecimento de voz indisponível neste navegador.";return}voiceMode=true;$("#listen").querySelector("b").textContent="ENCERRAR CONVERSA";$("#voiceModeLabel").textContent="INICIANDO VOZ";$("#mVoice").textContent="ON";$("#liveText").textContent="Conversa contínua ativada. Pode falar.";startListening()};
