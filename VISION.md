@@ -155,3 +155,6 @@ A inspiração Stark é estética e conceitual; não se deve afirmar que tecnolo
 - O app Android adiciona serviço de câmera em primeiro plano, iniciado pelo usuário enquanto o app está visível, com notificação persistente e ação para parar. O serviço compara amostras de luminância no próprio aparelho e emite notificação de movimento; não grava nem transmite imagens/áudio.
 - O serviço não reinicia automaticamente após ser encerrado pelo sistema. A câmera em segundo plano/tela bloqueada depende do fabricante, versão do Android, permissão e política de foreground service; precisa ser testada no aparelho real.
 - Limites: sem validação em aparelho físico, não declarar compatibilidade universal. O navegador web não mantém câmera ativa com tela bloqueada; o serviço nativo é o caminho para testar monitoramento com tela bloqueada. Sensores e alertas dependem do hardware, permissões e otimização de bateria.
+
+- Incremento 9.3: o laboratório web também oferece consulta pontual de localização, seletor Bluetooth, leitura de bateria quando suportada e Screen Wake Lock. Os recursos são acionados por gesto explícito; localização permanece no painel local e o bloqueio de tela é liberado ao fechar a janela.
+- Comandos em linguagem natural podem alterar uma seleção maior de parâmetros do núcleo e atualizar os controles do estúdio já aberto.
