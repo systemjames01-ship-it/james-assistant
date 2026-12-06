@@ -13,7 +13,7 @@ A janela **Laboratório do dispositivo** solicita permissões apenas quando um r
 
 Fechar a janela do laboratório encerra a câmera web, remove os listeners de sensores e libera o bloqueio de tela.
 
-## Aplicativo Android nativo 3.1.1
+## Aplicativo Android nativo 3.1.2
 
 O projeto Android é construído pelo workflow **Build Jâmes APK** no GitHub Actions. O APK de depuração fica no artefato james-apk da execução concluída.
 
