@@ -578,7 +578,7 @@ export default {
         capabilities: [
           "text_chat",
           "browser_conversation_context",
-          "image_vision_input",
+          "image_vision_input",\n          "pdf_document_input",
           ...(env.BROWSER ? ["internet_web_search", "remote_browser"] : []),
           ...(env.GEMINI_API_KEY ? ["image_generation_api"] : []),
           ...(databaseReady ? ["persistent_conversation_memory"] : []),
