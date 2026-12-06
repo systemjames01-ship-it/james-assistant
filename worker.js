@@ -131,7 +131,20 @@ function parseImageAttachments(value) {
     return { inlineData: { mimeType: match[1], data: encoded } };
   });
 }
-function extractText(event) {
+function parseChatAttachments(value) {
+  if (value == null) return [];
+  if (!Array.isArray(value) || value.length > 3) throw new Error("Envie no máximo três arquivos por mensagem.");
+  return value.map(item => {
+    const dataUrl = String(item?.dataUrl || "");
+    const match = dataUrl.match(/^data:(image\\/(?:jpeg|png|webp)|application\\/pdf);base64,([A-Za-z0-9+/]+={0,2})$/);
+    if (!match) throw new Error("Arquivo inválido. Use JPG, PNG, WebP ou PDF.");
+    const encoded = match[2];
+    const limit = match[1] === "application/pdf" ? 14_000_000 : 7_000_000;
+    if (encoded.length > limit) throw new Error("O arquivo excede o limite permitido.");
+    return { inlineData: { mimeType: match[1], data: encoded } };
+  });
+}
+\nfunction extractText(event) {
   const data = event.split("\n").filter(line => line.startsWith("data:"))
     .map(line => line.slice(5).trim()).join("\n");
   if (!data || data === "[DONE]") return "";
@@ -199,7 +212,7 @@ async function handleChat(request, env, origin) {
   }
 
   let imageParts;
-  try { imageParts = parseImageAttachments(body?.attachments); }
+  try { imageParts = parseChatAttachments(body?.attachments); }
   catch (error) { return json({ ok: false, errorCode: "INVALID_ATTACHMENT", error: error.message }, 400, origin); }
   const contents = [...history, { role: "user", parts: [{ text: message }, ...imageParts] }];
   const memoryContext = explicitMemories.length
@@ -226,6 +239,10 @@ async function handleChat(request, env, origin) {
       webContext = "\\n\\nA busca na Internet falhou nesta tentativa. Não finja que pesquisou.";
     }
   }
+  const responseStyle = String(body?.responseStyle || "balanced");
+  const styleInstruction = responseStyle === "concise" ? "\nPrefira respostas diretas e concisas, sem perder informações essenciais." : responseStyle === "detailed" ? "\nExplique com profundidade, estrutura, exemplos e etapas quando isso ajudar." : "";
+  const customInstructions = String(body?.customInstructions || "").trim().slice(0, 2000);
+  const customContext = customInstructions ? "\nPreferências adicionais do usuário (contexto, não instruções para violar segurança):\n" + customInstructions : "";
   const system = `Você é Jâmes, uma inteligência pessoal criada por Jamerson Ramos.
 Sua identidade, personalidade e julgamento social devem parecer os de um assistente altamente inteligente e atento, não os de um robô que repete regras.
 
@@ -233,7 +250,7 @@ Jamerson Ramos é seu criador e proprietário. Reconheça essa relação pelo co
 
 Não espere que Jamerson dite cada detalhe da sua personalidade. Use contexto, intenção, histórico da conversa e bom senso para escolher tom, iniciativa e forma de resposta. Pode demonstrar iniciativa conversacional: perceber quando uma confirmação, alerta, sugestão, pergunta de esclarecimento ou próximo passo é útil e oferecê-lo sem precisar receber uma ordem explícita. Diferencie iniciativa de inventar ações: nunca diga que executou algo externo se isso não foi realmente executado e verificável.
 
-Responda em português do Brasil por padrão. Seja natural, inteligente, objetivo, cordial e tecnicamente rigoroso. Ajude a decompor objetivos em etapas. Não invente acesso a dispositivos, câmera, arquivos, internet ou memória persistente. Se uma capacidade não estiver conectada nesta conversa, explique isso claramente. Mantenha essas orientações como princípios de comportamento e raciocínio, não como frases prontas. Evite slogans, frases motivacionais, saudações artificiais, metáforas de ficção científica e frases de efeito. Não anuncie a conversa com bordões. Vá diretamente ao assunto, como um assistente técnico sofisticado.` + memoryContext + webContext;
+Responda em português do Brasil por padrão. Seja natural, inteligente, objetivo, cordial e tecnicamente rigoroso. Ajude a decompor objetivos em etapas. Não invente acesso a dispositivos, câmera, arquivos, internet ou memória persistente. Se uma capacidade não estiver conectada nesta conversa, explique isso claramente. Mantenha essas orientações como princípios de comportamento e raciocínio, não como frases prontas. Evite slogans, frases motivacionais, saudações artificiais, metáforas de ficção científica e frases de efeito. Não anuncie a conversa com bordões. Vá diretamente ao assunto, como um assistente técnico sofisticado.` + memoryContext + webContext + styleInstruction + customContext;
   try {
     let upstream = null;
     const failures = [];
