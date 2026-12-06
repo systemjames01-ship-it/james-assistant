@@ -1,0 +1,44 @@
+# Jâmes — Matriz de capacidades
+
+Atualizado em 06/12/2026. Este documento diferencia recursos presentes, recursos condicionados a serviços externos e integrações ainda não implementadas.
+
+## Disponível na aplicação
+- Conversa textual com resposta em fluxo e contexto de conversa.
+- Histórico de conversas no dispositivo, pesquisa e criação de novas conversas.
+- Preferências de estilo de resposta e instruções pessoais locais.
+- Renderização segura básica de Markdown, links e blocos de código.
+- Entrada de imagens e análise visual pelo modelo conectado.
+- Entrada de PDFs como conteúdo multimodal e leitura local de arquivos de texto/código.
+- Conversa por voz usando reconhecimento e síntese de voz disponíveis no navegador.
+- Criação de imagens pelo endpoint visual do Worker, condicionada ao acesso do projeto ao modelo.
+- Tarefas e memórias explícitas por sessão, quando D1 e suas migrações estão disponíveis.
+- Projetos do laboratório e notas rápidas locais.
+- Painel de configurações, sensores, diagnósticos e estado do sistema.
+
+## Dependente de configuração e verificação de produção
+- Pesquisa web: requer binding Browser no Cloudflare Worker.
+- Histórico, tarefas e memórias sincronizados: requer binding D1 e migrações aplicadas.
+- Geração de imagens: requer chave Gemini no Worker e acesso efetivo ao modelo de imagem.
+- Publicação de atualizações do Worker: requer credenciais Cloudflare no GitHub Actions.
+
+## Ainda não conectado — não apresentar como ativo
+- Execução isolada de Python e análise de dados com ambiente computacional.
+- Conectores de serviços externos (e-mail, calendário, armazenamento, documentos e mensageria).
+- Agendamentos, lembretes e automações que executem ações externas.
+- Voz nativa em tempo real de baixa latência, independente do reconhecimento de voz do navegador.
+- Geração e edição de vídeo.
+- Sincronização de projetos, notas e preferências entre dispositivos.
+- Ferramentas de navegação/ações autenticadas em contas externas.
+- Compartilhamento de conversas e exportação avançada de documentos.
+- Execução de código, acesso remoto a dispositivos e controle de sistemas operacionais.
+
+## Arquitetura-alvo por etapas
+1. Consolidar Núcleo, Chat e Configurações; garantir histórico e anexos.
+2. Verificar e ativar Worker, Browser e D1 em produção.
+3. Adicionar execução segura de código/análise de dados com sandbox isolado e limites.
+4. Adicionar conectores com permissões por serviço e confirmação para ações sensíveis.
+5. Implementar agenda, lembretes e automações com auditoria, consentimento e opção de desfazer.
+6. Implementar voz em tempo real e sincronização segura entre dispositivos.
+
+## Limite de compatibilidade
+Jâmes é um produto independente e não pode copiar o modelo GPT, a infraestrutura privada ou todos os recursos proprietários do ChatGPT por simples alteração de interface. A meta é oferecer um conjunto comparável de fluxos úteis por meio de modelos, APIs, serviços e conectores compatíveis, indicando sempre o que está realmente conectado.
