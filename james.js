@@ -331,7 +331,9 @@ async function generateImage(prompt,files=[]){
   finally{busy=false;sendButton.disabled=false;sendButton.innerHTML="ENVIAR <span>↗</span>";window.JamesWorkspace?.persist();setRoomMode("image",false)}
 }
 document.querySelectorAll("[data-room-action]").forEach(button=>button.addEventListener("click",()=>{
-  const name=button.dataset.roomAction;const tab=document.querySelector('.tab[data-tab="'+name+'"]');if(tab)tab.click();
+  const name=button.dataset.roomAction;
+  if(name==="control"){window.JamesDesktop?.open("lab");return}
+  const tab=document.querySelector('.tab[data-tab="'+name+'"]');if(tab)tab.click();
 }));
 document.querySelectorAll("[data-room-tool]").forEach(button=>button.addEventListener("click",()=>{
   window.JamesDesktop?.open(button.dataset.roomTool);
