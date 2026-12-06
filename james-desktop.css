@@ -139,3 +139,14 @@ body[data-james-avatar="helmet"] .holo .core-logo strong:after{content:"";positi
 .studio-group label{grid-template-columns:minmax(0,1fr) auto}
 .studio-group input[type=range]{touch-action:pan-y;min-height:22px}
 @media(max-width:760px){.studio-tools{max-height:none;overflow:visible}.studio-preview{position:relative}.studio-stage{height:360px}.studio-stage .holo{transform:scale(.72)}}
+
+/* Keep user-edited orbit inclination/rotation while animating around each chosen axis. */
+.holo .orbit-1{animation:coreOrbit1 var(--core-rotation,3s) linear infinite}
+.holo .orbit-2{animation:coreOrbit2 var(--core-rotation,3s) linear infinite}
+.holo .orbit-3{animation:coreOrbit3 var(--core-rotation,3s) linear infinite}
+.holo .orbit-4{animation:coreOrbit4 var(--core-rotation,3s) linear infinite}
+.holo .orbit{opacity:var(--core-ring-opacity,.55)}
+@keyframes coreOrbit1{from{transform:rotateX(var(--core-orbit1-tilt,68deg)) rotateZ(var(--core-orbit1-rotation,20deg))}to{transform:rotateX(var(--core-orbit1-tilt,68deg)) rotateZ(calc(var(--core-orbit1-rotation,20deg) + 360deg))}}
+@keyframes coreOrbit2{from{transform:rotateX(var(--core-orbit2-tilt,70deg)) rotateZ(var(--core-orbit2-rotation,-30deg))}to{transform:rotateX(var(--core-orbit2-tilt,70deg)) rotateZ(calc(var(--core-orbit2-rotation,-30deg) - 360deg))}}
+@keyframes coreOrbit3{from{transform:rotateY(var(--core-orbit3-tilt,68deg)) rotateZ(var(--core-orbit3-rotation,20deg))}to{transform:rotateY(var(--core-orbit3-tilt,68deg)) rotateZ(calc(var(--core-orbit3-rotation,20deg) + 360deg))}}
+@keyframes coreOrbit4{from{transform:rotateY(var(--core-orbit4-tilt,72deg)) rotateZ(var(--core-orbit4-rotation,-18deg))}to{transform:rotateY(var(--core-orbit4-tilt,72deg)) rotateZ(calc(var(--core-orbit4-rotation,-18deg) - 360deg))}}
