@@ -81,7 +81,7 @@ class JamesCameraMonitorService : Service() {
         manager.createNotificationChannel(NotificationChannel(CHANNEL, "Monitoramento do Jâmes", NotificationManager.IMPORTANCE_DEFAULT))
     }
 
-    private fun notification(message: String): Notification {
+    private fun notification(message: String, ongoing: Boolean = true): Notification {
         val stopIntent = Intent(this, JamesCameraMonitorStopReceiver::class.java)
         val stopPending = PendingIntent.getService(this, 9302, stopIntent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val launch = packageManager.getLaunchIntentForPackage(packageName)
@@ -90,7 +90,7 @@ class JamesCameraMonitorService : Service() {
             .setSmallIcon(android.R.drawable.ic_menu_camera)
             .setContentTitle("Jâmes · câmera de segurança")
             .setContentText(message)
-            .setOngoing(true)
+            .setOngoing(ongoing)
             .setCategory(NotificationCompat.CATEGORY_SERVICE)
             .setContentIntent(openPending)
             .addAction(android.R.drawable.ic_media_pause, "Parar câmera", stopPending)
@@ -178,7 +178,7 @@ class JamesCameraMonitorService : Service() {
 
     private fun fail(message: String) {
         stopMonitor()
-        getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, notification(message))
+        getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, notification(message, false))
         stopSelf()
     }
 
