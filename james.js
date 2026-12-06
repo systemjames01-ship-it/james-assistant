@@ -188,7 +188,7 @@ async function send(t,files=[]){
     const fileText=prepared.filter(item=>item.text).map(item=>item.text).join("");
     if(fileText)t+=fileText;
   }catch(e){add(e.message);return}
-  add(t+(files.length?" [Imagens anexadas: "+files.map(file=>file.name).join(", ")+"]":""),"user"); busy=true;
+  add(t+(files.length?" [Arquivos anexados: "+files.map(file=>file.name).join(", ")+"]":""),"user"); busy=true;
   const button=$("#form button"); button.disabled=true; button.innerHTML="RECEBENDO <span>◌</span>";
   setState("CORE / PROCESSING"); $("#liveText").textContent="Jâmes está preparando a resposta…";
   const started=performance.now();
@@ -242,7 +242,7 @@ async function send(t,files=[]){
     $("#latency").textContent="1º trecho "+Math.round(firstChunkAt-started)+"ms · total "+Math.round(performance.now()-started)+"ms";
     $("#liveText").textContent="Resposta concluída.";
     renderActions(contextActions(t));
-    if(on&&speechBuffer.trim()){extractSpeechChunks(speechBuffer,true).chunks.forEach(queueSpeech);speechBuffer="";}
+    if(on&&speechBuffer.trim()){extractSpeechChunks(speechBuffer,true).chunks.forEach(queueSpeech);speechBuffer="";}else if(localStorage.getItem("james_speak_replies")==="true"){speak(fullText)}
   }catch(e){
     typing.remove();
     if(bubble&&fullText.trim()){
@@ -254,7 +254,7 @@ async function send(t,files=[]){
     $("#autonomyState").textContent="RECOVERING"; $("#autonomyNote").textContent="Falha detectada. O núcleo tentará recuperar a conexão automaticamente.";
   }finally{
     busy=false; button.disabled=false; button.innerHTML="ENVIAR <span>↗</span>";
-    setState(on?"CORE / ONLINE":"CORE / STANDBY");if(voiceMode){$("#avatarState").textContent="OUVINDO";scheduleListening(850);}
+    setState(on?"CORE / ONLINE":"CORE / STANDBY");window.JamesWorkspace?.persist();if(voiceMode){$("#avatarState").textContent="OUVINDO";scheduleListening(850);}
   }
 }
 async function turnOn(){on=true;ensureAutonomyPanel();startedAt=Date.now();$("#power").classList.add("on");$("#powerText").textContent="ONLINE";$("#coreStatus").textContent="ONLINE";$("#coreMode").textContent="ACTIVE";$("#coreMessage").textContent="Interface neural iniciada. Sensores aguardando autorização.";setState("CORE / ONLINE");await resilientHealth();$("#liveText").textContent="Link neural estabelecido."; if(healthTimer)clearInterval(healthTimer); healthTimer=setInterval(()=>{if(on&&!busy){resilientHealth();proactivePulse()}},30000)}
@@ -313,7 +313,7 @@ async function generateImage(prompt,files=[]){
     chat.push({role:"model",text:note||"Imagem gerada pelo Jâmes."});chat=chat.slice(-40);localStorage.setItem(CHAT_KEY,JSON.stringify(chat));
     $("#liveText").textContent="Imagem recebida.";
   }catch(error){waiting.remove();add("Não foi possível gerar a imagem: "+error.message);$("#liveText").textContent="Falha no serviço de imagem."}
-  finally{busy=false;sendButton.disabled=false;sendButton.innerHTML="ENVIAR <span>↗</span>";setRoomMode("image",false)}
+  finally{busy=false;sendButton.disabled=false;sendButton.innerHTML="ENVIAR <span>↗</span>";window.JamesWorkspace?.persist();setRoomMode("image",false)}
 }
 document.querySelectorAll("[data-room-action]").forEach(button=>button.addEventListener("click",()=>{
   const name=button.dataset.roomAction;const tab=document.querySelector('.tab[data-tab="'+name+'"]');if(tab)tab.click();
