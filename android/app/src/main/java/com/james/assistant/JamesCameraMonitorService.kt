@@ -73,12 +73,12 @@ class JamesCameraMonitorService : Service() {
             }
             openCamera()
         }
-        return START_STICKY
+        return START_NOT_STICKY
     }
 
     private fun createChannel() {
         val manager = getSystemService(NotificationManager::class.java)
-        manager.createNotificationChannel(NotificationChannel(CHANNEL, "Monitoramento do Jâmes", NotificationManager.IMPORTANCE_LOW))
+        manager.createNotificationChannel(NotificationChannel(CHANNEL, "Monitoramento do Jâmes", NotificationManager.IMPORTANCE_DEFAULT))
     }
 
     private fun notification(message: String): Notification {
@@ -177,8 +177,8 @@ class JamesCameraMonitorService : Service() {
     }
 
     private fun fail(message: String) {
-        getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, notification(message))
         stopMonitor()
+        getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, notification(message))
         stopSelf()
     }
 
