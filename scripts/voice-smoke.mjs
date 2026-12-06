@@ -176,7 +176,7 @@ try {
     throw new Error("O comando em português não atualizou o fundo sem alterar a cor principal ou os controles.");
   }
   await page.locator('[data-action="save"]').click();
-  const appearanceWindow = page.locator(".james-window").filter({ has: page.locator(".core-studio") });
+  const appearanceWindow = page.locator(".james-window").first();
   await appearanceWindow.locator('[data-act="max"]').click();
   await page.waitForFunction(() => document.querySelector(".james-window")?.classList.contains("maximized"));
   await appearanceWindow.locator('[data-act="max"]').click();
