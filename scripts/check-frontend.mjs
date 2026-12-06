@@ -27,7 +27,7 @@ if (!html.includes('data-tab="core"') || !html.includes('data-tab="chat"') ||
     !html.includes('class="holo"') || !html.includes('class="neural"')) {
   throw new Error("A interface principal deve ter Núcleo e Chat, painel de controle e núcleo holográfico.");
 }
-if (!html.includes('james-desktop.css?v=9.4') || !html.includes('james-desktop.js?v=9.4')) {
+if (!html.includes('james-desktop.css?v=9.4') || !html.includes('james-desktop.js?v=9.5')) {
   throw new Error("A versão atual do estúdio visual não está referenciada no HTML.");
 }
 for (const feature of ["function buildNeural", "function setVars", "function appearance", "function deviceLab", "function command", "navigator.geolocation", "navigator.bluetooth", "navigator.wakeLock", "getUserMedia", "deviceorientation", "orbit1Tilt"]) {
@@ -36,7 +36,7 @@ for (const feature of ["function buildNeural", "function setVars", "function app
 for (const feature of [".core-studio", ".studio-stage", ".neural-points circle", "coreOrbit1", 'data-core="crystal"', 'data-core="plasma"']) {
   if (!desktopCss.includes(feature)) throw new Error("Estilo do estúdio ou núcleo ausente: " + feature);
 }
-if (!sw.includes('const CACHE="james-v94"') || !sw.includes("james-desktop.js?v=9.4")) {
+if (!sw.includes('const CACHE="james-v95"') || !sw.includes("james-desktop.js?v=9.5")) {
   throw new Error("Service worker não está usando o cache atual do Jâmes.");
 }
 for (const feature of ["android.permission.CAMERA", "android.permission.FOREGROUND_SERVICE_CAMERA", "android.permission.WAKE_LOCK", 'android:name=".JamesCameraMonitorService"', 'android:name=".JamesCameraMonitorStopReceiver"']) {
