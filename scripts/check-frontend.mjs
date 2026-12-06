@@ -39,14 +39,14 @@ for (const feature of [".core-studio", ".studio-stage", ".neural-points circle",
 if (!sw.includes('const CACHE="james-v93"') || !sw.includes("james-desktop.js?v=9.3")) {
   throw new Error("Service worker não está usando o cache atual do Jâmes.");
 }
-for (const feature of ["android.permission.CAMERA", "android.permission.FOREGROUND_SERVICE_CAMERA", 'android:name=".JamesCameraMonitorService"', 'android:name=".JamesCameraMonitorStopReceiver"']) {
+for (const feature of ["android.permission.CAMERA", "android.permission.FOREGROUND_SERVICE_CAMERA", "android.permission.WAKE_LOCK", 'android:name=".JamesCameraMonitorService"', 'android:name=".JamesCameraMonitorStopReceiver"']) {
   if (!androidManifest.includes(feature)) throw new Error("Permissão/serviço Android ausente: " + feature);
 }
 for (const feature of ["startCameraMonitor", "JamesSensorMonitor", "ATIVAR LEITURAS DOS SENSORES", "INICIAR MONITORAMENTO"]) {
   if (!androidMain.includes(feature)) throw new Error("Integração do laboratório Android ausente: " + feature);
 }
 if (!androidCamera.includes("FOREGROUND_SERVICE_TYPE_CAMERA") || !androidCamera.includes("Parar câmera") ||
-    !androidCamera.includes("lastMotionRatio") || !androidSensors.includes("TYPE_GYROSCOPE")) {
+    !androidCamera.includes("lastMotionRatio") || !androidCamera.includes("PowerManager.PARTIAL_WAKE_LOCK") || !androidCamera.includes("8 * 60 * 60 * 1000L") || !androidSensors.includes("TYPE_GYROSCOPE")) {
   throw new Error("Monitoramento nativo ou leituras de sensores incompletos.");
 }
 read("docs/PORTABLE_LAB.md");
