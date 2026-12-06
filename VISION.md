@@ -144,3 +144,14 @@ A inspiração Stark é estética e conceitual; não se deve afirmar que tecnolo
 - Adicionado Laboratório Portátil com acesso consentido à câmera traseira em primeiro plano e leitura de orientação do dispositivo quando o navegador oferece suporte.
 - Limitações explícitas: esta versão web não mantém a câmera ativa com a tela bloqueada nem em segundo plano; sensores variam conforme navegador/aparelho; a nova geometria Reactor/Orbital/Minimal é uma transformação da estrutura existente, não um modelo 3D de engenharia. Não declarar vigilância contínua nem sensores universais.
 - Próximo trabalho: validar visualmente em Android real; melhorar o renderizador para geometria 3D/Canvas/WebGL com parâmetros editáveis completos; criar aplicativo Android nativo com serviço de câmera em primeiro plano, notificações e controles de privacidade para monitoramento contínuo; integrar sensores adicionais conforme APIs suportadas.
+
+## Atualização 2026-12-06 — Estúdio de núcleo 9.2 e Laboratório Android
+
+- A prévia do estúdio é construída a partir da mesma árvore DOM do núcleo principal e dos mesmos estilos. O núcleo principal e a instância de edição recebem o mesmo conjunto de variáveis de renderização em cada alteração.
+- A malha neural é gerada proceduralmente em SVG com 84 pontos e conexões curvas determinísticas; não é mais o conjunto simplificado de 12 pontos desenhados manualmente.
+- O inspetor inclui dimensões neurais, curvatura e ângulo das camadas, densidade/velocidade de conexões, controle individual de inclinação/rotação/tamanho das quatro órbitas, grade, mira, feixes, etiquetas, marcadores, partículas e identidade visual.
+- A biblioteca de arquiteturas inclui neural, reator, orbital, minimalista, cristal fotônico, plasma, dupla hélice, matriz de circuitos, campo quântico e núcleo estelar. Os estilos são variantes visuais CSS/SVG do renderizador web; não são modelos CAD nem malhas 3D físicas.
+- O app Android adiciona um painel de leituras locais de acelerômetro, giroscópio, campo magnético, luz, proximidade e pressão, apenas para sensores presentes e com ativação explícita.
+- O app Android adiciona serviço de câmera em primeiro plano, iniciado pelo usuário enquanto o app está visível, com notificação persistente e ação para parar. O serviço compara amostras de luminância no próprio aparelho e emite notificação de movimento; não grava nem transmite imagens/áudio.
+- O serviço não reinicia automaticamente após ser encerrado pelo sistema. A câmera em segundo plano/tela bloqueada depende do fabricante, versão do Android, permissão e política de foreground service; precisa ser testada no aparelho real.
+- Limites: sem validação em aparelho físico, não declarar compatibilidade universal. O navegador web não mantém câmera ativa com tela bloqueada; o serviço nativo é o caminho para testar monitoramento com tela bloqueada. Sensores e alertas dependem do hardware, permissões e otimização de bateria.
