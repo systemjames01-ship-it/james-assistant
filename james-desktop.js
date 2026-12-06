@@ -13,7 +13,7 @@ function makeWindow(id,title,content,width=700,height=560){
  bar.addEventListener("pointermove",e=>{if(!drag)return;el.style.left=Math.max(0,Math.min(innerWidth-100,e.clientX-drag.x))+"px";el.style.top=Math.max(0,Math.min(innerHeight-45,e.clientY-drag.y))+"px"});
  bar.addEventListener("pointerup",()=>drag=null);bar.addEventListener("dblclick",e=>{if(!e.target.closest("button"))toggleMax(el)});
  el.addEventListener("pointerdown",()=>el.style.zIndex=++z);
- $$("[data-win]",el).forEach(b=>b.addEventListener("click",()=>{if(b.dataset.win==="close"){el.remove();delete windows[id]}if(b.dataset.win==="min")el.classList.toggle("minimized");if(b.dataset.win==="max")toggleMax(el)}));
+ $$("[data-win]",el).forEach(b=>b.addEventListener("click",()=>{if(b.dataset.win==="close"){if(id==="control"){el.hidden=true}else{el.remove();delete windows[id]}}if(b.dataset.win==="min")el.classList.toggle("minimized");if(b.dataset.win==="max")toggleMax(el)}));
  return el;
 }
 function show(el){el.hidden=false;el.classList.remove("minimized");el.style.zIndex=++z}
