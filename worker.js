@@ -139,8 +139,10 @@ function parseChatAttachments(value) {
     const match = dataUrl.match(/^data:(image[/](?:jpeg|png|webp)|application[/]pdf);base64,([A-Za-z0-9+/]+={0,2})$/);
     if (!match) throw new Error("Arquivo inválido. Use JPG, PNG, WebP ou PDF.");
     const encoded = match[2];
-    const limit = match[1] === "application/pdf" ? 14_000_000 : 7_000_000;
+    const isPdf = match[1] === "application/pdf";
+    const limit = isPdf ? 14_000_000 : 7_000_000;
     if (encoded.length > limit) throw new Error("O arquivo excede o limite permitido.");
+    if (isPdf && !encoded.startsWith("JVBERi0")) throw new Error("O arquivo não parece ser um PDF válido.");
     return { inlineData: { mimeType: match[1], data: encoded } };
   });
 }
