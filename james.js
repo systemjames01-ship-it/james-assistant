@@ -175,14 +175,14 @@ async function send(t,files=[]){
   if(imageMode){await generateImage(t,files);return}
   if(files.length>3){add("Envie no máximo três imagens por vez.");return}
   if(files.some(file=>{const mime=file.type||"";const size=file.size||0;const image=["image/jpeg","image/png","image/webp"].includes(mime);const pdf=mime==="application/pdf";const textFile=/^(text\/|application\/(json|xml))/.test(mime)||/\.(txt|md|csv|json|html|css|js|ts|py|java|c|cpp|xml|yaml|yml|log)$/i.test(file.name||"");return !(image||pdf||textFile)||(image&&size>5*1024*1024)||(pdf&&size>10*1024*1024)||(textFile&&size>1024*1024)})){add("Arquivos aceitos: imagens até 5 MB, PDF até 10 MB e documentos de texto/código até 1 MB.");return}
-  if(!t&&files.length)t="Analise as imagens anexadas.";
+  if(!t&&files.length)t="Analise os arquivos anexados.";
   let attachments=[];
   try{
     const prepared=await Promise.all(files.map(async file=>{
       const mime=file.type||"";
       if(mime==="application/pdf"||mime.startsWith("image/"))return file.dataUrl?{name:file.name||"arquivo",dataUrl:file.dataUrl}:fileToDataUrl(file);
       const content=(await file.text()).slice(0,30000);
-      return {text:"\\n\\n[CONTEÚDO DO ARQUIVO: "+file.name+"]\\n"+content};
+      return {text:"\n\n[CONTEÚDO DO ARQUIVO: "+file.name+"]\n"+content};
     }));
     attachments=prepared.filter(item=>item.dataUrl);
     const fileText=prepared.filter(item=>item.text).map(item=>item.text).join("");
