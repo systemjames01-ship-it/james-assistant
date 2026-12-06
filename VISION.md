@@ -164,3 +164,5 @@ A inspiração Stark é estética e conceitual; não se deve afirmar que tecnolo
 - O lançador de janelas foi colocado acima da camada de janelas para permitir abrir/alternar módulos sem precisar fechar a janela atual.
 - O monitor nativo usa wake lock parcial de até 8 horas para manter a CPU processando amostras enquanto o serviço está ativo. Isso aumenta o consumo de bateria e não supera políticas específicas do fabricante.
 - Versão Android atualizada para 3.1.2; build e testes devem ser confirmados na execução correspondente.
+
+- Incremento Android 3.1.3: painel nativo permite solicitar uma posição atual e consultar nomes de dispositivos Bluetooth já pareados. Não realiza rastreamento contínuo, varredura de Bluetooth ou pareamento automático; os dados permanecem no dispositivo.
