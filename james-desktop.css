@@ -172,3 +172,8 @@ body[data-james-avatar="helmet"] .holo .core-logo strong:after{content:"";positi
 .holo[data-core="stellar"] .brain-shell{border-radius:50%;border-color:var(--core-accent);box-shadow:0 0 20px var(--core-accent),inset 0 0 20px var(--core-accent)}
 .holo[data-core="orbital"] .synapses{opacity:.18}
 .holo[data-core="minimal"] .neural-glow{opacity:.25}
+
+/* User-adjustable core environment color and neural network density. */
+.holo{background:radial-gradient(circle at 50% 50%,var(--core-background-color,#0b3548) 0,#041b29 25%,#020b12 58%,#01060b 100%)}
+.holo .neural-links{opacity:var(--core-network,1)}
+.holo .neural-points{opacity:var(--core-network,1)}
