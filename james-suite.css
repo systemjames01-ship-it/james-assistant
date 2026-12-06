@@ -23,3 +23,7 @@
 .assistant-preferences .wide-button{margin-top:8px}
 @media(max-width:1100px){.chat-history-list{max-height:150px}.chat-history-panel{grid-column:1/-1}.room-left{display:grid;grid-template-columns:1fr 1fr}.room-left>.room-panel-heading{grid-column:1/-1}}
 @media(max-width:700px){.room-left{display:grid;grid-template-columns:1fr}.chat-history-panel{display:grid;grid-column:1/-1}.chat-history-list{grid-template-columns:repeat(2,minmax(0,1fr));max-height:115px}.chat-history-item{min-width:0;padding:7px}.room-left>.room-panel-heading{display:flex}.room-chat-actions select{display:none}.room-chat-actions{gap:5px}#settingsFromChat{font-size:6px;padding:7px 6px}.assistant-settings-grid{grid-template-columns:1fr}}
+
+.settings-button{width:42px;height:42px;margin-left:auto;margin-right:10px;border:1px solid #1b6278;border-radius:50%;background:linear-gradient(145deg,#092c3c,#03111b);color:#91eaf5;font-size:19px;cursor:pointer;box-shadow:0 0 18px #22cce711}
+.settings-button:hover{border-color:#6cefff;color:#e7ffff;box-shadow:0 0 20px #22cce733}
+@media(max-width:700px){.settings-button{width:36px;height:36px;margin-right:6px;font-size:16px}}
