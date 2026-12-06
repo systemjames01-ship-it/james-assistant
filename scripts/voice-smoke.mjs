@@ -111,6 +111,46 @@ try {
     timeout: 10000
   });
 
+  // Exercise the actual engineering studio: the preview and main hologram
+  // must receive identical edits, including independent orbit visibility.
+  await page.locator('[data-open="appearance"]').click();
+  await page.locator(".studio-stage .holo").waitFor({ state: "attached" });
+  await page.locator('input[data-prop="accent"]').evaluate(el => {
+    el.value = "#ff00aa";
+    el.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  await page.locator('input[data-prop="ringCount"]').evaluate(el => {
+    el.value = "2";
+    el.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  const studio = await page.evaluate(() => {
+    const main = document.querySelector(".core-stage .holo");
+    const preview = document.querySelector(".studio-stage .holo");
+    return {
+      mainAccent: main?.style.getPropertyValue("--core-accent"),
+      previewAccent: preview?.style.getPropertyValue("--core-accent"),
+      mainOrbits: [...(main?.querySelectorAll(".orbit") || [])].filter(node => node.style.display !== "none").length,
+      previewOrbits: [...(preview?.querySelectorAll(".orbit") || [])].filter(node => node.style.display !== "none").length,
+      neuralPoints: preview?.querySelectorAll(".neural-points circle").length || 0
+    };
+  });
+  if (studio.mainAccent !== "#ff00aa" || studio.previewAccent !== studio.mainAccent) {
+    throw new Error("A prévia do estúdio não corresponde ao núcleo real após alterar a cor.");
+  }
+  if (studio.mainOrbits !== 2 || studio.previewOrbits !== 2) {
+    throw new Error("A edição de órbitas não foi aplicada ao núcleo real e à prévia.");
+  }
+  if (studio.neuralPoints !== 84) {
+    throw new Error("A malha neural procedural não foi gerada corretamente.");
+  }
+  await page.locator('[data-action="save"]').click();
+
+  // Open the portable device lab without requesting hardware permissions.
+  await page.locator('[data-open="device"]').click();
+  await page.locator("#deviceCamera").waitFor({ state: "attached" });
+  await page.locator('[data-device="location"]').waitFor({ state: "attached" });
+  await page.locator('[data-device="bluetooth"]').waitFor({ state: "attached" });
+
   const result = await page.evaluate(() => ({
     request: window.__workerRequest,
     spoken: window.__spoken,
@@ -129,7 +169,7 @@ try {
   }
 
   process.stdout.write(
-    "VOICE SMOKE PASSED: ativação única, reconhecimento pt-BR, envio ao Worker, resposta falada e retomada da escuta.\n"
+    "JÂMES SMOKE PASSED: voz pt-BR, envio ao Worker, resposta falada, retomada da escuta, núcleo/preview sincronizados, malha neural procedural e laboratório portátil.\n"
   );
 } finally {
   await browser.close();
