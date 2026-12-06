@@ -20,3 +20,15 @@
 .james-window-body #control{display:block}
 @keyframes jamesPulse{50%{transform:scale(1.08);filter:brightness(1.5)}}
 @media(max-width:650px){.james-window{left:8px!important;top:8px!important;width:calc(100vw - 16px)!important;height:calc(100dvh - 74px)!important;min-width:0;resize:none}.james-window.maximized{inset:5px!important}.james-window-body .control-grid,.james-appearance-grid,.james-window-body .lab-grid{grid-template-columns:1fr}.james-window-launcher{right:8px;bottom:8px}.james-window-launcher button{padding:8px;font-size:8px}}
+
+/* Shape and motion presets for the existing holographic nucleus */
+body[data-james-core="brain"] .holo .neural{filter:drop-shadow(0 0 16px var(--james-accent));transform:scale(1.12)}
+body[data-james-core="reactor"] .holo .neural{filter:drop-shadow(0 0 22px var(--james-accent)) saturate(1.35);transform:scale(.9)}
+body[data-james-core="rings"] .holo .neural{filter:drop-shadow(0 0 14px var(--james-accent));transform:scale(.82)}
+body[data-james-motion="orbit"] .holo .orbit{animation:roomHoloFloat 3.5s linear infinite}
+body[data-james-motion="wave"] .holo .neural{animation:jamesPulse 2.4s ease-in-out infinite}
+body[data-james-motion="still"] .holo .neural,body.james-still .holo .orbit{animation:none!important}
+body[data-james-avatar="minimal"] .core-logo span,body[data-james-avatar="minimal"] .core-logo small{display:none}
+body[data-james-avatar="abstract"] .core-logo strong{font-size:42px;transform:rotate(45deg)}
+body[data-james-avatar="face"] .core-logo strong{font-family:serif;font-size:52px;text-shadow:0 0 14px var(--james-accent)}
+.holo .neural,.holo .orbit{transition:filter .35s ease,transform .35s ease}
