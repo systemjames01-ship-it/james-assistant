@@ -128,3 +128,10 @@ A inspiração Stark é estética e conceitual; não se deve afirmar que tecnolo
 - O chat amplia a entrada de arquivos para imagens, PDFs e arquivos de texto/código comuns.
 - Recursos existentes preservados: visão por imagem, pesquisa web condicionada ao binding Browser, geração de imagem condicionada ao acesso do modelo, histórico persistente D1, tarefas, memórias explícitas e diagnósticos.
 - Não se afirma paridade total com ChatGPT: execução Python isolada, conectores externos, sincronização de projetos, geração de vídeo, voz em tempo real de baixa latência e ações de terceiros ainda exigem serviços e integrações próprias.
+
+
+## 7.1 — Organização Chat / experiência de assistente
+- A tela inicial é o Núcleo; a segunda área é o Chat; a terceira é Configurações.
+- A barra superior contém atalho direto para configurações.
+- O Chat inclui arquivo de conversas no dispositivo, pesquisa, nova conversa, Markdown básico seguro e suporte de entrada a PDF e arquivos de texto/código.
+- A interface de preferências permite estilo de resposta, instruções pessoais, fala de respostas e redução de movimento.
