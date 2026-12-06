@@ -39,12 +39,12 @@
   </div>
 
   <nav class="tabs" aria-label="Jâmes">
-    <button class="tab active" data-tab="chat"><span>01</span><b>COMUNICAÇÃO</b></button>
-    <button class="tab" data-tab="core"><span>02</span><b>NÚCLEO</b></button>
-    <button class="tab" data-tab="control"><span>03</span><b>CONTROLE</b></button>
+    <button class="tab active" data-tab="core"><span>01</span><b>NÚCLEO</b></button>
+    <button class="tab" data-tab="chat"><span>02</span><b>CHAT</b></button>
+    <button class="tab" data-tab="control"><span>03</span><b>CONFIGURAÇÕES</b></button>
   </nav>
 
-  <section id="core" class="view">
+  <section id="core" class="view active">
     <div class="hero-grid">
       <div class="core-stage">
         <div class="stage-head"><span>AVATAR HOLOGRÁFICO / JÂMES</span><b id="coreMode">DORMANT</b></div>
@@ -101,10 +101,10 @@
     <video id="camera" autoplay playsinline muted></video>
   </section>
 
-  <section id="chat" class="view active">
+  <section id="chat" class="view">
     <div class="room-workspace">
       <aside class="room-left">
-        <div class="room-panel-heading"><span>HOLOGRAPHIC DECK</span><i class="room-live"></i></div>
+        <section class="chat-history-panel" aria-label="Histórico de conversas"><div class="chat-history-top"><b>CONVERSAS</b><button id="chatNewConversation" type="button" aria-label="Nova conversa">＋</button></div><input id="chatHistorySearch" type="search" placeholder="Pesquisar conversas…" autocomplete="off"><div id="chatHistoryList" class="chat-history-list"></div></section><div class="room-panel-heading"><span>FERRAMENTAS</span><i class="room-live"></i></div>
         <button class="room-tool active" data-room-action="chat"><span class="room-tool-icon">⌘</span><span><b>Canal neural</b><small>Texto e voz</small></span><em>01</em></button>
         <button class="room-tool" data-room-action="core"><span class="room-tool-icon">◉</span><span><b>Núcleo</b><small>Estado do sistema</small></span><em>02</em></button>
         <button class="room-tool" data-room-action="control"><span class="room-tool-icon">⌬</span><span><b>Engenharia</b><small>Projetos e controle</small></span><em>03</em></button>
@@ -130,17 +130,17 @@
       <main class="room-chat">
         <header class="room-chat-head">
           <div><span class="room-channel-label"><i></i> PRIVATE NEURAL LINK</span><h2>Jâmes <small> / comunicação</small></h2></div>
-          <div class="room-chat-actions"><span id="roomConnection">LINK / CHECKING</span><button id="newChat" class="small-button">＋ NOVA SESSÃO</button></div>
+          <div class="room-chat-actions"><span id="roomConnection">LINK / CHECKING</span><select id="modelProfile" aria-label="Modelo de IA"><option value="auto">Jâmes · Automático</option></select><button id="newChat" class="small-button">＋ NOVA CONVERSA</button></div>
         </header>
         <div id="messages" class="messages"></div>
         <div id="actionRail" class="action-rail" aria-live="polite"></div>
         <div class="composer-wrap">
           <div class="composer-tools">
             <label id="attachmentLabel" class="attach-label" for="attachments">＋ ANEXAR</label>
-            <input id="attachments" type="file" accept="image/jpeg,image/png,image/webp" multiple>
+            <input id="attachments" type="file" accept="image/jpeg,image/png,image/webp,application/pdf,text/plain,text/markdown,text/csv,application/json,text/html,text/css,text/javascript" multiple>
             <button id="webSearchToggle" type="button" aria-pressed="false">⌕ PESQUISA WEB</button>
             <button id="imageModeToggle" type="button" aria-pressed="false">▧ GERAR IMAGEM</button>
-            <button id="voiceChatButton" type="button">◖ VOZ</button>
+            <button id="voiceChatButton" type="button">◖ VOZ</button><button id="settingsFromChat" type="button">⚙ CONFIG</button>
           </div>
           <form id="form" class="composer"><textarea id="input" rows="2" placeholder="Mensagem para Jâmes…"></textarea><button>ENVIAR <span>↗</span></button></form>
           <div class="composer-foot"><span>ENTER PARA ENVIAR · SHIFT + ENTER PARA QUEBRA DE LINHA</span><span>JÂMES / AI CORE</span></div>
@@ -172,8 +172,8 @@
   </section>
 
   <section id="control" class="view">
-    <div class="section-title"><div><span class="eyebrow">MANUAL COMMAND DECK</span><h2>Controle</h2></div><span class="version">JÂMES / 06.0</span></div>
-    <div class="control-grid">
+    <div class="section-title"><div><span class="eyebrow">SYSTEM PREFERENCES / CONTROL DECK</span><h2>Configurações e controles</h2></div><span class="version">JÂMES / 07.0</span></div>
+    <div class="control-grid"><article class="control-card wide-card assistant-preferences"><div class="card-top"><h3>PREFERÊNCIAS DO ASSISTENTE</h3><span>00 / LOCAL</span></div><div class="assistant-settings-grid"><label>Estilo das respostas<select id="responseStyle"><option value="balanced">Equilibrado</option><option value="concise">Direto e conciso</option><option value="detailed">Detalhado e didático</option></select></label><label class="setting-check"><input id="speakReplies" type="checkbox"> Ler respostas em voz alta no modo texto</label><label class="setting-check"><input id="reducedMotion" type="checkbox"> Reduzir animações holográficas</label></div><label class="custom-instructions-label" for="customInstructions">Instruções pessoais para o Jâmes</label><textarea id="customInstructions" maxlength="2000" rows="3" placeholder="Preferências, formato de resposta, contexto de trabalho…"></textarea><button id="saveAssistantSettings" class="wide-button" type="button">SALVAR PREFERÊNCIAS</button><p id="assistantSettingsStatus" class="data-status">Preferências ficam neste dispositivo e são aplicadas às próximas mensagens.</p></article>
       <article class="control-card sensor"><div class="card-top"><h3>PERCEPÇÃO</h3><span>01</span></div><button id="permBtn" class="wide-button">AUTORIZAR SENSORES</button><p>Microfone <i id="mic">standby</i></p><p>Câmera <i id="cam">standby</i></p><p>Voz sintética <i>ready</i></p></article>
       <article class="control-card"><div class="card-top"><h3>CORE ENGINE</h3><span>02</span></div><p>Raciocínio <i>Gemini</i></p><p>Pesquisa web <i id="webConnectionState">verificando</i></p><p>Geração de imagem <i id="imageConnectionState">API</i></p><p>Fallback <i>não configurado</i></p><p>Contexto <i>navegador</i></p></article>
       <article class="control-card"><div class="card-top"><h3>MEMÓRIA</h3><span>03</span></div><p>Sessão <i id="memoryState">local</i></p><p>Persistência <i>browser</i></p><button id="clear" class="danger-button">PURGAR SESSÃO</button></article>
@@ -204,7 +204,8 @@
     </div>
   </section>
 </main>
-<script src="james.js?v=6.0"></script>
+<link rel="stylesheet" href="james-suite.css?v=7.0">
+<script src="james.js?v=7.0"></script>
 <script src="james-world.js?v=6.1"></script>
 </body>
 </html>
