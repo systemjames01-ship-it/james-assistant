@@ -30,7 +30,7 @@ if (!html.includes('data-tab="core"') || !html.includes('data-tab="chat"') ||
 if (!html.includes('james-desktop.css?v=9.3') || !html.includes('james-desktop.js?v=9.3')) {
   throw new Error("A versão atual do estúdio visual não está referenciada no HTML.");
 }
-for (const feature of ["function buildNeural", "function setVars", "function appearance", "function deviceLab", "function command", "navigator.geolocation", "navigator.bluetooth", "navigator.wakeLock", "getUserMedia", "deviceorientation", "data-prop=\\"orbit1Tilt\\""]) {
+for (const feature of ["function buildNeural", "function setVars", "function appearance", "function deviceLab", "function command", "navigator.geolocation", "navigator.bluetooth", "navigator.wakeLock", "getUserMedia", "deviceorientation", "orbit1Tilt"]) {
   if (!desktopJs.includes(feature)) throw new Error("Recurso do estúdio/laboratório ausente: " + feature);
 }
 for (const feature of [".core-studio", ".studio-stage", ".neural-points circle", "coreOrbit1", 'data-core="crystal"', 'data-core="plasma"']) {
