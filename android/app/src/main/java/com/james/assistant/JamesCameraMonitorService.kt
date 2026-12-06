@@ -21,6 +21,7 @@ import android.os.Handler
 import android.os.HandlerThread
 import android.os.IBinder
 import android.os.SystemClock
+import android.os.PowerManager
 import android.view.Surface
 import androidx.core.app.NotificationCompat
 import java.util.concurrent.atomic.AtomicBoolean
@@ -46,6 +47,7 @@ class JamesCameraMonitorService : Service() {
     private var previous: ByteArray? = null
     private var lastAlertAt = 0L
     private var lastMotionRatio = 0f
+    private var cpuWakeLock: PowerManager.WakeLock? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -71,9 +73,23 @@ class JamesCameraMonitorService : Service() {
             } else {
                 startForeground(NOTIFICATION_ID, notification)
             }
+            acquireCpuWakeLock()
             openCamera()
         }
         return START_NOT_STICKY
+    }
+
+    private fun acquireCpuWakeLock() {
+        try {
+            val power = getSystemService(PowerManager::class.java)
+            cpuWakeLock = power.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "JamesCameraMonitor:CPU").also {
+                it.setReferenceCounted(false)
+                if (!it.isHeld) it.acquire(8 * 60 * 60 * 1000L)
+            }
+        } catch (_: Exception) {
+            // Camera may still operate while the system is awake; the persistent
+            // notification remains the user-visible indicator of monitoring.
+        }
     }
 
     private fun createChannel() {
@@ -194,6 +210,8 @@ class JamesCameraMonitorService : Service() {
         thread?.quitSafely()
         thread = null
         handler = null
+        try { if (cpuWakeLock?.isHeld == true) cpuWakeLock?.release() } catch (_: Exception) { }
+        cpuWakeLock = null
         stopForeground(STOP_FOREGROUND_REMOVE)
     }
 
