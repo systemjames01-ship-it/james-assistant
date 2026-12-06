@@ -553,6 +553,14 @@ class MainActivity : android.app.Activity() {
         }
     }
 
+    private fun stopLocationRequest() {
+        locationListener?.let { listener ->
+            try { (getSystemService(LOCATION_SERVICE) as LocationManager).removeUpdates(listener) } catch (_: Exception) { }
+        }
+        locationListener = null
+        locationTimeout.removeCallbacksAndMessages(null)
+    }
+
     private fun requestDeviceLocation() {
         val granted = checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
             checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
@@ -1466,6 +1474,7 @@ class MainActivity : android.app.Activity() {
     }
 
     override fun onStop() {
+        stopLocationRequest()
         deviceSensorMonitor?.stop()
         resumeLiveAfterBackground = liveConversationEnabled
         if (liveConversationEnabled) stopLiveConversation()
@@ -1481,8 +1490,7 @@ class MainActivity : android.app.Activity() {
     }
 
     override fun onDestroy() {
-        locationListener?.let { listener -> try { (getSystemService(LOCATION_SERVICE) as LocationManager).removeUpdates(listener) } catch (_: Exception) { } }
-        locationTimeout.removeCallbacksAndMessages(null)
+        stopLocationRequest()
         stopLiveConversation()
         executor.shutdownNow()
         super.onDestroy()
