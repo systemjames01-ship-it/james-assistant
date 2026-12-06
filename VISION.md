@@ -166,3 +166,6 @@ A inspiração Stark é estética e conceitual; não se deve afirmar que tecnolo
 - Versão Android atualizada para 3.1.2; build e testes devem ser confirmados na execução correspondente.
 
 - Incremento Android 3.1.3: painel nativo permite solicitar uma posição atual e consultar nomes de dispositivos Bluetooth já pareados. Não realiza rastreamento contínuo, varredura de Bluetooth ou pareamento automático; os dados permanecem no dispositivo.
+
+- Incremento 9.5: o estúdio controla também a cor interna do ambiente e a densidade real da malha (reduzindo o número de pontos e conexões visíveis), além de sincronizar cores específicas via comandos naturais.
+- A suíte Chromium agora verifica equivalência de cor, cor de fundo, quantidade de órbitas, densidade de pontos, abertura simultânea de janelas e maximizar/restaurar.
