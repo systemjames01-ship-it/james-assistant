@@ -15,7 +15,7 @@ const androidMain = read("android/app/src/main/java/com/james/assistant/MainActi
 const androidCamera = read("android/app/src/main/java/com/james/assistant/JamesCameraMonitorService.kt");
 const androidSensors = read("android/app/src/main/java/com/james/assistant/JamesSensorMonitor.kt");
 
-for (const [name, source] of [["james.js", mainJs], ["james-desktop.js", desktopJs], ["james-world.js", worldJs], ["worker.js", worker]]) {
+for (const [name, source] of [["james.js", mainJs], ["james-desktop.js", desktopJs], ["james-world.js", worldJs]]) {
   new vm.Script(source, { filename: name });
 }
 if (!manifest.name?.includes("Jâmes") || manifest.display !== "standalone") {
