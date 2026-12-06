@@ -112,3 +112,30 @@ body[data-james-avatar="helmet"] .holo .core-logo strong:after{content:"";positi
 .sensor-readout b{color:#d4faff;font-variant-numeric:tabular-nums}
 .device-card>button{width:100%;margin-top:12px}
 @media(max-width:760px){.core-studio{grid-template-columns:1fr}.studio-preview{position:relative}.studio-stage{height:390px}.studio-stage .holo{transform:scale(.68)}.device-grid{grid-template-columns:1fr}.device-card video{height:190px}.james-window{left:5px!important;width:calc(100vw - 10px)!important}.james-window-launcher{left:8px;right:8px;bottom:8px;justify-content:center;flex-wrap:wrap}.james-window-launcher button{padding:10px 8px;font-size:8px}}
+
+/* Fine-grained engineering controls: every variable is shared by the live core and its studio instance. */
+.holo .neural{width:calc(230px * var(--core-scale,1) * var(--core-neural-width,1));height:calc(260px * var(--core-scale,1) * var(--core-neural-height,1));filter:drop-shadow(0 0 calc(34px * var(--core-glow,.55)) var(--core-accent,#62efff))}
+.holo .brain-shell{border-radius:var(--core-shell-round,50%);border-width:calc(1px * var(--core-shell-width,1));}
+.holo .shell-a{transform:rotate(var(--core-shell-angle,14deg))}
+.holo .shell-b{transform:rotate(calc(var(--core-shell-angle,14deg) * -1.28))}
+.holo .shell-c{transform:rotate(calc(var(--core-shell-angle,14deg) + 62deg))}
+.holo .synapses{opacity:var(--core-synapse-strength,1);filter:drop-shadow(0 0 4px var(--core-accent))}
+.holo .synapses path{stroke:var(--core-accent);stroke-width:calc(1.2px * var(--core-network,1));animation-duration:var(--core-synapse-speed,3s)}
+.holo .grid-disc{opacity:var(--core-grid-strength,.35)}
+.holo .crosshair{opacity:var(--core-crosshair-strength,.35)}
+.holo .beam{opacity:var(--core-beam-strength,.35)}
+.holo .data-tag{opacity:var(--core-tag-strength,1)}
+.holo .reticle{opacity:var(--core-reticle-strength,.75)}
+.holo .node{width:calc(7px * var(--core-particle-size,1));height:calc(7px * var(--core-particle-size,1));background:var(--core-accent);box-shadow:0 0 12px 3px var(--core-accent)}
+.holo .core-logo{transform:scale(var(--core-logo-scale,1))}
+.holo .orbit-1{width:calc(280px * var(--core-orbit1-size,1));height:calc(280px * var(--core-orbit1-size,1));transform:rotateX(var(--core-orbit1-tilt,68deg)) rotateZ(var(--core-orbit1-rotation,20deg))}
+.holo .orbit-2{width:calc(355px * var(--core-orbit2-size,1));height:calc(150px * var(--core-orbit2-size,1));transform:rotateX(var(--core-orbit2-tilt,70deg)) rotateZ(var(--core-orbit2-rotation,-30deg))}
+.holo .orbit-3{width:calc(410px * var(--core-orbit3-size,1));height:calc(90px * var(--core-orbit3-size,1));transform:rotateY(var(--core-orbit3-tilt,68deg)) rotateZ(var(--core-orbit3-rotation,20deg))}
+.holo .orbit-4{width:calc(230px * var(--core-orbit4-size,1));height:calc(410px * var(--core-orbit4-size,1));transform:rotateY(var(--core-orbit4-tilt,72deg)) rotateZ(var(--core-orbit4-rotation,-18deg))}
+.holo .orbit{border-color:color-mix(in srgb,var(--core-accent) calc(var(--core-ring-opacity,.55)*100%),transparent);border-width:1px}
+.studio-tools{max-height:calc(100dvh - 145px);overflow:auto;padding-right:4px}
+.studio-preview{min-width:0}
+.studio-preview>p{max-width:68ch}
+.studio-group label{grid-template-columns:minmax(0,1fr) auto}
+.studio-group input[type=range]{touch-action:pan-y;min-height:22px}
+@media(max-width:760px){.studio-tools{max-height:none;overflow:visible}.studio-preview{position:relative}.studio-stage{height:360px}.studio-stage .holo{transform:scale(.72)}}
