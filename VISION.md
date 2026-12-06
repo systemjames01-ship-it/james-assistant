@@ -158,3 +158,9 @@ A inspiração Stark é estética e conceitual; não se deve afirmar que tecnolo
 
 - Incremento 9.3: o laboratório web também oferece consulta pontual de localização, seletor Bluetooth, leitura de bateria quando suportada e Screen Wake Lock. Os recursos são acionados por gesto explícito; localização permanece no painel local e o bloqueio de tela é liberado ao fechar a janela.
 - Comandos em linguagem natural podem alterar uma seleção maior de parâmetros do núcleo e atualizar os controles do estúdio já aberto.
+
+## Atualização 2026-12-06 — Estúdio 9.4 e execução de monitoramento
+
+- O lançador de janelas foi colocado acima da camada de janelas para permitir abrir/alternar módulos sem precisar fechar a janela atual.
+- O monitor nativo usa wake lock parcial de até 8 horas para manter a CPU processando amostras enquanto o serviço está ativo. Isso aumenta o consumo de bateria e não supera políticas específicas do fabricante.
+- Versão Android atualizada para 3.1.2; build e testes devem ser confirmados na execução correspondente.
