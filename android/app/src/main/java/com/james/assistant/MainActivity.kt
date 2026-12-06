@@ -1,6 +1,12 @@
 package com.james.assistant
 
 import android.Manifest
+import android.bluetooth.BluetoothManager
+import android.location.Location
+import android.location.LocationListener
+import android.location.LocationManager
+import android.os.Handler
+import android.os.Looper
 import android.hardware.camera2.CameraAccessException
 import android.app.AlarmManager
 import android.app.AlertDialog
@@ -60,6 +66,8 @@ class MainActivity : android.app.Activity() {
         private const val REQ_MICROPHONE = 4106
         private const val REQ_CAMERA_PERMISSION = 4107
         private const val REQ_CAMERA_MONITOR = 4110
+        private const val REQ_BLUETOOTH_CONNECT = 4111
+        private const val REQ_DEVICE_LOCATION = 4112
         private const val REQ_EXPORT_TEXT = 4108
         private const val COLOR_BG = 0xFF050A12.toInt()
         private const val COLOR_PANEL = 0xFF0B1A29.toInt()
@@ -99,6 +107,10 @@ class MainActivity : android.app.Activity() {
     private var pendingVoicePreview = false
     private var deviceSensorMonitor: JamesSensorMonitor? = null
     private var sensorReadout: TextView? = null
+    private var locationReadout: TextView? = null
+    private var bluetoothReadout: TextView? = null
+    private var locationListener: LocationListener? = null
+    private val locationTimeout = Handler(Looper.getMainLooper())
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -490,6 +502,15 @@ class MainActivity : android.app.Activity() {
         addButton(cameraMonitor, "PARAR MONITORAMENTO", secondary = true) { stopCameraMonitor() }
         page.addView(cameraMonitor)
 
+        val connections = card()
+        addText(connections, "LOCALIZAÇÃO E BLUETOOTH", 10f, COLOR_CYAN, true)
+        addText(connections, "A localização é consultada apenas quando solicitada. O Bluetooth mostra somente dispositivos já pareados; não inicia varredura nem pareamento automático.", 10f, COLOR_MUTED, top = 7)
+        locationReadout = addText(connections, "Localização não consultada.", 10f, COLOR_TEXT, top = 9)
+        addButton(connections, "CONSULTAR LOCALIZAÇÃO", secondary = true) { requestDeviceLocation() }
+        bluetoothReadout = addText(connections, "Dispositivos Bluetooth não consultados.", 10f, COLOR_TEXT, top = 9)
+        addButton(connections, "VER DISPOSITIVOS PAREADOS", secondary = true) { requestPairedBluetooth() }
+        page.addView(connections)
+
         val service = card()
         addText(service, "CONEXÃO COM O NÚCLEO", 10f, COLOR_CYAN, true)
         addText(service, backendSummary, 11f, COLOR_MUTED, top = 7)
@@ -502,6 +523,88 @@ class MainActivity : android.app.Activity() {
         addButton(service, "TESTAR CONEXÃO", secondary = true) { refreshBackendStatus() }
         page.addView(service)
         mountScrollable(page)
+    }
+
+    private fun requestPairedBluetooth() {
+        if (Build.VERSION.SDK_INT >= 31 && checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(arrayOf(Manifest.permission.BLUETOOTH_CONNECT), REQ_BLUETOOTH_CONNECT)
+            return
+        }
+        showPairedBluetooth()
+    }
+
+    @Suppress("MissingPermission")
+    private fun showPairedBluetooth() {
+        try {
+            val manager = getSystemService(BLUETOOTH_SERVICE) as BluetoothManager
+            val adapter = manager.adapter
+            if (adapter == null) {
+                bluetoothReadout?.text = "Bluetooth não disponível neste aparelho."
+                return
+            }
+            if (!adapter.isEnabled) {
+                bluetoothReadout?.text = "Bluetooth está desligado. Ative-o nas configurações do aparelho."
+                return
+            }
+            val names = adapter.bondedDevices.mapNotNull { it.name?.takeIf(String::isNotBlank) }.distinct().sorted()
+            bluetoothReadout?.text = if (names.isEmpty()) "Nenhum dispositivo pareado encontrado." else names.joinToString("\n") { "• " + it }
+        } catch (error: Exception) {
+            bluetoothReadout?.text = "Não foi possível consultar Bluetooth: " + (error.message ?: "erro")
+        }
+    }
+
+    private fun requestDeviceLocation() {
+        val granted = checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
+            checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+        if (!granted) {
+            requestPermissions(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION), REQ_DEVICE_LOCATION)
+            return
+        }
+        readDeviceLocation()
+    }
+
+    @Suppress("MissingPermission", "DEPRECATION")
+    private fun readDeviceLocation() {
+        val manager = getSystemService(LOCATION_SERVICE) as LocationManager
+        val provider = when {
+            manager.isProviderEnabled(LocationManager.NETWORK_PROVIDER) -> LocationManager.NETWORK_PROVIDER
+            manager.isProviderEnabled(LocationManager.GPS_PROVIDER) -> LocationManager.GPS_PROVIDER
+            else -> null
+        }
+        if (provider == null) {
+            locationReadout?.text = "Serviço de localização desligado no Android."
+            return
+        }
+        try {
+            locationListener?.let { manager.removeUpdates(it) }
+            locationTimeout.removeCallbacksAndMessages(null)
+            locationReadout?.text = "Solicitando posição atual…"
+            val listener = object : LocationListener {
+                override fun onLocationChanged(location: Location) {
+                    manager.removeUpdates(this)
+                    locationListener = null
+                    locationTimeout.removeCallbacksAndMessages(null)
+                    locationReadout?.text = "Latitude %.5f · Longitude %.5f · Precisão %.0f m".format(
+                        Locale.US, location.latitude, location.longitude, location.accuracy
+                    )
+                }
+                override fun onProviderEnabled(provider: String) = Unit
+                override fun onProviderDisabled(provider: String) {
+                    locationReadout?.text = "O provedor de localização foi desativado."
+                }
+                @Deprecated("Deprecated in Android API")
+                override fun onStatusChanged(provider: String?, status: Int, extras: android.os.Bundle?) = Unit
+            }
+            locationListener = listener
+            manager.requestLocationUpdates(provider, 0L, 0f, listener, Looper.getMainLooper())
+            locationTimeout.postDelayed({
+                locationListener?.let { manager.removeUpdates(it) }
+                locationListener = null
+                if (locationReadout?.text == "Solicitando posição atual…") locationReadout?.text = "Tempo esgotado. Verifique GPS, rede e permissões."
+            }, 15000L)
+        } catch (error: Exception) {
+            locationReadout?.text = "Não foi possível consultar localização: " + (error.message ?: "erro")
+        }
     }
 
     private fun startCameraMonitor() {
@@ -1325,6 +1428,13 @@ class MainActivity : android.app.Activity() {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode == REQ_NOTIFICATIONS) {
             setStatus(if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) "NOTIFICAÇÕES AUTORIZADAS" else "NOTIFICAÇÕES NÃO AUTORIZADAS")
+        } else if (requestCode == REQ_BLUETOOTH_CONNECT) {
+            if (Build.VERSION.SDK_INT < 31 || checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED) showPairedBluetooth()
+            else bluetoothReadout?.text = "Permissão Bluetooth não concedida."
+        } else if (requestCode == REQ_DEVICE_LOCATION) {
+            if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
+                checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED) readDeviceLocation()
+            else locationReadout?.text = "Permissão de localização não concedida."
         } else if (requestCode == REQ_CAMERA_MONITOR) {
             val cameraGranted = checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
             val notificationsGranted = Build.VERSION.SDK_INT < 33 || checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
@@ -1371,6 +1481,8 @@ class MainActivity : android.app.Activity() {
     }
 
     override fun onDestroy() {
+        locationListener?.let { listener -> try { (getSystemService(LOCATION_SERVICE) as LocationManager).removeUpdates(listener) } catch (_: Exception) { } }
+        locationTimeout.removeCallbacksAndMessages(null)
         stopLiveConversation()
         executor.shutdownNow()
         super.onDestroy()
