@@ -27,3 +27,9 @@
 .settings-button{width:42px;height:42px;margin-left:auto;margin-right:10px;border:1px solid #1b6278;border-radius:50%;background:linear-gradient(145deg,#092c3c,#03111b);color:#91eaf5;font-size:19px;cursor:pointer;box-shadow:0 0 18px #22cce711}
 .settings-button:hover{border-color:#6cefff;color:#e7ffff;box-shadow:0 0 20px #22cce733}
 @media(max-width:700px){.settings-button{width:36px;height:36px;margin-right:6px;font-size:16px}}
+
+.msg pre{max-width:100%;overflow:auto;margin:10px 0;padding:12px;border:1px solid #1a5365;background:#01080e;color:#baf7ff;font:11px/1.55 ui-monospace,SFMono-Regular,Consolas,monospace;white-space:pre}
+.msg code{padding:2px 5px;border:1px solid #17485a;background:#03111b;color:#a8f3ff;font: .92em ui-monospace,SFMono-Regular,Consolas,monospace}
+.msg pre code{padding:0;border:0;background:transparent;color:inherit}
+.msg a{color:#7cecff;text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere}
+.msg strong{color:#efffff;font-weight:700}
