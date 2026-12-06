@@ -135,3 +135,12 @@ A inspiração Stark é estética e conceitual; não se deve afirmar que tecnolo
 - A barra superior contém atalho direto para configurações.
 - O Chat inclui arquivo de conversas no dispositivo, pesquisa, nova conversa, Markdown básico seguro e suporte de entrada a PDF e arquivos de texto/código.
 - A interface de preferências permite estilo de resposta, instruções pessoais, fala de respostas e redução de movimento.
+
+## Atualização 2026-12-06 — Jâmes 9.0 / Estúdio de engenharia e laboratório portátil
+
+- O editor visual anterior foi substituído por um estúdio que reutiliza a estrutura DOM e os estilos do holograma original da tela Núcleo. A visualização de edição deixa de usar um desenho CSS separado.
+- Os ajustes de cor, brilho, escala, quantidade/intensidade das órbitas, camadas neurais, espessura, nós, densidade de conexões e movimento são aplicados simultaneamente à visualização do estúdio e ao núcleo da interface.
+- A configuração pode ser salva localmente no aparelho. A alteração de aparência por comando de texto foi ampliada para cores, estruturas e alguns parâmetros.
+- Adicionado Laboratório Portátil com acesso consentido à câmera traseira em primeiro plano e leitura de orientação do dispositivo quando o navegador oferece suporte.
+- Limitações explícitas: esta versão web não mantém a câmera ativa com a tela bloqueada nem em segundo plano; sensores variam conforme navegador/aparelho; a nova geometria Reactor/Orbital/Minimal é uma transformação da estrutura existente, não um modelo 3D de engenharia. Não declarar vigilância contínua nem sensores universais.
+- Próximo trabalho: validar visualmente em Android real; melhorar o renderizador para geometria 3D/Canvas/WebGL com parâmetros editáveis completos; criar aplicativo Android nativo com serviço de câmera em primeiro plano, notificações e controles de privacidade para monitoramento contínuo; integrar sensores adicionais conforme APIs suportadas.
