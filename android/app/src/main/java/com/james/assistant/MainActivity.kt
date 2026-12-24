@@ -10,6 +10,8 @@ import android.os.Looper
 import android.hardware.camera2.CameraAccessException
 import android.app.AlarmManager
 import android.app.AlertDialog
+import android.app.DatePickerDialog
+import android.app.TimePickerDialog
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -313,8 +315,8 @@ class MainActivity : android.app.Activity() {
         addText(systems, "MÓDULOS DO SISTEMA", 11f, COLOR_CYAN, true)
         addModule(systems, "CHAT E RACIOCÍNIO", "Conversa textual, contexto e ferramentas") { showPage("intelligence") }
         addModule(systems, "MEMÓRIA", "Memórias autorizadas") { showPage("memory") }
-        addModule(systems, "AUTOMAÇÕES", "Tarefas, lembretes e ações Android") { showPage("automation") }
-        addModule(systems, "APARELHO", "Estado do dispositivo e acessibilidade") { showPage("device") }
+        addModule(systems, "AUTOMAÇÕES", "Consulta de tarefas e lembretes locais") { showPage("automation") }
+        addModule(systems, "APARELHO", "Estado do dispositivo e sensores locais") { showPage("device") }
         addButton(systems, "VERIFICAR CONEXÃO DO NÚCLEO", secondary = true) { refreshBackendStatus() }
         page.addView(systems)
         mountScrollable(page)
@@ -390,7 +392,8 @@ class MainActivity : android.app.Activity() {
         val page = verticalPage()
         val panel = card()
         addText(panel, "AUTOMAÇÕES E TAREFAS", 11f, COLOR_CYAN, true)
-        addText(panel, "Tarefas registradas e lembretes locais do Android. Peça ao núcleo para criar ou concluir tarefas.", 11f, COLOR_MUTED, top = 6)
+        addText(panel, "Tarefas registradas nesta sessão e lembretes locais que notificam neste aparelho.", 11f, COLOR_MUTED, top = 6)
+        addButton(panel, "CRIAR LEMBRETE", secondary = true) { createReminderDialog() }
         addButton(panel, "ATUALIZAR TAREFAS", secondary = true) { loadTasksInto(panel) }
         page.addView(panel)
         mountScrollable(page)
@@ -949,6 +952,31 @@ class MainActivity : android.app.Activity() {
         }
     }
 
+    private fun createReminderDialog() {
+        val now = java.util.Calendar.getInstance()
+        DatePickerDialog(this, { _, year, month, day ->
+            TimePickerDialog(this, { _, hour, minute ->
+                val titleInput = EditText(this).apply {
+                    hint = "O que devo lembrar?"
+                    setSingleLine(true)
+                }
+                AlertDialog.Builder(this)
+                    .setTitle("Novo lembrete")
+                    .setView(titleInput)
+                    .setPositiveButton("AGENDAR") { _, _ ->
+                        val at = java.time.LocalDateTime.of(year, month + 1, day, hour, minute)
+                            .atZone(java.time.ZoneId.systemDefault())
+                            .toOffsetDateTime()
+                            .format(DateTimeFormatter.ISO_OFFSET_DATE_TIME)
+                        val (ok, message) = scheduleReminder(titleInput.text.toString().trim(), at)
+                        Toast.makeText(this, message, Toast.LENGTH_LONG).show()
+                    }
+                    .setNegativeButton("CANCELAR", null)
+                    .show()
+            }, now.get(java.util.Calendar.HOUR_OF_DAY), now.get(java.util.Calendar.MINUTE), true).show()
+        }, now.get(java.util.Calendar.YEAR), now.get(java.util.Calendar.MONTH), now.get(java.util.Calendar.DAY_OF_MONTH)).show()
+    }
+
     private fun scheduleReminder(title: String, at: String): Pair<Boolean, String> {
         if (title.isBlank()) return false to "O lembrete não tem título."
         val epochMillis = try { OffsetDateTime.parse(at).toInstant().toEpochMilli() } catch (_: Exception) { return false to "Data/hora inválida." }
@@ -967,10 +995,10 @@ class MainActivity : android.app.Activity() {
         val id = UUID.randomUUID().hashCode()
         val intent = Intent(this, ReminderReceiver::class.java).putExtra("title", title).putExtra("id", id)
         val pending = PendingIntent.getBroadcast(this, id, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-        getSharedPreferences("james_reminders", MODE_PRIVATE).edit().putString(id.toString(), title + "|" + epochMillis).apply()
         return try {
             if (Build.VERSION.SDK_INT >= 23) alarm.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, epochMillis, pending)
             else alarm.setExact(AlarmManager.RTC_WAKEUP, epochMillis, pending)
+            getSharedPreferences("james_reminders", MODE_PRIVATE).edit().putString(id.toString(), title + "|" + epochMillis).apply()
             true to "Lembrete agendado no Android."
         } catch (_: Exception) {
             false to "O Android não permitiu agendar este lembrete."
