@@ -564,16 +564,6 @@ class MainActivity : android.app.Activity() {
 
     private fun loadHistory() {
         val url = WORKER_URL + "/?action=history&sessionId=" + sessionId + "&limit=30"
-        executor.execute {
-            try {
-                val result = request(url)
-                val messages = result.optJSONArray("messages") ?: JSONArray()
-                runOnUiThread {
-                    chatMessages.removeAllViews()
-                    for (i in 0 until messages.length()) {
-                        val item = messages.optJSONObject(i) ?: continue
-                        addChatMessage(item.optString("content"), item.optString("role") != "user")
-                    }
                     if (messages.length() == 0) addChatMessage("Olá. Sou o Jâmes. O núcleo está pronto para receber sua solicitação.", true)
                 }
             } catch (error: Exception) {
@@ -609,7 +599,7 @@ class MainActivity : android.app.Activity() {
                 if (reply.isBlank()) throw IOException("O núcleo não retornou uma resposta.")
                 runOnUiThread {
                     addChatMessage(reply, true)
-                    setStatus("RESPOSTA RECEBIDA · " + response.optString("model", "IA"))
+                    setStatus("RESPOSTA RECEBIDA · IA")
                 }
                 executor.execute {
                     try { request(WORKER_URL + "/?action=tasks&sessionId=" + sessionId) } catch (_: Exception) {}
