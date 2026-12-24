@@ -14,7 +14,7 @@ Atualizado em 24/12/2026. Este documento diferencia recursos presentes, recursos
 - Tarefas e memórias explícitas por sessão, quando D1 e suas migrações estão disponíveis.
 - Projetos do laboratório e notas rápidas locais.
 - Painel de controle com diagnóstico, sensores, estado do sistema e central de emergência.
-- Atalhos de discagem para 190, 192 e 193; o Android abre o discador e exige confirmação do usuário.
+- Atalhos de discagem para 190, 192 e 193 na PWA e no Android; o discador abre e exige confirmação do usuário.
 - Consulta pontual da localização atual, após permissão, para que o usuário abra o mapa e compartilhe por conta própria.
 - No Android nativo, ditado de mensagem por serviço de reconhecimento do sistema; o chat consome o fluxo SSE do Worker.
 
