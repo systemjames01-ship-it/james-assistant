@@ -1,11 +1,11 @@
 # Jâmes — Visão do Projeto
 
 **Criador e proprietário:** Jamerson Ramos  
-**Missão:** construir um assistente pessoal de tecnologia avançada, inspirado na experiência ficcional do J.A.R.V.I.S. e nos laboratórios de Tony Stark, usando componentes reais, seguros e verificáveis.
+**Missão:** construir um companheiro digital confiável para o uso diário, inspirado na experiência ficcional do J.A.R.V.I.S., com conversa natural, ferramentas úteis, memória autorizada, percepção sob demanda e apoio inicial em situações de risco — sempre usando componentes reais, seguros e verificáveis.
 
 ## Princípio central
 
-Jâmes não deve ser apenas uma caixa de chat. Deve evoluir para um centro pessoal de inteligência, criação, percepção e controle. A experiência precisa combinar interface cinematográfica, voz natural, visão computacional, memória útil, pesquisa, engenharia assistida e automações autorizadas.
+Jâmes não deve ser apenas uma caixa de chat nem um painel de vaidade. Deve funcionar como companheiro de rotina: compreender pedidos, manter contexto autorizado, organizar tarefas, lembrar compromissos, pesquisar quando conectado, analisar arquivos e ajudar a reagir com clareza diante de situações importantes. A identidade holográfica permanece fixa e subordinada à utilidade.
 
 A inspiração Stark é estética e conceitual; não se deve afirmar que tecnologias ficcionais (hologramas volumétricos livres, armaduras super-humanas, autonomia irrestrita) já existem no produto.
 
@@ -13,7 +13,7 @@ A inspiração Stark é estética e conceitual; não se deve afirmar que tecnolo
 
 1. **Núcleo ao vivo:** esfera/estrutura neural holográfica, HUD com métricas reais, estados de sistema, animações suaves, áudio e presença visual marcante.
 2. **Comunicação:** conversa por texto e voz em português do Brasil, respostas em streaming, entrada de imagens e fala de resposta.
-3. **Controle:** diagnóstico, sensores com permissão explícita, memória, tarefas, conexões, monitoramento e ações autorizadas.
+3. **Rotina e segurança:** tarefas, lembretes, notas, memória, diagnóstico do aparelho, atalhos de emergência e consulta de localização com consentimento.
 4. **Laboratório de criação:** espaço para transformar ideias de Jamerson em projetos de engenharia, dispositivos, automações, software, protótipos e planos de teste.
 
 ## Capacidades a construir por etapas
@@ -27,7 +27,7 @@ A inspiração Stark é estética e conceitual; não se deve afirmar que tecnolo
 - Planejamento de projetos e geração de código com testes automatizados.
 - Execução em sandbox isolada; nunca executar código arbitrário no dispositivo do usuário sem autorização e ambiente seguro.
 - Integrações com dispositivos e automações por conectores/gateways explícitos, com permissões e logs.
-- Monitoramento de saúde, diagnósticos e recuperação automática de falhas transitórias.
+- Diagnósticos honestos de conexão e recuperação de falhas transitórias, sem alegar autorreparo que não existe.
 - Futuras experiências espaciais/3D e integração com hardware físico, conforme dispositivos e APIs reais disponíveis.
 
 ## Regras de engenharia
@@ -38,7 +38,7 @@ A inspiração Stark é estética e conceitual; não se deve afirmar que tecnolo
 - Mudanças devem passar por testes; deploy só é considerado concluído após health check e teste funcional.
 - A interface web e o Worker Cloudflare têm ciclos de publicação diferentes. Uma mudança no GitHub não significa, por si só, que o Worker já foi atualizado.
 - Não pedir que Jamerson refaça configurações já existentes. Primeiro inspecionar o repositório, workflows, bindings e histórico.
-- Manter as três áreas principais e a identidade visual holográfica; remover elementos visuais que Jamerson já rejeitou, como a linha vertical de varredura diante da esfera e o rótulo “PERSONAL”.
+- Manter a identidade holográfica fixa, sem editor de aparência, e priorizar os fluxos diários.
 
 ## Infraestrutura existente
 
@@ -169,3 +169,15 @@ A inspiração Stark é estética e conceitual; não se deve afirmar que tecnolo
 
 - Incremento 9.5: o estúdio controla também a cor interna do ambiente e a densidade real da malha (reduzindo o número de pontos e conexões visíveis), além de sincronizar cores específicas via comandos naturais.
 - A suíte Chromium agora verifica equivalência de cor, cor de fundo, quantidade de órbitas, densidade de pontos, abertura simultânea de janelas e maximizar/restaurar.
+
+
+## Atualização 2026-12-24 — Companheiro diário e apoio à segurança
+
+- Removido o Estúdio de Aparência: não há mais editor de cores, geometrias, órbitas, brilho ou comandos para personalizar o holograma. A identidade visual padrão permanece.
+- A área de controle recebe uma Central de Segurança e Emergência com atalhos manuais para Polícia Militar (190), SAMU (192) e Bombeiros (193). Cada atalho abre o discador; o usuário confirma a ligação.
+- A localização pode ser consultada somente após toque e autorização. O Jâmes apresenta um link de mapa para o usuário decidir se deseja compartilhar; não envia a localização automaticamente.
+- Removidos rótulos que sugeriam proteção garantida, monitoramento contínuo ou autorreparo geral. Diagnóstico informa apenas o estado efetivamente reportado pelos serviços.
+- O app Android deixa de solicitar uma sessão de microfone automaticamente ao abrir. A entrada por voz usa ditado pontual do Android, e o chat nativo foi adaptado para consumir o SSE retornado pelo Worker.
+- Corrigido o PendingIntent da ação “Parar câmera” para usar broadcast, conforme o tipo real do receiver.
+- Wrangler declara explicitamente o binding D1. O workflow aplica as migrações versionadas e verifica tabelas/índices antes de publicar o Worker.
+- Limite essencial: a câmera Android ainda compara mudanças de luminância; não reconhece ameaças nem substitui alarme, vigilância profissional ou serviços de emergência. Nenhum alerta de segurança pode ser tratado como garantia de proteção.
