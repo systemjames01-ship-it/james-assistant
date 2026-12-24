@@ -90,6 +90,7 @@ try {
     if (await page.locator(`a[href="tel:${number}"]`).count() !== 1) throw new Error("Atalho de emergência ausente: " + number);
   }
   if (await page.locator("[data-open=appearance]").count()) throw new Error("O editor de aparência não foi removido.");
+  if (await page.locator("[data-open=safety]").count() !== 1) throw new Error("O atalho de emergência não está disponível na dock.");
 
   await page.locator("#power").click();
   await page.locator("#listen").click();
