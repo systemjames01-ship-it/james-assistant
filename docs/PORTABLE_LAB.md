@@ -2,9 +2,9 @@
 
 ## Versão web
 
-Abra o Jâmes em HTTPS e use o botão **Estúdio visual** para editar o núcleo. A prévia usa a mesma estrutura holográfica e o mesmo conjunto de estilos da tela principal. As mudanças são aplicadas enquanto você move os controles; **Salvar configuração** grava o resultado neste navegador.
+Abra o Jâmes em HTTPS. O núcleo holográfico tem aparência fixa para manter a interface simples; os controles de edição estética foram removidos.
 
-A janela **Laboratório do dispositivo** solicita permissões apenas quando um recurso é acionado:
+A janela **Diagnóstico do dispositivo** solicita permissões apenas quando um recurso é acionado:
 - Câmera: vídeo ao vivo no navegador enquanto a página e a permissão permanecem ativas.
 - Sensores de orientação/movimento: leitura de orientação e aceleração quando suportadas.
 - Localização: consulta pontual após consentimento explícito; coordenadas exibidas localmente.
@@ -24,7 +24,7 @@ Na aplicação:
 4. Em **LOCALIZAÇÃO E BLUETOOTH**, você pode solicitar uma posição atual e consultar os nomes de dispositivos já pareados. O app não faz varredura Bluetooth nem pareia automaticamente.
 5. O Android exibe uma notificação persistente com a ação **Parar câmera**. O botão **PARAR MONITORAMENTO** dentro do app também encerra o serviço.
 
-O monitor de câmera compara pequenas amostras de luminância no próprio aparelho e notifica mudanças visuais relevantes. Não grava vídeo, não captura áudio e não envia quadros ao servidor. É detecção básica de movimento, não reconhecimento de pessoas, objetos ou eventos.
+O monitor de câmera compara pequenas amostras de luminância no próprio aparelho e notifica mudanças visuais relevantes. Não grava vídeo, não captura áudio e não envia quadros ao servidor. É detecção básica de movimento, não reconhecimento de pessoas, objetos ou eventos. A ação “Parar câmera” da notificação usa um receiver de broadcast.
 
 ## Privacidade, permissões e limitações
 
@@ -34,3 +34,14 @@ O monitor de câmera compara pequenas amostras de luminância no próprio aparel
 - Sensores variam por modelo. Ausência de leitura pode significar que o aparelho não tem aquele sensor ou que o navegador não o expõe.
 - Localização e Bluetooth dependem de APIs e permissões próprias. A localização é solicitada pontualmente e os nomes de dispositivos pareados ficam no painel local. Nenhum desses dados é enviado ao servidor por este painel.
 - O aplicativo não substitui câmera de segurança dedicada, alarme certificado ou monitoramento profissional.
+
+## Central de emergência no PWA
+
+- Na área **Configurações e controles**, a Central de Segurança oferece atalhos de discagem para 190 (Polícia Militar), 192 (SAMU) e 193 (Bombeiros). O toque abre o discador e não realiza chamada sem confirmação.
+- **Obter localização para compartilhar** solicita permissão pontual e exibe um link de mapa. O Jâmes não transmite a localização a terceiros automaticamente.
+- A central é um conjunto de atalhos e apoio; não detecta perigo, não chama autoridades por conta própria e não garante proteção.
+
+## Chat e voz no Android
+
+- A conversa nativa recebe o fluxo Server-Sent Events do Worker e reconstrói a resposta textual.
+- **DITAR MENSAGEM** abre o reconhecedor de fala instalado no Android. A gravação é iniciada pelo usuário, uma única vez por pedido; não existe escuta contínua nesta versão.
