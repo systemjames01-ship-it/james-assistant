@@ -701,7 +701,7 @@ class MainActivity : android.app.Activity() {
         connection.readTimeout = 30000
         connection.setRequestProperty("Accept", "application/json")
         connection.setRequestProperty("Origin", APP_ORIGIN)
-        connection.setRequestProperty("User-Agent", "JamesAndroid/3.0.0")
+        connection.setRequestProperty("User-Agent", "JamesAndroid/3.2.0")
         if (body != null) {
             connection.doOutput = true
             connection.setRequestProperty("Content-Type", "application/json; charset=utf-8")
@@ -727,7 +727,7 @@ class MainActivity : android.app.Activity() {
         connection.setRequestProperty("Accept", "text/event-stream")
         connection.setRequestProperty("Origin", APP_ORIGIN)
         connection.setRequestProperty("Content-Type", "application/json; charset=utf-8")
-        connection.setRequestProperty("User-Agent", "JamesAndroid/3.1.4")
+        connection.setRequestProperty("User-Agent", "JamesAndroid/3.2.0")
         try {
             connection.doOutput = true
             connection.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
@@ -1183,7 +1183,7 @@ class MainActivity : android.app.Activity() {
             val notificationsGranted = Build.VERSION.SDK_INT < 33 || checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
             if (cameraGranted && notificationsGranted) startCameraMonitorService()
             else setStatus("MONITORAMENTO NÃO INICIADO · PERMISSÕES NECESSÁRIAS")
-
+        }
     }
 
     @Deprecated("Deprecated in Android API")
