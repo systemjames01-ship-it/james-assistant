@@ -5,3 +5,8 @@ Jâmes é o assistente pessoal de Jamerson Ramos, construído como PWA instaláv
 A prioridade é utilidade real no cotidiano: conversa, tarefas, lembretes, notas, memória autorizada, percepção sob demanda, diagnóstico do aparelho e apoio rápido em emergências. O núcleo holográfico permanece como identidade visual fixa; não há editor estético.
 
 O microfone, a câmera e a localização exigem ação e permissão explícitas. Recursos de segurança são auxiliares e experimentais: Jâmes não substitui serviços de emergência, alarmes certificados ou proteção profissional.
+
+
+## Publicação e credenciais
+
+Consulte [docs/DEPLOYMENT_CREDENTIALS.md](docs/DEPLOYMENT_CREDENTIALS.md) para os identificadores fixos do Worker/D1 e o procedimento permanente de reutilização do segredo `CLOUDFLARE_API_TOKEN`. O token é cadastrado uma vez no GitHub Actions e não deve ser recriado a cada publicação.
