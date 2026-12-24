@@ -30,7 +30,7 @@ A expressão “primeira linha de defesa” significa **camada de apoio e alerta
 5. **O endpoint de diagnóstico “repair” não executa reparos.** Ele apenas devolve o estado das configurações e informa ações genéricas como executadas. A interface não deve apresentar isso como autorreparo real.
 6. **A interface apresenta indicadores não comprovados**, como “SECURE YES”, “monitoramento contínuo” e “self-healing”, embora não exista um sistema de segurança ou recuperação autônoma abrangente.
 7. **O editor visual do núcleo e os comandos de alteração estética consomem uma parte grande do código sem contribuir para o uso diário.** Devem ser removidos; o holograma padrão fica preservado.
-8. **O serviço de acessibilidade Android permite tocar, digitar e navegar na janela visível, mas o fluxo de ferramentas do Worker não está ligado a essas ações.** Não deve ser anunciado como automação inteligente ativa.
+8. **O serviço de acessibilidade Android não estava conectado ao fluxo de ferramentas do Worker.** Foi removido do Manifest e do código para não pedir uma permissão sensível sem função ativa.
 9. **A segurança do Worker ainda depende de identificadores de sessão como segredo de acesso.** Não há autenticação de conta, rate limiting explícito ou camada de autorização por usuário. Não armazenar dados altamente sensíveis até que essa camada seja resolvida.
 10. **A integração Windows instala e executa um projeto externo de terceiros.** Deve permanecer opcional, isolada e nunca ser tratada como parte essencial do companheiro diário.
 
