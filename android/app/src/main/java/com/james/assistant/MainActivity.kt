@@ -601,9 +601,6 @@ class MainActivity : android.app.Activity() {
                     addChatMessage(reply, true)
                     setStatus("RESPOSTA RECEBIDA · IA")
                 }
-                executor.execute {
-                    try { request(WORKER_URL + "/?action=tasks&sessionId=" + sessionId) } catch (_: Exception) {}
-                }
             } catch (error: Exception) {
                 runOnUiThread {
                     addChatMessage("Não consegui concluir a solicitação. " + (error.message ?: "Falha de conexão."), true, true)
