@@ -64,8 +64,6 @@ class MainActivity : android.app.Activity() {
         private const val REQ_CAMERA = 4104
         private const val REQ_FILE = 4105
         private const val REQ_NOTIFICATIONS = 4102
-        private const val REQ_MICROPHONE = 4106
-        private const val REQ_CAMERA_PERMISSION = 4107
         private const val REQ_CAMERA_MONITOR = 4110
         private const val REQ_BLUETOOTH_CONNECT = 4111
         private const val REQ_DEVICE_LOCATION = 4112
@@ -96,17 +94,7 @@ class MainActivity : android.app.Activity() {
     private var currentPage = "overview"
     private var sending = false
     private var backendSummary = "Verificando o núcleo..."
-    private var selectedVoiceProfile = 0
-    private var liveConversationEnabled = false
-    private var liveVoiceSession: JamesLiveAudioSession? = null
-    private var liveButton: Button? = null
-    private var voiceProfileLabel: TextView? = null
-    private var visionButton: Button? = null
     private var orbView: JamesHologramView? = null
-    private var liveCamera: JamesLiveCamera? = null
-    private var liveVisionPending = false
-    private var resumeLiveAfterBackground = false
-    private var pendingVoicePreview = false
     private var deviceSensorMonitor: JamesSensorMonitor? = null
     private var sensorReadout: TextView? = null
     private var locationReadout: TextView? = null
@@ -124,7 +112,6 @@ class MainActivity : android.app.Activity() {
                 getSharedPreferences("james_core", MODE_PRIVATE).edit().putString("session_id", it).apply()
             }
         createNotificationChannel()
-        selectedVoiceProfile = getSharedPreferences("james_core", MODE_PRIVATE).getInt("voice_profile", 0).coerceIn(0, 2)
         buildShell()
         showPage("overview")
         refreshBackendStatus()
@@ -259,11 +246,11 @@ class MainActivity : android.app.Activity() {
             maxLines = 2
         }
         page.addView(state, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(38)))
-        liveButton = makeButton("DITAR MENSAGEM", true) { startVoiceInput() }
+        page.addView(makeButton("DITAR MENSAGEM", true) { startVoiceInput() }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(52)).apply { topMargin = dp(8); bottomMargin = dp(6) })
         page.addView(liveButton, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(52)).apply {
             topMargin = dp(8); bottomMargin = dp(6)
         })
-        visionButton = makeButton("ANEXAR IMAGEM OU PDF", true) { openFilePicker() }
+        page.addView(makeButton("ANEXAR IMAGEM OU PDF", true) { openFilePicker() }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(44)).apply { bottomMargin = dp(6) })
         page.addView(visionButton, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(44)).apply { bottomMargin = dp(6) })
         val controls = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         controls.addView(makeButton("CONVERSAR POR TEXTO", true) { showPage("intelligence") },
@@ -276,62 +263,6 @@ class MainActivity : android.app.Activity() {
         }
         page.addView(modules, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(42)).apply { topMargin = dp(8) })
         content.addView(page)
-    }
-
-    private val voiceProfileNames = arrayOf("JARVIS", "PATRICK JANE", "DAMON SALVATORE")
-    private val voiceProfileModels = arrayOf("Charon", "Algieba", "Algenib")
-
-    private fun renderVoiceProfiles() {
-        val page = verticalPage()
-        val intro = card()
-        addText(intro, "IDENTIDADE VOCAL DO JÂMES", 13f, COLOR_CYAN, true)
-        addText(intro, "Três perfis de voz masculina em português brasileiro, com timbre, ritmo e presença próprios.", 11f, COLOR_MUTED, top = 7)
-        page.addView(intro)
-        voiceProfileNames.forEachIndexed { index, name ->
-            val panel = card()
-            addText(panel, name, 13f, if (selectedVoiceProfile == index) COLOR_GREEN else COLOR_CYAN, true)
-            val detail = when (index) {
-                0 -> "JARVIS · formal, grave, sereno e preciso. Referência de dublagem: Eduardo Borgerth / Clécio Souto."
-                1 -> "PATRICK JANE · suave, inteligente, persuasivo e conversacional. Referência de dublagem: Márcio Simões."
-                else -> "DAMON SALVATORE · grave, aveludado, confiante e irônico. Referência de dublagem: Clécio Souto."
-            }
-            addText(panel, detail, 11f, COLOR_MUTED, top = 5)
-            addText(panel, "Timbre do perfil: " + voiceProfileModels[index], 9f, COLOR_MUTED, top = 5)
-            addButton(panel, if (selectedVoiceProfile == index) "PERFIL ATUAL" else "USAR ESTA VOZ", secondary = selectedVoiceProfile == index) {
-                selectVoiceProfile(index)
-            }
-            addButton(panel, "OUVIR AMOSTRA", secondary = true) {
-                previewVoiceProfile(index)
-            }
-            page.addView(panel)
-        }
-        val note = card()
-        addText(note, "SOBRE AS REFERÊNCIAS", 10f, COLOR_CYAN, true)
-        addText(note, "São interpretações vocais originais inspiradas nos personagens e na dublagem brasileira, não clonagens nem gravações dos dubladores.", 10f, COLOR_MUTED, top = 6)
-        page.addView(note)
-        mountScrollable(page)
-    }
-
-    private fun selectVoiceProfile(index: Int) {
-        if (index !in 0..2) return
-        val changed = selectedVoiceProfile != index
-        applyVoiceProfile(index)
-        getSharedPreferences("james_core", MODE_PRIVATE).edit().putInt("voice_profile", index).apply()
-        setStatus("PERFIL " + voiceProfileNames[index] + " SELECIONADO")
-        if (changed && liveConversationEnabled) restartLiveConversation()
-        showPage("voices")
-    }
-
-    private fun previewVoiceProfile(index: Int) {
-        selectVoiceProfile(index)
-        pendingVoicePreview = true
-        if (liveConversationEnabled) {
-            if (liveVoiceSession?.sendText("Faça uma apresentação curta em português brasileiro para demonstrar sua voz. Diga apenas: Olá. Eu sou o Jâmes. Como posso ajudar?") == true) {
-                pendingVoicePreview = false
-            }
-        } else {
-            startLiveConversation()
-        }
     }
 
     private fun renderControlCenter() {
@@ -347,7 +278,7 @@ class MainActivity : android.app.Activity() {
 
         val sensors = card()
         addText(sensors, "SENSORES E PERCEPÇÃO", 11f, COLOR_CYAN, true)
-        addInfoLine(sensors, "Audição", if (liveConversationEnabled) "Sessão solicitada" else "Em espera")
+        addInfoLine(sensors, "Voz", "Ditado sob demanda")
         addInfoLine(sensors, "Visão", if (liveCamera != null) "Câmera ao vivo ativa" else "Desativada")
         addInfoLine(sensors, "Microfone", if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) "Autorizado" else "Pendente")
         addInfoLine(sensors, "Câmera", if (checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) "Autorizada" else "Pendente")
@@ -662,13 +593,6 @@ class MainActivity : android.app.Activity() {
     private fun sendMessage() {
         if (sending) return
         val text = prompt.text?.toString()?.trim().orEmpty()
-        if (text.isNotEmpty() && handleVoiceCommand(text)) { prompt.setText(""); return }
-        if (liveConversationEnabled && currentPage != "intelligence" && text.isNotEmpty() && pendingAttachments.isEmpty()) {
-            addChatMessage(text, false)
-            prompt.setText("")
-            if (liveVoiceSession?.sendText(text) != true) setStatus("SESSÃO DE VOZ AINDA NÃO ESTÁ PRONTA")
-            return
-        }
         if (text.isEmpty() && pendingAttachments.isEmpty()) return
         val outgoingAttachments = JSONArray()
         pendingAttachments.forEach { outgoingAttachments.put(it) }
@@ -703,46 +627,6 @@ class MainActivity : android.app.Activity() {
                 }
             } finally {
                 runOnUiThread { sending = false }
-            }
-        }
-    }
-
-    private fun executeClientAction(action: JSONObject): Pair<Boolean, String> {
-        return when (action.optString("type")) {
-            "open_app" -> openApp(action.optString("appName"))
-            "schedule_reminder" -> scheduleReminder(action.optString("title"), action.optString("at"))
-            "open_settings" -> openSystemSettings(action.optString("section"))
-            "ui_action" -> JamesAccessibilityService.execute(action)
-            else -> false to "Ação Android não reconhecida."
-        }
-    }
-
-    private fun executeClientActions(actions: JSONArray) {
-        for (i in 0 until actions.length()) {
-            val action = actions.optJSONObject(i) ?: continue
-            val result = executeClientAction(action)
-            addChatMessage((if (result.first) "ANDROID CONFIRMOU: " else "ANDROID NÃO CONCLUIU: ") + result.second, result.first, !result.first)
-        }
-    }
-
-    private fun handleLiveToolCall(callId: String, name: String, args: JSONObject) {
-        executor.execute {
-            try {
-                val payload = JSONObject().put("sessionId", sessionId).put("name", name).put("args", args)
-                val response = request(WORKER_URL + "/?action=live-tool", "POST", payload)
-                val result = response.optJSONObject("result") ?: JSONObject().put("error", "A ferramenta não retornou resultado.")
-                val clientAction = result.optJSONObject("clientAction")
-                if (clientAction != null) {
-                    runOnUiThread {
-                        val outcome = executeClientAction(clientAction)
-                        addChatMessage((if (outcome.first) "ANDROID CONFIRMOU: " else "ANDROID NÃO CONCLUIU: ") + outcome.second, outcome.first, !outcome.first)
-                        liveVoiceSession?.sendToolResponse(callId, name, JSONObject().put("success", outcome.first).put("message", outcome.second))
-                    }
-                } else {
-                    liveVoiceSession?.sendToolResponse(callId, name, result)
-                }
-            } catch (error: Exception) {
-                liveVoiceSession?.sendToolResponse(callId, name, JSONObject().put("error", error.message ?: "Falha ao executar ferramenta."))
             }
         }
     }
@@ -928,196 +812,6 @@ class MainActivity : android.app.Activity() {
             setStatus("DITADO POR VOZ INDISPONÍVEL NESTE APARELHO")
             Toast.makeText(this, "O Android não encontrou um serviço de reconhecimento de voz.", Toast.LENGTH_LONG).show()
         }
-    }
-
-    private fun toggleLiveConversation() {
-        if (liveConversationEnabled) stopLiveConversation() else startLiveConversation()
-    }
-
-    private fun startLiveConversation() {
-        if (liveConversationEnabled) return
-        if (Build.VERSION.SDK_INT >= 23 && checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
-            requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), REQ_MICROPHONE)
-            return
-        }
-        liveConversationEnabled = true
-        liveButton?.text = "CONECTANDO AO NÚCLEO DE VOZ..."
-        setStatus("SOLICITANDO SESSÃO SEGURA DE VOZ")
-        executor.execute {
-            try {
-                val tokenData = request(WORKER_URL + "/?action=live-token", "POST", JSONObject().put("sessionId", sessionId).put("voiceProfile", selectedVoiceProfile))
-                val token = tokenData.optString("token")
-                if (token.isBlank()) throw IOException("O núcleo não forneceu um token de sessão.")
-                runOnUiThread {
-                    if (!liveConversationEnabled) return@runOnUiThread
-                    val voice = voiceProfileModels[selectedVoiceProfile.coerceIn(0, 2)]
-                    liveVoiceSession = JamesLiveAudioSession(this, token, voice, object : JamesLiveAudioSession.Listener {
-                        override fun onStatus(message: String) {
-                            runOnUiThread {
-                                if (liveConversationEnabled) {
-                                    setStatus(message)
-                                    if (message.contains("JÂMES AO VIVO")) {
-                                        liveButton?.text = "ENCERRAR SESSÃO DE VOZ"
-                                        if (pendingVoicePreview) {
-                                            pendingVoicePreview = false
-                                            liveVoiceSession?.sendText("Faça uma apresentação curta em português brasileiro para demonstrar sua voz. Diga apenas: Olá. Eu sou o Jâmes. Como posso ajudar?")
-                                        }
-                                    }
-                                    if (liveVisionPending && message.contains("JÂMES AO VIVO")) startLiveVision()
-                                }
-                            }
-                        }
-                        override fun onUserTranscript(text: String) {
-                            runOnUiThread {
-                                if (liveConversationEnabled) {
-                                    addChatMessage(text, false)
-                                    handleVoiceCommand(text)
-                                }
-                            }
-                        }
-                        override fun onAssistantTranscript(text: String) { runOnUiThread { if (liveConversationEnabled) addChatMessage(text, true) } }
-                        override fun onAudioLevel(level: Float, speaking: Boolean) {
-                            runOnUiThread { orbView?.setAudioLevel(level); orbView?.setMode(if (speaking) 2 else if (liveConversationEnabled) 1 else 0) }
-                        }
-                        override fun onToolCall(id: String, name: String, args: JSONObject) {
-                            handleLiveToolCall(id, name, args)
-                        }
-                        override fun onFailure(message: String) {
-                            runOnUiThread {
-                                if (liveConversationEnabled) {
-                                    setStatus("VOZ AO VIVO INDISPONÍVEL")
-                                    addChatMessage(message, true, true)
-                                    stopLiveConversation()
-                                }
-                            }
-                        }
-                    }).also { it.start() }
-                }
-            } catch (error: Exception) {
-                runOnUiThread {
-                    liveConversationEnabled = false
-                    liveButton?.text = "CONECTAR AO JÂMES"
-                    setStatus("NÃO FOI POSSÍVEL INICIAR A VOZ")
-                    addChatMessage(error.message ?: "Falha ao iniciar a sessão de voz.", true, true)
-                }
-            }
-        }
-    }
-
-    private fun restartLiveConversation() {
-        val restoreVision = liveCamera != null || liveVisionPending
-        stopLiveConversation()
-        liveVisionPending = restoreVision
-        Thread({
-            try { Thread.sleep(2200) } catch (_: InterruptedException) { return@Thread }
-            runOnUiThread {
-                if (!isFinishing && !isDestroyed) startLiveConversation()
-            }
-        }, "JamesVoiceProfileSwitch").apply { isDaemon = true; start() }
-    }
-
-    private fun stopLiveVision() {
-        liveCamera?.close()
-        liveCamera = null
-        liveVisionPending = false
-        visionButton?.text = "ATIVAR VISÃO AO VIVO"
-        setStatus("VISÃO AO VIVO DESATIVADA")
-    }
-
-    private fun toggleLiveVision() {
-        if (liveCamera != null || liveVisionPending) {
-            stopLiveVision()
-            return
-        }
-        liveVisionPending = true
-        if (Build.VERSION.SDK_INT >= 23 && checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
-            requestPermissions(arrayOf(Manifest.permission.CAMERA), REQ_CAMERA_PERMISSION)
-            return
-        }
-        if (liveVoiceSession == null) {
-            if (!liveConversationEnabled) startLiveConversation()
-            else setStatus("AGUARDANDO A SESSÃO DE VOZ...")
-            return
-        }
-        startLiveVision()
-    }
-
-    private fun startLiveVision() {
-        if (!liveVisionPending || liveVoiceSession == null || liveCamera != null) return
-        if (Build.VERSION.SDK_INT >= 23 && checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
-            requestPermissions(arrayOf(Manifest.permission.CAMERA), REQ_CAMERA_PERMISSION)
-            return
-        }
-        try {
-            visionButton?.text = "DESATIVAR VISÃO AO VIVO"
-            liveCamera = JamesLiveCamera(
-                this,
-                onFrame = { bytes -> liveVoiceSession?.sendVideoFrame(bytes) },
-                onReady = { runOnUiThread { if (liveVisionPending) setStatus("VISÃO E VOZ AO VIVO ATIVAS") } },
-                onFailure = { message ->
-                    runOnUiThread {
-                        addChatMessage(message, true, true)
-                        stopLiveVision()
-                    }
-                }
-            ).also { it.start() }
-        } catch (error: Exception) {
-            stopLiveVision()
-            addChatMessage(error.message ?: "Não foi possível ativar a câmera.", true, true)
-        }
-    }
-
-    private fun stopLiveConversation() {
-        stopLiveVision()
-        liveConversationEnabled = false
-        liveVoiceSession?.close()
-        liveVoiceSession = null
-        orbView?.setAudioLevel(0f)
-        liveButton?.text = "CONECTAR AO JÂMES"
-        setStatus("CONVERSA AO VIVO ENCERRADA")
-    }
-
-    private fun applyVoiceProfile(profile: Int) {
-        selectedVoiceProfile = profile.coerceIn(0, 2)
-        voiceProfileLabel?.text = "PERFIL VOCAL  ·  " + voiceProfileNames[selectedVoiceProfile]
-    }
-
-    private fun handleVoiceCommand(text: String): Boolean {
-        val normalized = java.text.Normalizer.normalize(text.lowercase(Locale("pt", "BR")), java.text.Normalizer.Form.NFD)
-            .replace(Regex("\\p{Mn}+"), "")
-        val asksToStopVision = normalized.contains("desligar visao") || normalized.contains("desativar visao") || normalized.contains("fechar os olhos")
-        val asksToStartVision = normalized.contains("ligar visao") || normalized.contains("ativar visao") || normalized.contains("abra os olhos")
-        if (asksToStopVision) { stopLiveVision(); return true }
-        if (asksToStartVision) { if (liveCamera == null && !liveVisionPending) toggleLiveVision(); return true }
-        val namedVoiceOnly = normalized.trim() in listOf("jarvis", "patrick jane", "patrick james", "damon", "damon salvatore")
-        val asksForVoice = namedVoiceOnly || normalized.contains("mudar voz") || normalized.contains("mudar para voz") ||
-            normalized.contains("mudar para jarvis") || normalized.contains("mudar para patrick") || normalized.contains("mudar para damon") ||
-            normalized.contains("mudar a voz") || normalized.contains("trocar voz") || normalized.contains("trocar a voz") ||
-            normalized.contains("alterar voz") || normalized.contains("escolher voz") || normalized.contains("usar voz") ||
-            normalized.contains("voz do james") || normalized.contains("voz jarvis") || normalized.contains("voz damon") || normalized.contains("voz patrick")
-        if (!asksForVoice) return false
-        val index = when {
-            normalized.contains("voz 3") || normalized.contains("voz tres") || normalized.contains("terceira voz") ||
-                normalized.contains("clecio") || normalized.contains("damon") || normalized.contains("salvatore") -> 2
-            normalized.contains("voz 2") || normalized.contains("voz dois") || normalized.contains("segunda voz") ||
-                normalized.contains("marcio") || normalized.contains("patrick") || normalized.contains("jane") -> 1
-            normalized.contains("voz 1") || normalized.contains("voz um") || normalized.contains("primeira voz") ||
-                normalized.contains("eduardo") || normalized.contains("jarvis") -> 0
-            else -> -1
-        }
-        if (index >= 0) {
-            applyVoiceProfile(index)
-            getSharedPreferences("james_core", MODE_PRIVATE).edit().putInt("voice_profile", index).apply()
-            setStatus("PERFIL VOCAL " + (index + 1) + " SELECIONADO")
-            if (liveConversationEnabled) restartLiveConversation()
-        } else {
-            val next = (selectedVoiceProfile + 1) % 3
-            applyVoiceProfile(next)
-            getSharedPreferences("james_core", MODE_PRIVATE).edit().putInt("voice_profile", next).apply()
-            setStatus("PERFIL VOCAL " + (next + 1) + " SELECIONADO")
-            if (liveConversationEnabled) restartLiveConversation()
-        }
-        return true
     }
 
     private fun openCamera() {
@@ -1473,13 +1167,7 @@ class MainActivity : android.app.Activity() {
     private fun setStatus(message: String) {
         statusText.text = message.uppercase(Locale("pt", "BR")).take(42)
         statusText.setTextColor(if (message.contains("FALHA") || message.contains("NÃO") || message.contains("OFFLINE")) COLOR_RED else COLOR_GREEN)
-        val mode = when {
-            message.contains("VISÃO AO VIVO DESATIVADA") || message.contains("VISAO AO VIVO DESATIVADA") -> 0
-            message.contains("VISÃO E VOZ AO VIVO ATIVAS") || message.contains("VISAO E VOZ AO VIVO ATIVAS") -> 3
-            message.contains("FALANDO") || message.contains("RESPONDENDO") -> 2
-            message.contains("OUVINDO") || message.contains("ESCUTANDO") -> 1
-            else -> 0
-        }
+        val mode = if (message.contains("RESPONDENDO")) 2 else 0
         orbView?.setMode(mode)
     }
 
@@ -1501,24 +1189,7 @@ class MainActivity : android.app.Activity() {
             val notificationsGranted = Build.VERSION.SDK_INT < 33 || checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
             if (cameraGranted && notificationsGranted) startCameraMonitorService()
             else setStatus("MONITORAMENTO NÃO INICIADO · PERMISSÕES NECESSÁRIAS")
-        } else if (requestCode == REQ_MICROPHONE) {
-            if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
-                startLiveConversation()
-            } else {
-                liveConversationEnabled = false
-                liveButton?.text = "CONECTAR AO JÂMES"
-                liveVisionPending = false
-                setStatus("MICROFONE NÃO AUTORIZADO")
-            }
-        } else if (requestCode == REQ_CAMERA_PERMISSION) {
-            if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
-                if (liveVoiceSession != null) startLiveVision() else startLiveConversation()
-            } else {
-                liveVisionPending = false
-                visionButton?.text = "ATIVAR VISÃO AO VIVO"
-                setStatus("CÂMERA NÃO AUTORIZADA")
-            }
-        }
+
     }
 
     @Deprecated("Deprecated in Android API")
@@ -1529,22 +1200,11 @@ class MainActivity : android.app.Activity() {
     override fun onStop() {
         stopLocationRequest()
         deviceSensorMonitor?.stop()
-        resumeLiveAfterBackground = liveConversationEnabled
-        if (liveConversationEnabled) stopLiveConversation()
         super.onStop()
-    }
-
-    override fun onStart() {
-        super.onStart()
-        if (resumeLiveAfterBackground) {
-            resumeLiveAfterBackground = false
-            startLiveConversation()
-        }
     }
 
     override fun onDestroy() {
         stopLocationRequest()
-        stopLiveConversation()
         executor.shutdownNow()
         super.onDestroy()
     }
