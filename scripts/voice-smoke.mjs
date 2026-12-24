@@ -85,6 +85,12 @@ try {
     timeout: 60000
   });
 
+  await page.locator("#safetyCenter").waitFor({ state: "attached" });
+  for (const number of ["190", "192", "193"]) {
+    if (await page.locator(`a[href="tel:${number}"]`).count() !== 1) throw new Error("Atalho de emergência ausente: " + number);
+  }
+  if (await page.locator("[data-open=appearance]").count()) throw new Error("O editor de aparência não foi removido.");
+
   await page.locator("#power").click();
   await page.locator("#listen").click();
   await page.waitForFunction(() => window.__recognitions?.length === 1);
@@ -110,77 +116,6 @@ try {
   await page.waitForFunction(() => window.__recognitions?.length >= 2, {
     timeout: 10000
   });
-
-  // Exercise the actual engineering studio: the preview and main hologram
-  // must receive identical edits, including independent orbit visibility.
-  await page.locator('[data-open="appearance"]').click();
-  await page.locator(".studio-stage .holo").waitFor({ state: "attached" });
-  await page.locator('input[data-prop="accent"]').evaluate(el => {
-    el.value = "#ff00aa";
-    el.dispatchEvent(new Event("input", { bubbles: true }));
-  });
-  await page.locator('input[data-prop="ringCount"]').evaluate(el => {
-    el.value = "2";
-    el.dispatchEvent(new Event("input", { bubbles: true }));
-  });
-  await page.locator('input[data-prop="backgroundColor"]').evaluate(el => {
-    el.value = "#112233";
-    el.dispatchEvent(new Event("input", { bubbles: true }));
-  });
-  await page.locator('input[data-prop="network"]').evaluate(el => {
-    el.value = "50";
-    el.dispatchEvent(new Event("input", { bubbles: true }));
-  });
-  const studio = await page.evaluate(() => {
-    const main = document.querySelector(".core-stage .holo");
-    const preview = document.querySelector(".studio-stage .holo");
-    return {
-      mainAccent: main?.style.getPropertyValue("--core-accent"),
-      previewAccent: preview?.style.getPropertyValue("--core-accent"),
-      mainBackground: main?.style.getPropertyValue("--core-background-color"),
-      previewBackground: preview?.style.getPropertyValue("--core-background-color"),
-      mainPoints: [...(main?.querySelectorAll(".neural-points circle") || [])].filter(n => n.style.display !== "none").length,
-      previewPoints: [...(preview?.querySelectorAll(".neural-points circle") || [])].filter(n => n.style.display !== "none").length,
-      mainOrbits: [...(main?.querySelectorAll(".orbit") || [])].filter(node => node.style.display !== "none").length,
-      previewOrbits: [...(preview?.querySelectorAll(".orbit") || [])].filter(node => node.style.display !== "none").length,
-      neuralPoints: preview?.querySelectorAll(".neural-points circle").length || 0
-    };
-  });
-  if (studio.mainAccent !== "#ff00aa" || studio.previewAccent !== studio.mainAccent) {
-    throw new Error("A prévia do estúdio não corresponde ao núcleo real após alterar a cor.");
-  }
-  if (studio.mainBackground !== "#112233" || studio.previewBackground !== studio.mainBackground) {
-    throw new Error("A cor do ambiente não foi sincronizada entre núcleo e prévia.");
-  }
-  if (studio.mainPoints !== 42 || studio.previewPoints !== 42) {
-    throw new Error("A densidade da malha neural não foi aplicada ao núcleo e à prévia.");
-  }
-  if (studio.mainOrbits !== 2 || studio.previewOrbits !== 2) {
-    throw new Error("A edição de órbitas não foi aplicada ao núcleo real e à prévia.");
-  }
-  if (studio.neuralPoints !== 84) {
-    throw new Error("A malha neural procedural não foi gerada corretamente.");
-  }
-  await page.evaluate(() => {
-    const input = document.querySelector("#input");
-    input.value = "mude a cor do fundo para azul elétrico";
-    document.querySelector("#form").dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
-  });
-  await page.waitForFunction(() => document.querySelector(".core-stage .holo")?.style.getPropertyValue("--core-background-color") === "#168bff");
-  const commandState = await page.evaluate(() => ({
-    accent: document.querySelector(".core-stage .holo")?.style.getPropertyValue("--core-accent"),
-    background: document.querySelector(".studio-stage .holo")?.style.getPropertyValue("--core-background-color"),
-    control: document.querySelector('input[data-prop="backgroundColor"]')?.value
-  }));
-  if (commandState.accent !== "#ff00aa" || commandState.background !== "#168bff" || commandState.control !== "#168bff") {
-    throw new Error("O comando em português não atualizou o fundo sem alterar a cor principal ou os controles.");
-  }
-  await page.locator('[data-action="save"]').click();
-  const appearanceWindow = page.locator(".james-window").first();
-  await appearanceWindow.locator('[data-act="max"]').click();
-  await page.waitForFunction(() => document.querySelector(".james-window")?.classList.contains("maximized"));
-  await appearanceWindow.locator('[data-act="max"]').click();
-  await page.waitForFunction(() => !document.querySelector(".james-window")?.classList.contains("maximized"));
 
   // Open the portable device lab without requesting hardware permissions.
   await page.locator('[data-open="device"]').click();
