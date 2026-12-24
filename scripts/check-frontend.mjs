@@ -14,6 +14,7 @@ const androidManifest = read("android/app/src/main/AndroidManifest.xml");
 const androidMain = read("android/app/src/main/java/com/james/assistant/MainActivity.kt");
 const androidCamera = read("android/app/src/main/java/com/james/assistant/JamesCameraMonitorService.kt");
 const androidSensors = read("android/app/src/main/java/com/james/assistant/JamesSensorMonitor.kt");
+const wrangler = read("wrangler.toml");
 
 for (const [name, source] of [["james.js", mainJs], ["james-desktop.js", desktopJs], ["james-world.js", worldJs]]) {
   new vm.Script(source, { filename: name });
@@ -48,10 +49,12 @@ for (const feature of ["android.permission.CAMERA", "android.permission.FOREGROU
 for (const feature of ["startCameraMonitor", "JamesSensorMonitor", "ATIVAR LEITURAS DOS SENSORES", "INICIAR MONITORAMENTO", "requestDeviceLocation", "showPairedBluetooth"]) {
   if (!androidMain.includes(feature)) throw new Error("Integração do laboratório Android ausente: " + feature);
 }
-if (!androidCamera.includes("FOREGROUND_SERVICE_TYPE_CAMERA") || !androidCamera.includes("Parar câmera") ||
+if (!androidMain.includes("private fun requestChat") || !androidMain.includes("RecognizerIntent.ACTION_RECOGNIZE_SPEECH") || androidMain.includes("        startLiveConversation()\n    }\n\n    private fun buildShell()")) throw new Error("O chat Android ainda não consome SSE ou inicia voz sem ação explícita.");
+if (!androidCamera.includes("PendingIntent.getBroadcast(this, 9302") || !androidCamera.includes("FOREGROUND_SERVICE_TYPE_CAMERA") || !androidCamera.includes("Parar câmera") ||
     !androidCamera.includes("lastMotionRatio") || !androidCamera.includes("PowerManager.PARTIAL_WAKE_LOCK") || !androidCamera.includes("8 * 60 * 60 * 1000L") || !androidSensors.includes("TYPE_GYROSCOPE")) {
   throw new Error("Monitoramento nativo ou leituras de sensores incompletos.");
 }
+if (!wrangler.includes('binding = "DB"') || !wrangler.includes('database_name = "james-memory"')) throw new Error("O binding D1 não está declarado no Wrangler.");
 if (!html.includes('id="safetyCenter"') || !html.includes('href="tel:190"') || !html.includes('href="tel:192"') || !html.includes('href="tel:193"')) throw new Error("Central de emergência ausente ou incompleta.");
 if (desktopJs.includes("core-studio") || desktopJs.includes("data-open=\\"appearance\\"") || desktopJs.includes("applyAppearance")) throw new Error("Editor de aparência ainda está disponível.");
 if (html.includes("HOLOGRAPHIC MANUAL CONTROL") || html.includes("SECURE <b>YES</b>")) throw new Error("Controle estético ou indicador de segurança não comprovado permaneceu na interface.");
