@@ -28,13 +28,16 @@ if (!html.includes('data-tab="core"') || !html.includes('data-tab="chat"') ||
   throw new Error("A interface principal deve ter Núcleo e Chat, painel de controle e núcleo holográfico.");
 }
 if (!html.includes('james-desktop.css?v=10.0') || !html.includes('james-desktop.js?v=10.0') || !html.includes('james.js?v=10.0')) {
-  throw new Error("A versão atual do estúdio visual não está referenciada no HTML.");
+  throw new Error("As versões atuais dos módulos principais não estão referenciadas no HTML.");
 }
 for (const feature of ["function buildNeural", "function deviceLab", "navigator.geolocation", "navigator.bluetooth", "navigator.wakeLock", "getUserMedia", "deviceorientation"]) {
   if (!desktopJs.includes(feature)) throw new Error("Recurso do estúdio/laboratório ausente: " + feature);
 }
-for (const feature of [".core-studio", ".studio-stage", ".neural-points circle", "--core-background-color", "coreOrbit1", 'data-core="crystal"', 'data-core="plasma"']) {
-  if (!desktopCss.includes(feature)) throw new Error("Estilo do estúdio ou núcleo ausente: " + feature);
+if (desktopJs.includes("appearance") || desktopCss.includes(".core-studio") || desktopCss.includes(".studio-tools")) {
+  throw new Error("O editor estético não foi removido integralmente.");
+}
+if (!desktopCss.includes(".device-grid") || !desktopCss.includes(".device-card")) {
+  throw new Error("O laboratório prático do dispositivo foi removido.");
 }
 if (!sw.includes('const CACHE="james-v100"') || !sw.includes("james-desktop.js?v=10.0")) {
   throw new Error("Service worker não está usando o cache atual do Jâmes.");
