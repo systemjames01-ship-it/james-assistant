@@ -144,7 +144,7 @@ try {
   }
 
   process.stdout.write(
-    "JÂMES SMOKE PASSED: voz pt-BR, envio ao Worker, resposta falada, retomada da escuta, núcleo/preview sincronizados, malha neural procedural e laboratório portátil.\n"
+    "JÂMES SMOKE PASSED: voz pt-BR, envio ao Worker, resposta falada, retomada da escuta, malha neural procedural, central de emergência e laboratório portátil.\n"
   );
 } finally {
   await browser.close();
