@@ -166,7 +166,8 @@ class MainActivity : android.app.Activity() {
             "perception" to "PERCEPÇÃO",
             "automation" to "AUTOMAÇÕES",
             "memory" to "MEMÓRIA",
-            "device" to "DISPOSITIVO"
+            "device" to "DISPOSITIVO",
+            "safety" to "SEGURANÇA"
         )
         pages.forEach { (key, label) ->
             val button = makeButton(label, secondary = true).apply {
@@ -208,6 +209,7 @@ class MainActivity : android.app.Activity() {
             "automation" -> renderTasks()
             "memory" -> renderMemories()
             "device" -> renderDevice()
+            "safety" -> renderSafety()
             else -> renderOverview()
         }
     }
@@ -253,12 +255,38 @@ class MainActivity : android.app.Activity() {
             LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(44)))
         page.addView(controls)
         val modules = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
-        listOf("PERCEPÇÃO" to "perception", "AÇÕES" to "automation", "MEMÓRIA" to "memory", "APARELHO" to "device").forEach { (label, target) ->
+        listOf("PERCEPÇÃO" to "perception", "AÇÕES" to "automation", "MEMÓRIA" to "memory", "APARELHO" to "device", "SEGURANÇA" to "safety").forEach { (label, target) ->
             val b = makeButton(label, true).apply { textSize = 8f; setOnClickListener { showPage(target) } }
             modules.addView(b, LinearLayout.LayoutParams(0, dp(38), 1f).apply { leftMargin = dp(2); rightMargin = dp(2) })
         }
         page.addView(modules, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(42)).apply { topMargin = dp(8) })
         content.addView(page)
+    }
+
+    private fun renderSafety() {
+        val page = verticalPage()
+        val emergency = card()
+        addText(emergency, "CENTRAL DE SEGURANÇA", 13f, COLOR_CYAN, true)
+        addText(emergency, "Atalhos de emergência. Cada botão abre o discador; a ligação só ocorre depois que você confirmar.", 10f, COLOR_MUTED, top = 8)
+        addButton(emergency, "POLÍCIA MILITAR · 190") { openEmergencyDialer("190") }
+        addButton(emergency, "SAMU · 192", secondary = true) { openEmergencyDialer("192") }
+        addButton(emergency, "BOMBEIROS · 193", secondary = true) { openEmergencyDialer("193") }
+        addButton(emergency, "CONSULTAR LOCALIZAÇÃO", secondary = true) { showPage("device") }
+        page.addView(emergency)
+
+        val limits = card()
+        addText(limits, "LIMITES DO APOIO", 11f, COLOR_CYAN, true)
+        addText(limits, "O Jâmes não detecta crimes nem ameaças, não chama autoridades automaticamente e não garante proteção física. O monitor de câmera é experimental: compara mudanças de luminosidade e pode falhar. Em risco imediato, procure um local seguro e acione diretamente os serviços de emergência.", 10f, COLOR_MUTED, top = 8)
+        page.addView(limits)
+        mountScrollable(page)
+    }
+
+    private fun openEmergencyDialer(number: String) {
+        try {
+            startActivity(Intent(Intent.ACTION_DIAL, android.net.Uri.parse("tel:" + number)))
+        } catch (_: Exception) {
+            setStatus("DISCAGEM INDISPONÍVEL NESTE APARELHO")
+        }
     }
 
     private fun renderControlCenter() {
