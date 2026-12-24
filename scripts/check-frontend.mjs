@@ -27,16 +27,16 @@ if (!html.includes('data-tab="core"') || !html.includes('data-tab="chat"') ||
     !html.includes('class="holo"') || !html.includes('class="neural"')) {
   throw new Error("A interface principal deve ter Núcleo e Chat, painel de controle e núcleo holográfico.");
 }
-if (!html.includes('james-desktop.css?v=9.7') || !html.includes('james-desktop.js?v=9.5')) {
+if (!html.includes('james-desktop.css?v=10.0') || !html.includes('james-desktop.js?v=10.0') || !html.includes('james.js?v=10.0')) {
   throw new Error("A versão atual do estúdio visual não está referenciada no HTML.");
 }
-for (const feature of ["function buildNeural", "function setVars", "function appearance", "function deviceLab", "function command", "backgroundColor", "navigator.geolocation", "navigator.bluetooth", "navigator.wakeLock", "getUserMedia", "deviceorientation", "orbit1Tilt"]) {
+for (const feature of ["function buildNeural", "function deviceLab", "navigator.geolocation", "navigator.bluetooth", "navigator.wakeLock", "getUserMedia", "deviceorientation"]) {
   if (!desktopJs.includes(feature)) throw new Error("Recurso do estúdio/laboratório ausente: " + feature);
 }
 for (const feature of [".core-studio", ".studio-stage", ".neural-points circle", "--core-background-color", "coreOrbit1", 'data-core="crystal"', 'data-core="plasma"']) {
   if (!desktopCss.includes(feature)) throw new Error("Estilo do estúdio ou núcleo ausente: " + feature);
 }
-if (!sw.includes('const CACHE="james-v98"') || !sw.includes("james-desktop.js?v=9.5")) {
+if (!sw.includes('const CACHE="james-v100"') || !sw.includes("james-desktop.js?v=10.0")) {
   throw new Error("Service worker não está usando o cache atual do Jâmes.");
 }
 for (const feature of ["android.permission.CAMERA", "android.permission.FOREGROUND_SERVICE_CAMERA", "android.permission.WAKE_LOCK", "android.permission.ACCESS_FINE_LOCATION", "android.permission.BLUETOOTH_CONNECT", 'android:name=".JamesCameraMonitorService"', 'android:name=".JamesCameraMonitorStopReceiver"']) {
@@ -49,6 +49,10 @@ if (!androidCamera.includes("FOREGROUND_SERVICE_TYPE_CAMERA") || !androidCamera.
     !androidCamera.includes("lastMotionRatio") || !androidCamera.includes("PowerManager.PARTIAL_WAKE_LOCK") || !androidCamera.includes("8 * 60 * 60 * 1000L") || !androidSensors.includes("TYPE_GYROSCOPE")) {
   throw new Error("Monitoramento nativo ou leituras de sensores incompletos.");
 }
+if (!html.includes('id="safetyCenter"') || !html.includes('href="tel:190"') || !html.includes('href="tel:192"') || !html.includes('href="tel:193"')) throw new Error("Central de emergência ausente ou incompleta.");
+if (desktopJs.includes("core-studio") || desktopJs.includes("data-open=\\"appearance\\"") || desktopJs.includes("applyAppearance")) throw new Error("Editor de aparência ainda está disponível.");
+if (html.includes("HOLOGRAPHIC MANUAL CONTROL") || html.includes("SECURE <b>YES</b>")) throw new Error("Controle estético ou indicador de segurança não comprovado permaneceu na interface.");
 read("docs/PORTABLE_LAB.md");
+read("docs/DAILY_COMPANION_AUDIT.md");
 read("icons/james-icon.svg");
-console.log("Jâmes frontend check passed: two-area UI, synchronized hologram studio, device APIs, Android sensors/camera service, PWA cache and documentation.");
+console.log("Jâmes frontend check passed: two-area UI, fixed hologram, emergency support, device APIs, Android sensors/camera service, PWA cache and documentation.");
