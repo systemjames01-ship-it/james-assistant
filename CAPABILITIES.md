@@ -58,4 +58,3 @@ Jâmes é um produto independente e não pode copiar o modelo GPT, a infraestrut
 - O editor visual do núcleo e os comandos de alteração estética foram removidos.
 
 - Recursos adicionais no laboratório web: localização pontual com consentimento, seletor Bluetooth, bateria quando exposta pelo navegador e Screen Wake Lock. Compatibilidade depende do navegador e do dispositivo.
-- O estúdio visual web mantém controles sincronizados com comandos de aparência feitos no chat.
