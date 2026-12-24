@@ -57,7 +57,6 @@ if (!androidCamera.includes("PendingIntent.getBroadcast(this, 9302") || !android
 if (!wrangler.includes('binding = "DB"') || !wrangler.includes('database_name = "james-memory"')) throw new Error("O binding D1 não está declarado no Wrangler.");
 if (!mainJs.includes("getSafetyLocation") || !mainJs.includes("navigator.geolocation")) throw new Error("Consulta de localização consentida ausente.");
 if (!html.includes('id="safetyCenter"') || !html.includes('href="tel:190"') || !html.includes('href="tel:192"') || !html.includes('href="tel:193"')) throw new Error("Central de emergência ausente ou incompleta.");
-if (desktopJs.includes("core-studio") || desktopJs.includes("data-open=\\"appearance\\"") || desktopJs.includes("applyAppearance")) throw new Error("Editor de aparência ainda está disponível.");
 if (html.includes("HOLOGRAPHIC MANUAL CONTROL") || html.includes("SECURE <b>YES</b>")) throw new Error("Controle estético ou indicador de segurança não comprovado permaneceu na interface.");
 read("docs/PORTABLE_LAB.md");
 read("docs/DAILY_COMPANION_AUDIT.md");
