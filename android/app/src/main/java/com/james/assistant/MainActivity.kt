@@ -7,7 +7,6 @@ import android.location.LocationListener
 import android.location.LocationManager
 import android.os.Handler
 import android.os.Looper
-import android.hardware.camera2.CameraAccessException
 import android.app.AlarmManager
 import android.app.AlertDialog
 import android.app.DatePickerDialog
@@ -927,26 +926,6 @@ class MainActivity : android.app.Activity() {
         return "anexo"
     }
 
-    private fun openApp(appName: String): Pair<Boolean, String> {
-        val requested = appName.trim()
-        if (requested.isBlank()) return false to "Nome do aplicativo vazio."
-        return try {
-            val launcher = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
-            val matches = packageManager.queryIntentActivities(launcher, 0).filter {
-                it.loadLabel(packageManager).toString().equals(requested, ignoreCase = true)
-            }
-            if (matches.size != 1) {
-                return false to if (matches.isEmpty()) "Não encontrei " + requested + " instalado." else "Há mais de um aplicativo chamado " + requested + "."
-            }
-            val packageName = matches.first().activityInfo.packageName
-            val launch = packageManager.getLaunchIntentForPackage(packageName) ?: return false to "O aplicativo não oferece uma ação de abertura."
-            startActivity(launch)
-            true to requested + " aberto."
-        } catch (error: Exception) {
-            false to "Falha ao abrir " + requested + "."
-        }
-    }
-
     private fun createReminderDialog() {
         val now = java.util.Calendar.getInstance()
         DatePickerDialog(this, { _, year, month, day ->
@@ -997,27 +976,6 @@ class MainActivity : android.app.Activity() {
             true to "Lembrete agendado no Android."
         } catch (_: Exception) {
             false to "O Android não permitiu agendar este lembrete."
-        }
-    }
-
-    private fun openSystemSettings(section: String): Pair<Boolean, String> {
-        val action = when (section) {
-            "wifi" -> Settings.ACTION_WIFI_SETTINGS
-            "bluetooth" -> Settings.ACTION_BLUETOOTH_SETTINGS
-            "display" -> Settings.ACTION_DISPLAY_SETTINGS
-            "sound" -> Settings.ACTION_SOUND_SETTINGS
-            "apps" -> Settings.ACTION_APPLICATION_SETTINGS
-            "battery" -> Settings.ACTION_BATTERY_SAVER_SETTINGS
-            "notifications" -> Settings.ACTION_APP_NOTIFICATION_SETTINGS
-            else -> return false to "Seção de configurações não reconhecida."
-        }
-        return try {
-            val intent = Intent(action)
-            if (section == "notifications") intent.putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
-            startActivity(intent)
-            true to "Configurações do Android abertas."
-        } catch (_: Exception) {
-            false to "Não foi possível abrir as configurações."
         }
     }
 
