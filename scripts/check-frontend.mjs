@@ -34,7 +34,7 @@ if (!html.includes('james-desktop.css?v=10.0') || !html.includes('james-desktop.
 for (const feature of ["function buildNeural", "function deviceLab", "navigator.geolocation", "navigator.bluetooth", "navigator.wakeLock", "getUserMedia", "deviceorientation"]) {
   if (!desktopJs.includes(feature)) throw new Error("Recurso do estúdio/laboratório ausente: " + feature);
 }
-if (desktopJs.includes("appearance") || desktopCss.includes(".core-studio") || desktopCss.includes(".studio-tools")) {
+if (!desktopJs.includes('data-open="safety"') || desktopJs.includes("appearance") || desktopCss.includes(".core-studio") || desktopCss.includes(".studio-tools")) {
   throw new Error("O editor estético não foi removido integralmente.");
 }
 if (!desktopCss.includes(".device-grid") || !desktopCss.includes(".device-card")) {
