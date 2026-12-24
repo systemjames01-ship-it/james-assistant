@@ -1,6 +1,6 @@
 # Jâmes — Matriz de capacidades
 
-Atualizado em 06/12/2026. Este documento diferencia recursos presentes, recursos condicionados a serviços externos e integrações ainda não implementadas.
+Atualizado em 24/12/2026. Este documento diferencia recursos presentes, recursos condicionados a serviços externos e integrações ainda não implementadas.
 
 ## Disponível na aplicação
 - Conversa textual com resposta em fluxo e contexto de conversa.
@@ -13,7 +13,10 @@ Atualizado em 06/12/2026. Este documento diferencia recursos presentes, recursos
 - Criação de imagens pelo endpoint visual do Worker, condicionada ao acesso do projeto ao modelo.
 - Tarefas e memórias explícitas por sessão, quando D1 e suas migrações estão disponíveis.
 - Projetos do laboratório e notas rápidas locais.
-- Painel de configurações, sensores, diagnósticos e estado do sistema.
+- Painel de controle com diagnóstico, sensores, estado do sistema e central de emergência.
+- Atalhos de discagem para 190, 192 e 193; o Android abre o discador e exige confirmação do usuário.
+- Consulta pontual da localização atual, após permissão, para que o usuário abra o mapa e compartilhe por conta própria.
+- No Android nativo, ditado de mensagem por serviço de reconhecimento do sistema; o chat consome o fluxo SSE do Worker.
 
 ## Dependente de configuração e verificação de produção
 - Pesquisa web: requer binding Browser no Cloudflare Worker.
@@ -24,8 +27,8 @@ Atualizado em 06/12/2026. Este documento diferencia recursos presentes, recursos
 ## Ainda não conectado — não apresentar como ativo
 - Execução isolada de Python e análise de dados com ambiente computacional.
 - Conectores de serviços externos (e-mail, calendário, armazenamento, documentos e mensageria).
-- Agendamentos, lembretes e automações que executem ações externas.
-- Voz nativa em tempo real de baixa latência, independente do reconhecimento de voz do navegador.
+- Integrações externas de agenda, contatos e automações que executem ações fora do aparelho.
+- Conversa nativa contínua de voz bidirecional em tempo real. O app Android oferece ditado pontual, não escuta permanente.
 - Geração e edição de vídeo.
 - Sincronização de projetos, notas e preferências entre dispositivos.
 - Ferramentas de navegação/ações autenticadas em contas externas.
@@ -49,6 +52,10 @@ Jâmes é um produto independente e não pode copiar o modelo GPT, a infraestrut
 - Monitoramento de câmera opcional: o usuário inicia a câmera traseira por um serviço Android em primeiro plano, com notificação persistente e comando de parada. O processamento compara amostras de luminância localmente para detectar mudanças relevantes; nenhuma imagem ou áudio é armazenado ou transmitido pelo serviço.
 - O monitor não é um sistema de vigilância certificado, não garante detecção de pessoas/objetos e não reinicia automaticamente após encerramento pelo sistema. A disponibilidade com tela bloqueada depende do Android e do fabricante; deve ser validada em aparelho real.
 - A interface web oferece acesso à câmera em primeiro plano apenas enquanto o navegador mantém a página ativa.
+- A central de emergência oferece discagem manual e consulta pontual de localização; não detecta ameaças nem aciona autoridades.
+- O monitor Android de câmera faz detecção simples de mudanças de luminância, sem reconhecimento semântico de pessoas, veículos ou ameaças.
+- O chat Android usa o contrato SSE do Worker; a voz é ditado sob demanda. O microfone não inicia automaticamente ao abrir o app.
+- O editor visual do núcleo e os comandos de alteração estética foram removidos.
 
 - Recursos adicionais no laboratório web: localização pontual com consentimento, seletor Bluetooth, bateria quando exposta pelo navegador e Screen Wake Lock. Compatibilidade depende do navegador e do dispositivo.
 - O estúdio visual web mantém controles sincronizados com comandos de aparência feitos no chat.
