@@ -45,3 +45,11 @@ O monitor de câmera compara pequenas amostras de luminância no próprio aparel
 
 - A conversa nativa recebe o fluxo Server-Sent Events do Worker e reconstrói a resposta textual.
 - **DITAR MENSAGEM** abre o reconhecedor de fala instalado no Android. A gravação é iniciada pelo usuário, uma única vez por pedido; não existe escuta contínua nesta versão.
+
+
+## Rotina e emergência no Android 3.2.0
+
+- Em **AUTOMAÇÕES**, toque em **CRIAR LEMBRETE**, escolha data e horário, informe o texto e confirme em **AGENDAR**.
+- O lembrete usa alarmes e notificações locais do Android. Se o sistema solicitar permissão para notificações ou alarmes exatos, autorize e repita o agendamento. Os lembretes são restaurados após reinicialização do aparelho; não são sincronizados com a PWA.
+- Na aba **SEGURANÇA**, os botões 190, 192 e 193 abrem o discador. Você ainda precisa confirmar a ligação.
+- O serviço de acessibilidade foi removido porque não estava ligado a ferramentas reais do Worker. Controle de outros aplicativos permanece indisponível nesta versão.
