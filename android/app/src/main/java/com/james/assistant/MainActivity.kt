@@ -31,6 +31,7 @@ import android.os.BatteryManager
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import android.speech.RecognizerIntent
 import android.util.Base64
 import android.view.Gravity
 import android.view.View
@@ -68,6 +69,7 @@ class MainActivity : android.app.Activity() {
         private const val REQ_CAMERA_MONITOR = 4110
         private const val REQ_BLUETOOTH_CONNECT = 4111
         private const val REQ_DEVICE_LOCATION = 4112
+        private const val REQ_SPEECH_INPUT = 4113
         private const val REQ_EXPORT_TEXT = 4108
         private const val COLOR_BG = 0xFF050A12.toInt()
         private const val COLOR_PANEL = 0xFF0B1A29.toInt()
@@ -126,7 +128,6 @@ class MainActivity : android.app.Activity() {
         buildShell()
         showPage("overview")
         refreshBackendStatus()
-        startLiveConversation()
     }
 
     private fun buildShell() {
@@ -174,7 +175,6 @@ class MainActivity : android.app.Activity() {
         val pages = listOf(
             "overview" to "CABEÇA",
             "control" to "CONTROLE",
-            "voices" to "VOZES",
             "intelligence" to "CHAT",
             "perception" to "PERCEPÇÃO",
             "automation" to "AUTOMAÇÕES",
@@ -216,7 +216,6 @@ class MainActivity : android.app.Activity() {
         when (page) {
             "overview" -> renderOverview()
             "control" -> renderControlCenter()
-            "voices" -> renderVoiceProfiles()
             "intelligence" -> renderIntelligence()
             "perception" -> renderPerception()
             "automation" -> renderTasks()
@@ -260,18 +259,11 @@ class MainActivity : android.app.Activity() {
             maxLines = 2
         }
         page.addView(state, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(38)))
-        liveButton = makeButton("CONECTAR AO JÂMES", true) { toggleLiveConversation() }
+        liveButton = makeButton("DITAR MENSAGEM", true) { startVoiceInput() }
         page.addView(liveButton, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(52)).apply {
             topMargin = dp(8); bottomMargin = dp(6)
         })
-        voiceProfileLabel = TextView(this).apply {
-            text = "PERFIL VOCAL  ·  " + voiceProfileNames[selectedVoiceProfile]
-            textSize = 9f
-            gravity = Gravity.CENTER
-            setTextColor(COLOR_MUTED)
-        }
-        page.addView(voiceProfileLabel, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(28)))
-        visionButton = makeButton("ABRIR OS OLHOS · VISÃO AO VIVO", true) { toggleLiveVision() }
+        visionButton = makeButton("ANEXAR IMAGEM OU PDF", true) { openFilePicker() }
         page.addView(visionButton, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(44)).apply { bottomMargin = dp(6) })
         val controls = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         controls.addView(makeButton("CONVERSAR POR TEXTO", true) { showPage("intelligence") },
@@ -347,8 +339,8 @@ class MainActivity : android.app.Activity() {
         val core = card()
         addText(core, "CENTRAL DE CONTROLE", 13f, COLOR_CYAN, true)
         addText(core, backendSummary, 10f, COLOR_GREEN, top = 6)
-        addButton(core, if (liveConversationEnabled) "ENCERRAR LINK DE VOZ" else "INICIAR LINK DE VOZ") { toggleLiveConversation() }
-        addButton(core, if (liveCamera != null || liveVisionPending) "DESLIGAR CÂMERA" else "ATIVAR OLHOS · CÂMERA AO VIVO", secondary = true) { toggleLiveVision() }
+        addButton(core, "DITAR MENSAGEM") { startVoiceInput() }
+        addButton(core, "CAPTURAR IMAGEM", secondary = true) { openCamera() }
         addButton(core, "ABRIR PERFIS VOCAIS", secondary = true) { showPage("voices") }
         addButton(core, "ABRIR CONVERSA DE TEXTO", secondary = true) { showPage("intelligence") }
         page.addView(core)
@@ -695,14 +687,11 @@ class MainActivity : android.app.Activity() {
 
         executor.execute {
             try {
-                val response = request(WORKER_URL + "/", "POST", payload)
-                val reply = response.optString("reply")
+                val reply = requestChat(payload)
                 if (reply.isBlank()) throw IOException("O núcleo não retornou uma resposta.")
-                val actions = response.optJSONArray("clientActions") ?: JSONArray()
                 runOnUiThread {
                     addChatMessage(reply, true)
                     setStatus("RESPOSTA RECEBIDA · " + response.optString("model", "IA"))
-                    executeClientActions(actions)
                 }
                 executor.execute {
                     try { request(WORKER_URL + "/?action=tasks&sessionId=" + sessionId) } catch (_: Exception) {}
@@ -851,6 +840,52 @@ class MainActivity : android.app.Activity() {
         return response
     }
 
+    /** Consome o contrato SSE do Worker; o cliente nativo não deve decodificá-lo como JSON único. */
+    private fun requestChat(body: JSONObject): String {
+        val connection = URL(WORKER_URL + "/").openConnection() as HttpURLConnection
+        connection.requestMethod = "POST"
+        connection.connectTimeout = 20000
+        connection.readTimeout = 120000
+        connection.setRequestProperty("Accept", "text/event-stream")
+        connection.setRequestProperty("Origin", APP_ORIGIN)
+        connection.setRequestProperty("Content-Type", "application/json; charset=utf-8")
+        connection.setRequestProperty("User-Agent", "JamesAndroid/3.1.4")
+        try {
+            connection.doOutput = true
+            connection.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
+            val status = connection.responseCode
+            val responseText = (if (status in 200..299) connection.inputStream else connection.errorStream)
+                ?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+            if (status !in 200..299) {
+                val packet = try { JSONObject(responseText) } catch (_: Exception) { JSONObject() }
+                throw IOException(packet.optString("reply").ifBlank {
+                    packet.optString("error").ifBlank { packet.optString("errorCode", "O Worker respondeu HTTP " + status + ".") }
+                })
+            }
+            if (!connection.contentType.orEmpty().contains("text/event-stream", ignoreCase = true)) {
+                throw IOException("O Worker não retornou o fluxo de conversa esperado.")
+            }
+            val answer = StringBuilder()
+            responseText.replace("\r\n", "\n").split("\n\n").forEach { event ->
+                val data = event.lineSequence().filter { it.startsWith("data:") }
+                    .map { it.substring(5).trim() }.joinToString("\n")
+                if (data.isBlank() || data == "[DONE]") return@forEach
+                val packet = try { JSONObject(data) } catch (_: Exception) { return@forEach }
+                val providerError = packet.optJSONObject("error")
+                if (providerError != null) throw IOException(providerError.optString("message", "O provedor recusou a solicitação."))
+                val parts = packet.optJSONArray("candidates")?.optJSONObject(0)
+                    ?.optJSONObject("content")?.optJSONArray("parts") ?: return@forEach
+                for (index in 0 until parts.length()) {
+                    answer.append(parts.optJSONObject(index)?.optString("text").orEmpty())
+                }
+            }
+            if (answer.isBlank()) throw IOException("O fluxo terminou sem uma resposta de texto.")
+            return answer.toString()
+        } finally {
+            connection.disconnect()
+        }
+    }
+
     private fun deviceContext(): JSONObject {
         return JSONObject()
             .put("platform", "android")
@@ -881,8 +916,18 @@ class MainActivity : android.app.Activity() {
     }
 
     private fun startVoiceInput() {
-        if (!liveConversationEnabled) startLiveConversation()
-        else setStatus("JÂMES JÁ ESTÁ OUVINDO")
+        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE, "pt-BR")
+            putExtra(RecognizerIntent.EXTRA_PROMPT, "Fale sua mensagem para o Jâmes")
+            putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+        }
+        try {
+            startActivityForResult(intent, REQ_SPEECH_INPUT)
+        } catch (_: Exception) {
+            setStatus("DITADO POR VOZ INDISPONÍVEL NESTE APARELHO")
+            Toast.makeText(this, "O Android não encontrou um serviço de reconhecimento de voz.", Toast.LENGTH_LONG).show()
+        }
     }
 
     private fun toggleLiveConversation() {
@@ -1100,6 +1145,14 @@ class MainActivity : android.app.Activity() {
             return
         }
         when (requestCode) {
+            REQ_SPEECH_INPUT -> {
+                val spoken = data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()?.trim()
+                if (!spoken.isNullOrBlank()) {
+                    showPage("intelligence")
+                    prompt.setText(spoken)
+                    sendMessage()
+                } else setStatus("NENHUMA MENSAGEM RECONHECIDA")
+            }
             REQ_EXPORT_TEXT -> {
                 val content = pendingExportText ?: return
                 pendingExportText = null
