@@ -13,12 +13,12 @@ A janela **Diagnóstico do dispositivo** solicita permissões apenas quando um r
 
 Fechar a janela do laboratório encerra a câmera web, remove os listeners de sensores e libera o bloqueio de tela.
 
-## Aplicativo Android nativo 3.1.3
+## Aplicativo Android nativo 3.2.0
 
-O projeto Android é construído pelo workflow **Build Jâmes APK** no GitHub Actions. O APK de depuração fica no artefato james-apk da execução concluída.
+O projeto Android é construído pelo workflow **Build Jâmes Android APK** no GitHub Actions. O APK de depuração fica no artefato james-android-debug da execução concluída.
 
 Na aplicação:
-1. Abra **DISPOSITIVO**.
+1. Abra **DISPOSITIVO**. Para conversar por voz, toque em **DITAR MENSAGEM**; o Android inicia reconhecimento pontual somente após esse toque.
 2. Em **SENSORES FÍSICOS DO APARELHO**, toque em **ATIVAR LEITURAS DOS SENSORES**. As leituras são locais; toque em **PAUSAR SENSORES** para interromper.
 3. Em **CÂMERA DE SEGURANÇA**, toque em **INICIAR MONITORAMENTO** e conceda câmera e notificações.
 4. Em **LOCALIZAÇÃO E BLUETOOTH**, você pode solicitar uma posição atual e consultar os nomes de dispositivos já pareados. O app não faz varredura Bluetooth nem pareia automaticamente.
