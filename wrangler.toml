@@ -8,3 +8,9 @@ workers_dev = true
 binding = "BROWSER"
 
 # D1 binding is intentionally resolved by the existing production deploy command.
+
+[[d1_databases]]
+binding = "DB"
+database_name = "james-memory"
+database_id = "1f218720-63f0-4f8a-b062-86e4eeddcbfb"
+migrations_dir = "migrations"
