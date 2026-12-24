@@ -14,6 +14,7 @@ const androidManifest = read("android/app/src/main/AndroidManifest.xml");
 const androidMain = read("android/app/src/main/java/com/james/assistant/MainActivity.kt");
 const androidCamera = read("android/app/src/main/java/com/james/assistant/JamesCameraMonitorService.kt");
 const androidSensors = read("android/app/src/main/java/com/james/assistant/JamesSensorMonitor.kt");
+const wrangler = read("wrangler.toml");
 
 for (const [name, source] of [["james.js", mainJs], ["james-desktop.js", desktopJs], ["james-world.js", worldJs]]) {
   new vm.Script(source, { filename: name });
@@ -27,16 +28,19 @@ if (!html.includes('data-tab="core"') || !html.includes('data-tab="chat"') ||
     !html.includes('class="holo"') || !html.includes('class="neural"')) {
   throw new Error("A interface principal deve ter Núcleo e Chat, painel de controle e núcleo holográfico.");
 }
-if (!html.includes('james-desktop.css?v=9.7') || !html.includes('james-desktop.js?v=9.5')) {
-  throw new Error("A versão atual do estúdio visual não está referenciada no HTML.");
+if (!html.includes('james-desktop.css?v=10.0') || !html.includes('james-desktop.js?v=10.0') || !html.includes('james.js?v=10.0')) {
+  throw new Error("As versões atuais dos módulos principais não estão referenciadas no HTML.");
 }
-for (const feature of ["function buildNeural", "function setVars", "function appearance", "function deviceLab", "function command", "backgroundColor", "navigator.geolocation", "navigator.bluetooth", "navigator.wakeLock", "getUserMedia", "deviceorientation", "orbit1Tilt"]) {
+for (const feature of ["function buildNeural", "function deviceLab", "navigator.geolocation", "navigator.bluetooth", "navigator.wakeLock", "getUserMedia", "deviceorientation"]) {
   if (!desktopJs.includes(feature)) throw new Error("Recurso do estúdio/laboratório ausente: " + feature);
 }
-for (const feature of [".core-studio", ".studio-stage", ".neural-points circle", "--core-background-color", "coreOrbit1", 'data-core="crystal"', 'data-core="plasma"']) {
-  if (!desktopCss.includes(feature)) throw new Error("Estilo do estúdio ou núcleo ausente: " + feature);
+if (!desktopJs.includes('data-open="safety"') || desktopJs.includes("appearance") || desktopCss.includes(".core-studio") || desktopCss.includes(".studio-tools")) {
+  throw new Error("O editor estético não foi removido integralmente.");
 }
-if (!sw.includes('const CACHE="james-v98"') || !sw.includes("james-desktop.js?v=9.5")) {
+if (!desktopCss.includes(".device-grid") || !desktopCss.includes(".device-card")) {
+  throw new Error("O laboratório prático do dispositivo foi removido.");
+}
+if (!sw.includes('const CACHE="james-v100"') || !sw.includes("james-desktop.js?v=10.0")) {
   throw new Error("Service worker não está usando o cache atual do Jâmes.");
 }
 for (const feature of ["android.permission.CAMERA", "android.permission.FOREGROUND_SERVICE_CAMERA", "android.permission.WAKE_LOCK", "android.permission.ACCESS_FINE_LOCATION", "android.permission.BLUETOOTH_CONNECT", 'android:name=".JamesCameraMonitorService"', 'android:name=".JamesCameraMonitorStopReceiver"']) {
@@ -45,10 +49,17 @@ for (const feature of ["android.permission.CAMERA", "android.permission.FOREGROU
 for (const feature of ["startCameraMonitor", "JamesSensorMonitor", "ATIVAR LEITURAS DOS SENSORES", "INICIAR MONITORAMENTO", "requestDeviceLocation", "showPairedBluetooth"]) {
   if (!androidMain.includes(feature)) throw new Error("Integração do laboratório Android ausente: " + feature);
 }
-if (!androidCamera.includes("FOREGROUND_SERVICE_TYPE_CAMERA") || !androidCamera.includes("Parar câmera") ||
+if (!androidMain.includes("private fun requestChat") || !androidMain.includes("RecognizerIntent.ACTION_RECOGNIZE_SPEECH") || !androidMain.includes("openEmergencyDialer") || !androidMain.includes("Intent.ACTION_DIAL") || !androidMain.includes("renderSafety") || !androidMain.includes("createReminderDialog") || !androidMain.includes("CRIAR LEMBRETE") || androidMain.includes("startLiveConversation") || androidMain.includes("JamesLiveAudioSession") || androidManifest.includes("RECORD_AUDIO")) throw new Error("O chat Android ainda não consome SSE ou contém captura de voz ao vivo não implementada.");
+if (androidManifest.includes("BIND_ACCESSIBILITY_SERVICE") || androidManifest.includes("JamesAccessibilityService")) throw new Error("Serviço de acessibilidade não conectado permanece habilitado.");
+if (!androidCamera.includes("PendingIntent.getBroadcast(this, 9302") || !androidCamera.includes("FOREGROUND_SERVICE_TYPE_CAMERA") || !androidCamera.includes("Parar câmera") ||
     !androidCamera.includes("lastMotionRatio") || !androidCamera.includes("PowerManager.PARTIAL_WAKE_LOCK") || !androidCamera.includes("8 * 60 * 60 * 1000L") || !androidSensors.includes("TYPE_GYROSCOPE")) {
   throw new Error("Monitoramento nativo ou leituras de sensores incompletos.");
 }
+if (!wrangler.includes('binding = "DB"') || !wrangler.includes('database_name = "james-memory"')) throw new Error("O binding D1 não está declarado no Wrangler.");
+if (!mainJs.includes("getSafetyLocation") || !mainJs.includes("navigator.geolocation")) throw new Error("Consulta de localização consentida ausente.");
+if (!html.includes('id="safetyCenter"') || !html.includes('href="tel:190"') || !html.includes('href="tel:192"') || !html.includes('href="tel:193"')) throw new Error("Central de emergência ausente ou incompleta.");
+if (html.includes("HOLOGRAPHIC MANUAL CONTROL") || html.includes("SECURE <b>YES</b>")) throw new Error("Controle estético ou indicador de segurança não comprovado permaneceu na interface.");
 read("docs/PORTABLE_LAB.md");
+read("docs/DAILY_COMPANION_AUDIT.md");
 read("icons/james-icon.svg");
-console.log("Jâmes frontend check passed: two-area UI, synchronized hologram studio, device APIs, Android sensors/camera service, PWA cache and documentation.");
+console.log("Jâmes frontend check passed: two-area UI, fixed hologram, emergency support, device APIs, Android sensors/camera service, PWA cache and documentation.");

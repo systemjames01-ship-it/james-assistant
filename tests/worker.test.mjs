@@ -433,3 +433,16 @@ test("custom response style and user instructions are added to the assistant con
     await response.text();
   } finally { globalThis.fetch = originalFetch; }
 });
+
+
+test("autonomy endpoint does not claim unsupported self-repair", async () => {
+  const response = await worker.fetch(new Request("https://worker.test/?action=autonomy", {
+    method: "POST",
+    headers: { Origin: origin, "Content-Type": "application/json" },
+    body: JSON.stringify({ action: "repair" })
+  }), {});
+  const body = await response.json();
+  assert.equal(response.status, 501);
+  assert.equal(body.errorCode, "REPAIR_NOT_IMPLEMENTED");
+  assert.match(body.message, /ainda não executa autorreparo/i);
+});

@@ -7,9 +7,10 @@ import android.location.LocationListener
 import android.location.LocationManager
 import android.os.Handler
 import android.os.Looper
-import android.hardware.camera2.CameraAccessException
 import android.app.AlarmManager
 import android.app.AlertDialog
+import android.app.DatePickerDialog
+import android.app.TimePickerDialog
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -31,6 +32,7 @@ import android.os.BatteryManager
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import android.speech.RecognizerIntent
 import android.util.Base64
 import android.view.Gravity
 import android.view.View
@@ -63,11 +65,10 @@ class MainActivity : android.app.Activity() {
         private const val REQ_CAMERA = 4104
         private const val REQ_FILE = 4105
         private const val REQ_NOTIFICATIONS = 4102
-        private const val REQ_MICROPHONE = 4106
-        private const val REQ_CAMERA_PERMISSION = 4107
         private const val REQ_CAMERA_MONITOR = 4110
         private const val REQ_BLUETOOTH_CONNECT = 4111
         private const val REQ_DEVICE_LOCATION = 4112
+        private const val REQ_SPEECH_INPUT = 4113
         private const val REQ_EXPORT_TEXT = 4108
         private const val COLOR_BG = 0xFF050A12.toInt()
         private const val COLOR_PANEL = 0xFF0B1A29.toInt()
@@ -94,17 +95,7 @@ class MainActivity : android.app.Activity() {
     private var currentPage = "overview"
     private var sending = false
     private var backendSummary = "Verificando o núcleo..."
-    private var selectedVoiceProfile = 0
-    private var liveConversationEnabled = false
-    private var liveVoiceSession: JamesLiveAudioSession? = null
-    private var liveButton: Button? = null
-    private var voiceProfileLabel: TextView? = null
-    private var visionButton: Button? = null
     private var orbView: JamesHologramView? = null
-    private var liveCamera: JamesLiveCamera? = null
-    private var liveVisionPending = false
-    private var resumeLiveAfterBackground = false
-    private var pendingVoicePreview = false
     private var deviceSensorMonitor: JamesSensorMonitor? = null
     private var sensorReadout: TextView? = null
     private var locationReadout: TextView? = null
@@ -122,11 +113,9 @@ class MainActivity : android.app.Activity() {
                 getSharedPreferences("james_core", MODE_PRIVATE).edit().putString("session_id", it).apply()
             }
         createNotificationChannel()
-        selectedVoiceProfile = getSharedPreferences("james_core", MODE_PRIVATE).getInt("voice_profile", 0).coerceIn(0, 2)
         buildShell()
         showPage("overview")
         refreshBackendStatus()
-        startLiveConversation()
     }
 
     private fun buildShell() {
@@ -174,12 +163,12 @@ class MainActivity : android.app.Activity() {
         val pages = listOf(
             "overview" to "CABEÇA",
             "control" to "CONTROLE",
-            "voices" to "VOZES",
             "intelligence" to "CHAT",
             "perception" to "PERCEPÇÃO",
             "automation" to "AUTOMAÇÕES",
             "memory" to "MEMÓRIA",
-            "device" to "DISPOSITIVO"
+            "device" to "DISPOSITIVO",
+            "safety" to "SEGURANÇA"
         )
         pages.forEach { (key, label) ->
             val button = makeButton(label, secondary = true).apply {
@@ -216,12 +205,12 @@ class MainActivity : android.app.Activity() {
         when (page) {
             "overview" -> renderOverview()
             "control" -> renderControlCenter()
-            "voices" -> renderVoiceProfiles()
             "intelligence" -> renderIntelligence()
             "perception" -> renderPerception()
             "automation" -> renderTasks()
             "memory" -> renderMemories()
             "device" -> renderDevice()
+            "safety" -> renderSafety()
             else -> renderOverview()
         }
     }
@@ -260,25 +249,14 @@ class MainActivity : android.app.Activity() {
             maxLines = 2
         }
         page.addView(state, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(38)))
-        liveButton = makeButton("CONECTAR AO JÂMES", true) { toggleLiveConversation() }
-        page.addView(liveButton, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(52)).apply {
-            topMargin = dp(8); bottomMargin = dp(6)
-        })
-        voiceProfileLabel = TextView(this).apply {
-            text = "PERFIL VOCAL  ·  " + voiceProfileNames[selectedVoiceProfile]
-            textSize = 9f
-            gravity = Gravity.CENTER
-            setTextColor(COLOR_MUTED)
-        }
-        page.addView(voiceProfileLabel, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(28)))
-        visionButton = makeButton("ABRIR OS OLHOS · VISÃO AO VIVO", true) { toggleLiveVision() }
-        page.addView(visionButton, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(44)).apply { bottomMargin = dp(6) })
+        page.addView(makeButton("DITAR MENSAGEM", true) { startVoiceInput() }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(52)).apply { topMargin = dp(8); bottomMargin = dp(6) })
+        page.addView(makeButton("ANEXAR IMAGEM OU PDF", true) { openFilePicker() }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(44)).apply { bottomMargin = dp(6) })
         val controls = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         controls.addView(makeButton("CONVERSAR POR TEXTO", true) { showPage("intelligence") },
             LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(44)))
         page.addView(controls)
         val modules = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
-        listOf("PERCEPÇÃO" to "perception", "AÇÕES" to "automation", "MEMÓRIA" to "memory", "APARELHO" to "device").forEach { (label, target) ->
+        listOf("PERCEPÇÃO" to "perception", "AÇÕES" to "automation", "MEMÓRIA" to "memory", "APARELHO" to "device", "SEGURANÇA" to "safety").forEach { (label, target) ->
             val b = makeButton(label, true).apply { textSize = 8f; setOnClickListener { showPage(target) } }
             modules.addView(b, LinearLayout.LayoutParams(0, dp(38), 1f).apply { leftMargin = dp(2); rightMargin = dp(2) })
         }
@@ -286,59 +264,29 @@ class MainActivity : android.app.Activity() {
         content.addView(page)
     }
 
-    private val voiceProfileNames = arrayOf("JARVIS", "PATRICK JANE", "DAMON SALVATORE")
-    private val voiceProfileModels = arrayOf("Charon", "Algieba", "Algenib")
-
-    private fun renderVoiceProfiles() {
+    private fun renderSafety() {
         val page = verticalPage()
-        val intro = card()
-        addText(intro, "IDENTIDADE VOCAL DO JÂMES", 13f, COLOR_CYAN, true)
-        addText(intro, "Três perfis de voz masculina em português brasileiro, com timbre, ritmo e presença próprios.", 11f, COLOR_MUTED, top = 7)
-        page.addView(intro)
-        voiceProfileNames.forEachIndexed { index, name ->
-            val panel = card()
-            addText(panel, name, 13f, if (selectedVoiceProfile == index) COLOR_GREEN else COLOR_CYAN, true)
-            val detail = when (index) {
-                0 -> "JARVIS · formal, grave, sereno e preciso. Referência de dublagem: Eduardo Borgerth / Clécio Souto."
-                1 -> "PATRICK JANE · suave, inteligente, persuasivo e conversacional. Referência de dublagem: Márcio Simões."
-                else -> "DAMON SALVATORE · grave, aveludado, confiante e irônico. Referência de dublagem: Clécio Souto."
-            }
-            addText(panel, detail, 11f, COLOR_MUTED, top = 5)
-            addText(panel, "Timbre do perfil: " + voiceProfileModels[index], 9f, COLOR_MUTED, top = 5)
-            addButton(panel, if (selectedVoiceProfile == index) "PERFIL ATUAL" else "USAR ESTA VOZ", secondary = selectedVoiceProfile == index) {
-                selectVoiceProfile(index)
-            }
-            addButton(panel, "OUVIR AMOSTRA", secondary = true) {
-                previewVoiceProfile(index)
-            }
-            page.addView(panel)
-        }
-        val note = card()
-        addText(note, "SOBRE AS REFERÊNCIAS", 10f, COLOR_CYAN, true)
-        addText(note, "São interpretações vocais originais inspiradas nos personagens e na dublagem brasileira, não clonagens nem gravações dos dubladores.", 10f, COLOR_MUTED, top = 6)
-        page.addView(note)
+        val emergency = card()
+        addText(emergency, "CENTRAL DE SEGURANÇA", 13f, COLOR_CYAN, true)
+        addText(emergency, "Atalhos de emergência. Cada botão abre o discador; a ligação só ocorre depois que você confirmar.", 10f, COLOR_MUTED, top = 8)
+        addButton(emergency, "POLÍCIA MILITAR · 190") { openEmergencyDialer("190") }
+        addButton(emergency, "SAMU · 192", secondary = true) { openEmergencyDialer("192") }
+        addButton(emergency, "BOMBEIROS · 193", secondary = true) { openEmergencyDialer("193") }
+        addButton(emergency, "CONSULTAR LOCALIZAÇÃO", secondary = true) { showPage("device") }
+        page.addView(emergency)
+
+        val limits = card()
+        addText(limits, "LIMITES DO APOIO", 11f, COLOR_CYAN, true)
+        addText(limits, "O Jâmes não detecta crimes nem ameaças, não chama autoridades automaticamente e não garante proteção física. O monitor de câmera é experimental: compara mudanças de luminosidade e pode falhar. Em risco imediato, procure um local seguro e acione diretamente os serviços de emergência.", 10f, COLOR_MUTED, top = 8)
+        page.addView(limits)
         mountScrollable(page)
     }
 
-    private fun selectVoiceProfile(index: Int) {
-        if (index !in 0..2) return
-        val changed = selectedVoiceProfile != index
-        applyVoiceProfile(index)
-        getSharedPreferences("james_core", MODE_PRIVATE).edit().putInt("voice_profile", index).apply()
-        setStatus("PERFIL " + voiceProfileNames[index] + " SELECIONADO")
-        if (changed && liveConversationEnabled) restartLiveConversation()
-        showPage("voices")
-    }
-
-    private fun previewVoiceProfile(index: Int) {
-        selectVoiceProfile(index)
-        pendingVoicePreview = true
-        if (liveConversationEnabled) {
-            if (liveVoiceSession?.sendText("Faça uma apresentação curta em português brasileiro para demonstrar sua voz. Diga apenas: Olá. Eu sou o Jâmes. Como posso ajudar?") == true) {
-                pendingVoicePreview = false
-            }
-        } else {
-            startLiveConversation()
+    private fun openEmergencyDialer(number: String) {
+        try {
+            startActivity(Intent(Intent.ACTION_DIAL, android.net.Uri.parse("tel:" + number)))
+        } catch (_: Exception) {
+            setStatus("DISCAGEM INDISPONÍVEL NESTE APARELHO")
         }
     }
 
@@ -347,17 +295,15 @@ class MainActivity : android.app.Activity() {
         val core = card()
         addText(core, "CENTRAL DE CONTROLE", 13f, COLOR_CYAN, true)
         addText(core, backendSummary, 10f, COLOR_GREEN, top = 6)
-        addButton(core, if (liveConversationEnabled) "ENCERRAR LINK DE VOZ" else "INICIAR LINK DE VOZ") { toggleLiveConversation() }
-        addButton(core, if (liveCamera != null || liveVisionPending) "DESLIGAR CÂMERA" else "ATIVAR OLHOS · CÂMERA AO VIVO", secondary = true) { toggleLiveVision() }
-        addButton(core, "ABRIR PERFIS VOCAIS", secondary = true) { showPage("voices") }
+        addButton(core, "DITAR MENSAGEM") { startVoiceInput() }
+        addButton(core, "CAPTURAR IMAGEM", secondary = true) { openCamera() }
         addButton(core, "ABRIR CONVERSA DE TEXTO", secondary = true) { showPage("intelligence") }
         page.addView(core)
 
         val sensors = card()
         addText(sensors, "SENSORES E PERCEPÇÃO", 11f, COLOR_CYAN, true)
-        addInfoLine(sensors, "Audição", if (liveConversationEnabled) "Sessão solicitada" else "Em espera")
-        addInfoLine(sensors, "Visão", if (liveCamera != null) "Câmera ao vivo ativa" else "Desativada")
-        addInfoLine(sensors, "Microfone", if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) "Autorizado" else "Pendente")
+        addInfoLine(sensors, "Voz", "Ditado sob demanda")
+        addInfoLine(sensors, "Visão", "Captura sob demanda")
         addInfoLine(sensors, "Câmera", if (checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) "Autorizada" else "Pendente")
         addButton(sensors, "CONFIGURAR PERMISSÕES", secondary = true) {
             try { startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:" + packageName))) } catch (_: Exception) { }
@@ -368,8 +314,8 @@ class MainActivity : android.app.Activity() {
         addText(systems, "MÓDULOS DO SISTEMA", 11f, COLOR_CYAN, true)
         addModule(systems, "CHAT E RACIOCÍNIO", "Conversa textual, contexto e ferramentas") { showPage("intelligence") }
         addModule(systems, "MEMÓRIA", "Memórias autorizadas") { showPage("memory") }
-        addModule(systems, "AUTOMAÇÕES", "Tarefas, lembretes e ações Android") { showPage("automation") }
-        addModule(systems, "APARELHO", "Estado do dispositivo e acessibilidade") { showPage("device") }
+        addModule(systems, "AUTOMAÇÕES", "Consulta de tarefas e lembretes locais") { showPage("automation") }
+        addModule(systems, "APARELHO", "Estado do dispositivo e sensores locais") { showPage("device") }
         addButton(systems, "VERIFICAR CONEXÃO DO NÚCLEO", secondary = true) { refreshBackendStatus() }
         page.addView(systems)
         mountScrollable(page)
@@ -445,7 +391,8 @@ class MainActivity : android.app.Activity() {
         val page = verticalPage()
         val panel = card()
         addText(panel, "AUTOMAÇÕES E TAREFAS", 11f, COLOR_CYAN, true)
-        addText(panel, "Tarefas registradas e lembretes locais do Android. Peça ao núcleo para criar ou concluir tarefas.", 11f, COLOR_MUTED, top = 6)
+        addText(panel, "Tarefas registradas nesta sessão e lembretes locais que notificam neste aparelho.", 11f, COLOR_MUTED, top = 6)
+        addButton(panel, "CRIAR LEMBRETE", secondary = true) { createReminderDialog() }
         addButton(panel, "ATUALIZAR TAREFAS", secondary = true) { loadTasksInto(panel) }
         page.addView(panel)
         mountScrollable(page)
@@ -514,12 +461,7 @@ class MainActivity : android.app.Activity() {
         val service = card()
         addText(service, "CONEXÃO COM O NÚCLEO", 10f, COLOR_CYAN, true)
         addText(service, backendSummary, 11f, COLOR_MUTED, top = 7)
-        addText(service, "AUTOMAÇÃO DA INTERFACE", 10f, COLOR_CYAN, true, top = 14)
-        addText(service, "Permite tocar em elementos visíveis, preencher o campo já focado e navegar quando você solicitar. O serviço não transmite o conteúdo da tela. A ativação é manual e pode ser revogada nas Configurações do Android.", 10f, COLOR_MUTED, top = 6)
-        addButton(service, "CONFIGURAR ACESSIBILIDADE", secondary = true) {
-            try { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
-            catch (_: Exception) { Toast.makeText(this, "Não foi possível abrir as configurações de acessibilidade.", Toast.LENGTH_LONG).show() }
-        }
+        addText(service, "O painel informa apenas o estado retornado pelo Worker. Automação de aplicativos e controle remoto do Android ainda não estão conectados.", 10f, COLOR_MUTED, top = 8)
         addButton(service, "TESTAR CONEXÃO", secondary = true) { refreshBackendStatus() }
         page.addView(service)
         mountScrollable(page)
@@ -659,7 +601,7 @@ class MainActivity : android.app.Activity() {
                     }
                     if (messages.length() == 0) addChatMessage("Olá. Sou o Jâmes. O núcleo está pronto para receber sua solicitação.", true)
                 }
-            } catch (error: Exception) {
+            } catch (_: Exception) {
                 runOnUiThread {
                     if (chatMessages.childCount == 0) addChatMessage("O histórico não está disponível. A conversa pode continuar normalmente.", true)
                 }
@@ -670,13 +612,6 @@ class MainActivity : android.app.Activity() {
     private fun sendMessage() {
         if (sending) return
         val text = prompt.text?.toString()?.trim().orEmpty()
-        if (text.isNotEmpty() && handleVoiceCommand(text)) { prompt.setText(""); return }
-        if (liveConversationEnabled && currentPage != "intelligence" && text.isNotEmpty() && pendingAttachments.isEmpty()) {
-            addChatMessage(text, false)
-            prompt.setText("")
-            if (liveVoiceSession?.sendText(text) != true) setStatus("SESSÃO DE VOZ AINDA NÃO ESTÁ PRONTA")
-            return
-        }
         if (text.isEmpty() && pendingAttachments.isEmpty()) return
         val outgoingAttachments = JSONArray()
         pendingAttachments.forEach { outgoingAttachments.put(it) }
@@ -695,17 +630,11 @@ class MainActivity : android.app.Activity() {
 
         executor.execute {
             try {
-                val response = request(WORKER_URL + "/", "POST", payload)
-                val reply = response.optString("reply")
+                val reply = requestChat(payload)
                 if (reply.isBlank()) throw IOException("O núcleo não retornou uma resposta.")
-                val actions = response.optJSONArray("clientActions") ?: JSONArray()
                 runOnUiThread {
                     addChatMessage(reply, true)
-                    setStatus("RESPOSTA RECEBIDA · " + response.optString("model", "IA"))
-                    executeClientActions(actions)
-                }
-                executor.execute {
-                    try { request(WORKER_URL + "/?action=tasks&sessionId=" + sessionId) } catch (_: Exception) {}
+                    setStatus("RESPOSTA RECEBIDA · IA")
                 }
             } catch (error: Exception) {
                 runOnUiThread {
@@ -718,48 +647,8 @@ class MainActivity : android.app.Activity() {
         }
     }
 
-    private fun executeClientAction(action: JSONObject): Pair<Boolean, String> {
-        return when (action.optString("type")) {
-            "open_app" -> openApp(action.optString("appName"))
-            "schedule_reminder" -> scheduleReminder(action.optString("title"), action.optString("at"))
-            "open_settings" -> openSystemSettings(action.optString("section"))
-            "ui_action" -> JamesAccessibilityService.execute(action)
-            else -> false to "Ação Android não reconhecida."
-        }
-    }
-
-    private fun executeClientActions(actions: JSONArray) {
-        for (i in 0 until actions.length()) {
-            val action = actions.optJSONObject(i) ?: continue
-            val result = executeClientAction(action)
-            addChatMessage((if (result.first) "ANDROID CONFIRMOU: " else "ANDROID NÃO CONCLUIU: ") + result.second, result.first, !result.first)
-        }
-    }
-
-    private fun handleLiveToolCall(callId: String, name: String, args: JSONObject) {
-        executor.execute {
-            try {
-                val payload = JSONObject().put("sessionId", sessionId).put("name", name).put("args", args)
-                val response = request(WORKER_URL + "/?action=live-tool", "POST", payload)
-                val result = response.optJSONObject("result") ?: JSONObject().put("error", "A ferramenta não retornou resultado.")
-                val clientAction = result.optJSONObject("clientAction")
-                if (clientAction != null) {
-                    runOnUiThread {
-                        val outcome = executeClientAction(clientAction)
-                        addChatMessage((if (outcome.first) "ANDROID CONFIRMOU: " else "ANDROID NÃO CONCLUIU: ") + outcome.second, outcome.first, !outcome.first)
-                        liveVoiceSession?.sendToolResponse(callId, name, JSONObject().put("success", outcome.first).put("message", outcome.second))
-                    }
-                } else {
-                    liveVoiceSession?.sendToolResponse(callId, name, result)
-                }
-            } catch (error: Exception) {
-                liveVoiceSession?.sendToolResponse(callId, name, JSONObject().put("error", error.message ?: "Falha ao executar ferramenta."))
-            }
-        }
-    }
-
     private fun loadTasksInto(panel: LinearLayout) {
-        panel.removeViews(3, (panel.childCount - 3).coerceAtLeast(0))
+        panel.removeViews(4, (panel.childCount - 4).coerceAtLeast(0))
         executor.execute {
             try {
                 val result = request(WORKER_URL + "/?action=tasks&sessionId=" + sessionId)
@@ -834,7 +723,7 @@ class MainActivity : android.app.Activity() {
         connection.readTimeout = 30000
         connection.setRequestProperty("Accept", "application/json")
         connection.setRequestProperty("Origin", APP_ORIGIN)
-        connection.setRequestProperty("User-Agent", "JamesAndroid/3.0.0")
+        connection.setRequestProperty("User-Agent", "JamesAndroid/3.2.0")
         if (body != null) {
             connection.doOutput = true
             connection.setRequestProperty("Content-Type", "application/json; charset=utf-8")
@@ -849,6 +738,52 @@ class MainActivity : android.app.Activity() {
             throw IOException(response.optString("error").ifBlank { "O serviço respondeu HTTP " + status + "." })
         }
         return response
+    }
+
+    /** Consome o contrato SSE do Worker; o cliente nativo não deve decodificá-lo como JSON único. */
+    private fun requestChat(body: JSONObject): String {
+        val connection = URL(WORKER_URL + "/").openConnection() as HttpURLConnection
+        connection.requestMethod = "POST"
+        connection.connectTimeout = 20000
+        connection.readTimeout = 120000
+        connection.setRequestProperty("Accept", "text/event-stream")
+        connection.setRequestProperty("Origin", APP_ORIGIN)
+        connection.setRequestProperty("Content-Type", "application/json; charset=utf-8")
+        connection.setRequestProperty("User-Agent", "JamesAndroid/3.2.0")
+        try {
+            connection.doOutput = true
+            connection.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
+            val status = connection.responseCode
+            val responseText = (if (status in 200..299) connection.inputStream else connection.errorStream)
+                ?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+            if (status !in 200..299) {
+                val packet = try { JSONObject(responseText) } catch (_: Exception) { JSONObject() }
+                throw IOException(packet.optString("reply").ifBlank {
+                    packet.optString("error").ifBlank { packet.optString("errorCode", "O Worker respondeu HTTP " + status + ".") }
+                })
+            }
+            if (!connection.contentType.orEmpty().contains("text/event-stream", ignoreCase = true)) {
+                throw IOException("O Worker não retornou o fluxo de conversa esperado.")
+            }
+            val answer = StringBuilder()
+            responseText.replace("\r\n", "\n").split("\n\n").forEach { event ->
+                val data = event.lineSequence().filter { it.startsWith("data:") }
+                    .map { it.substring(5).trim() }.joinToString("\n")
+                if (data.isBlank() || data == "[DONE]") return@forEach
+                val packet = try { JSONObject(data) } catch (_: Exception) { return@forEach }
+                val providerError = packet.optJSONObject("error")
+                if (providerError != null) throw IOException(providerError.optString("message", "O provedor recusou a solicitação."))
+                val parts = packet.optJSONArray("candidates")?.optJSONObject(0)
+                    ?.optJSONObject("content")?.optJSONArray("parts") ?: return@forEach
+                for (index in 0 until parts.length()) {
+                    answer.append(parts.optJSONObject(index)?.optString("text").orEmpty())
+                }
+            }
+            if (answer.isBlank()) throw IOException("O fluxo terminou sem uma resposta de texto.")
+            return answer.toString()
+        } finally {
+            connection.disconnect()
+        }
     }
 
     private fun deviceContext(): JSONObject {
@@ -881,198 +816,18 @@ class MainActivity : android.app.Activity() {
     }
 
     private fun startVoiceInput() {
-        if (!liveConversationEnabled) startLiveConversation()
-        else setStatus("JÂMES JÁ ESTÁ OUVINDO")
-    }
-
-    private fun toggleLiveConversation() {
-        if (liveConversationEnabled) stopLiveConversation() else startLiveConversation()
-    }
-
-    private fun startLiveConversation() {
-        if (liveConversationEnabled) return
-        if (Build.VERSION.SDK_INT >= 23 && checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
-            requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), REQ_MICROPHONE)
-            return
-        }
-        liveConversationEnabled = true
-        liveButton?.text = "CONECTANDO AO NÚCLEO DE VOZ..."
-        setStatus("SOLICITANDO SESSÃO SEGURA DE VOZ")
-        executor.execute {
-            try {
-                val tokenData = request(WORKER_URL + "/?action=live-token", "POST", JSONObject().put("sessionId", sessionId).put("voiceProfile", selectedVoiceProfile))
-                val token = tokenData.optString("token")
-                if (token.isBlank()) throw IOException("O núcleo não forneceu um token de sessão.")
-                runOnUiThread {
-                    if (!liveConversationEnabled) return@runOnUiThread
-                    val voice = voiceProfileModels[selectedVoiceProfile.coerceIn(0, 2)]
-                    liveVoiceSession = JamesLiveAudioSession(this, token, voice, object : JamesLiveAudioSession.Listener {
-                        override fun onStatus(message: String) {
-                            runOnUiThread {
-                                if (liveConversationEnabled) {
-                                    setStatus(message)
-                                    if (message.contains("JÂMES AO VIVO")) {
-                                        liveButton?.text = "ENCERRAR SESSÃO DE VOZ"
-                                        if (pendingVoicePreview) {
-                                            pendingVoicePreview = false
-                                            liveVoiceSession?.sendText("Faça uma apresentação curta em português brasileiro para demonstrar sua voz. Diga apenas: Olá. Eu sou o Jâmes. Como posso ajudar?")
-                                        }
-                                    }
-                                    if (liveVisionPending && message.contains("JÂMES AO VIVO")) startLiveVision()
-                                }
-                            }
-                        }
-                        override fun onUserTranscript(text: String) {
-                            runOnUiThread {
-                                if (liveConversationEnabled) {
-                                    addChatMessage(text, false)
-                                    handleVoiceCommand(text)
-                                }
-                            }
-                        }
-                        override fun onAssistantTranscript(text: String) { runOnUiThread { if (liveConversationEnabled) addChatMessage(text, true) } }
-                        override fun onAudioLevel(level: Float, speaking: Boolean) {
-                            runOnUiThread { orbView?.setAudioLevel(level); orbView?.setMode(if (speaking) 2 else if (liveConversationEnabled) 1 else 0) }
-                        }
-                        override fun onToolCall(id: String, name: String, args: JSONObject) {
-                            handleLiveToolCall(id, name, args)
-                        }
-                        override fun onFailure(message: String) {
-                            runOnUiThread {
-                                if (liveConversationEnabled) {
-                                    setStatus("VOZ AO VIVO INDISPONÍVEL")
-                                    addChatMessage(message, true, true)
-                                    stopLiveConversation()
-                                }
-                            }
-                        }
-                    }).also { it.start() }
-                }
-            } catch (error: Exception) {
-                runOnUiThread {
-                    liveConversationEnabled = false
-                    liveButton?.text = "CONECTAR AO JÂMES"
-                    setStatus("NÃO FOI POSSÍVEL INICIAR A VOZ")
-                    addChatMessage(error.message ?: "Falha ao iniciar a sessão de voz.", true, true)
-                }
-            }
-        }
-    }
-
-    private fun restartLiveConversation() {
-        val restoreVision = liveCamera != null || liveVisionPending
-        stopLiveConversation()
-        liveVisionPending = restoreVision
-        Thread({
-            try { Thread.sleep(2200) } catch (_: InterruptedException) { return@Thread }
-            runOnUiThread {
-                if (!isFinishing && !isDestroyed) startLiveConversation()
-            }
-        }, "JamesVoiceProfileSwitch").apply { isDaemon = true; start() }
-    }
-
-    private fun stopLiveVision() {
-        liveCamera?.close()
-        liveCamera = null
-        liveVisionPending = false
-        visionButton?.text = "ATIVAR VISÃO AO VIVO"
-        setStatus("VISÃO AO VIVO DESATIVADA")
-    }
-
-    private fun toggleLiveVision() {
-        if (liveCamera != null || liveVisionPending) {
-            stopLiveVision()
-            return
-        }
-        liveVisionPending = true
-        if (Build.VERSION.SDK_INT >= 23 && checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
-            requestPermissions(arrayOf(Manifest.permission.CAMERA), REQ_CAMERA_PERMISSION)
-            return
-        }
-        if (liveVoiceSession == null) {
-            if (!liveConversationEnabled) startLiveConversation()
-            else setStatus("AGUARDANDO A SESSÃO DE VOZ...")
-            return
-        }
-        startLiveVision()
-    }
-
-    private fun startLiveVision() {
-        if (!liveVisionPending || liveVoiceSession == null || liveCamera != null) return
-        if (Build.VERSION.SDK_INT >= 23 && checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
-            requestPermissions(arrayOf(Manifest.permission.CAMERA), REQ_CAMERA_PERMISSION)
-            return
+        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE, "pt-BR")
+            putExtra(RecognizerIntent.EXTRA_PROMPT, "Fale sua mensagem para o Jâmes")
+            putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
         }
         try {
-            visionButton?.text = "DESATIVAR VISÃO AO VIVO"
-            liveCamera = JamesLiveCamera(
-                this,
-                onFrame = { bytes -> liveVoiceSession?.sendVideoFrame(bytes) },
-                onReady = { runOnUiThread { if (liveVisionPending) setStatus("VISÃO E VOZ AO VIVO ATIVAS") } },
-                onFailure = { message ->
-                    runOnUiThread {
-                        addChatMessage(message, true, true)
-                        stopLiveVision()
-                    }
-                }
-            ).also { it.start() }
-        } catch (error: Exception) {
-            stopLiveVision()
-            addChatMessage(error.message ?: "Não foi possível ativar a câmera.", true, true)
+            startActivityForResult(intent, REQ_SPEECH_INPUT)
+        } catch (_: Exception) {
+            setStatus("DITADO POR VOZ INDISPONÍVEL NESTE APARELHO")
+            Toast.makeText(this, "O Android não encontrou um serviço de reconhecimento de voz.", Toast.LENGTH_LONG).show()
         }
-    }
-
-    private fun stopLiveConversation() {
-        stopLiveVision()
-        liveConversationEnabled = false
-        liveVoiceSession?.close()
-        liveVoiceSession = null
-        orbView?.setAudioLevel(0f)
-        liveButton?.text = "CONECTAR AO JÂMES"
-        setStatus("CONVERSA AO VIVO ENCERRADA")
-    }
-
-    private fun applyVoiceProfile(profile: Int) {
-        selectedVoiceProfile = profile.coerceIn(0, 2)
-        voiceProfileLabel?.text = "PERFIL VOCAL  ·  " + voiceProfileNames[selectedVoiceProfile]
-    }
-
-    private fun handleVoiceCommand(text: String): Boolean {
-        val normalized = java.text.Normalizer.normalize(text.lowercase(Locale("pt", "BR")), java.text.Normalizer.Form.NFD)
-            .replace(Regex("\\p{Mn}+"), "")
-        val asksToStopVision = normalized.contains("desligar visao") || normalized.contains("desativar visao") || normalized.contains("fechar os olhos")
-        val asksToStartVision = normalized.contains("ligar visao") || normalized.contains("ativar visao") || normalized.contains("abra os olhos")
-        if (asksToStopVision) { stopLiveVision(); return true }
-        if (asksToStartVision) { if (liveCamera == null && !liveVisionPending) toggleLiveVision(); return true }
-        val namedVoiceOnly = normalized.trim() in listOf("jarvis", "patrick jane", "patrick james", "damon", "damon salvatore")
-        val asksForVoice = namedVoiceOnly || normalized.contains("mudar voz") || normalized.contains("mudar para voz") ||
-            normalized.contains("mudar para jarvis") || normalized.contains("mudar para patrick") || normalized.contains("mudar para damon") ||
-            normalized.contains("mudar a voz") || normalized.contains("trocar voz") || normalized.contains("trocar a voz") ||
-            normalized.contains("alterar voz") || normalized.contains("escolher voz") || normalized.contains("usar voz") ||
-            normalized.contains("voz do james") || normalized.contains("voz jarvis") || normalized.contains("voz damon") || normalized.contains("voz patrick")
-        if (!asksForVoice) return false
-        val index = when {
-            normalized.contains("voz 3") || normalized.contains("voz tres") || normalized.contains("terceira voz") ||
-                normalized.contains("clecio") || normalized.contains("damon") || normalized.contains("salvatore") -> 2
-            normalized.contains("voz 2") || normalized.contains("voz dois") || normalized.contains("segunda voz") ||
-                normalized.contains("marcio") || normalized.contains("patrick") || normalized.contains("jane") -> 1
-            normalized.contains("voz 1") || normalized.contains("voz um") || normalized.contains("primeira voz") ||
-                normalized.contains("eduardo") || normalized.contains("jarvis") -> 0
-            else -> -1
-        }
-        if (index >= 0) {
-            applyVoiceProfile(index)
-            getSharedPreferences("james_core", MODE_PRIVATE).edit().putInt("voice_profile", index).apply()
-            setStatus("PERFIL VOCAL " + (index + 1) + " SELECIONADO")
-            if (liveConversationEnabled) restartLiveConversation()
-        } else {
-            val next = (selectedVoiceProfile + 1) % 3
-            applyVoiceProfile(next)
-            getSharedPreferences("james_core", MODE_PRIVATE).edit().putInt("voice_profile", next).apply()
-            setStatus("PERFIL VOCAL " + (next + 1) + " SELECIONADO")
-            if (liveConversationEnabled) restartLiveConversation()
-        }
-        return true
     }
 
     private fun openCamera() {
@@ -1100,6 +855,14 @@ class MainActivity : android.app.Activity() {
             return
         }
         when (requestCode) {
+            REQ_SPEECH_INPUT -> {
+                val spoken = data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()?.trim()
+                if (!spoken.isNullOrBlank()) {
+                    showPage("intelligence")
+                    prompt.setText(spoken)
+                    sendMessage()
+                } else setStatus("NENHUMA MENSAGEM RECONHECIDA")
+            }
             REQ_EXPORT_TEXT -> {
                 val content = pendingExportText ?: return
                 pendingExportText = null
@@ -1173,24 +936,29 @@ class MainActivity : android.app.Activity() {
         return "anexo"
     }
 
-    private fun openApp(appName: String): Pair<Boolean, String> {
-        val requested = appName.trim()
-        if (requested.isBlank()) return false to "Nome do aplicativo vazio."
-        return try {
-            val launcher = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
-            val matches = packageManager.queryIntentActivities(launcher, 0).filter {
-                it.loadLabel(packageManager).toString().equals(requested, ignoreCase = true)
-            }
-            if (matches.size != 1) {
-                return false to if (matches.isEmpty()) "Não encontrei " + requested + " instalado." else "Há mais de um aplicativo chamado " + requested + "."
-            }
-            val packageName = matches.first().activityInfo.packageName
-            val launch = packageManager.getLaunchIntentForPackage(packageName) ?: return false to "O aplicativo não oferece uma ação de abertura."
-            startActivity(launch)
-            true to requested + " aberto."
-        } catch (error: Exception) {
-            false to "Falha ao abrir " + requested + "."
-        }
+    private fun createReminderDialog() {
+        val now = java.util.Calendar.getInstance()
+        DatePickerDialog(this, { _, year, month, day ->
+            TimePickerDialog(this, { _, hour, minute ->
+                val titleInput = EditText(this).apply {
+                    hint = "O que devo lembrar?"
+                    setSingleLine(true)
+                }
+                AlertDialog.Builder(this)
+                    .setTitle("Novo lembrete")
+                    .setView(titleInput)
+                    .setPositiveButton("AGENDAR") { _, _ ->
+                        val at = java.time.LocalDateTime.of(year, month + 1, day, hour, minute)
+                            .atZone(java.time.ZoneId.systemDefault())
+                            .toOffsetDateTime()
+                            .format(DateTimeFormatter.ISO_OFFSET_DATE_TIME)
+                        val (ok, message) = scheduleReminder(titleInput.text.toString().trim(), at)
+                        Toast.makeText(this, message, Toast.LENGTH_LONG).show()
+                    }
+                    .setNegativeButton("CANCELAR", null)
+                    .show()
+            }, now.get(java.util.Calendar.HOUR_OF_DAY), now.get(java.util.Calendar.MINUTE), true).show()
+        }, now.get(java.util.Calendar.YEAR), now.get(java.util.Calendar.MONTH), now.get(java.util.Calendar.DAY_OF_MONTH)).show()
     }
 
     private fun scheduleReminder(title: String, at: String): Pair<Boolean, String> {
@@ -1211,34 +979,13 @@ class MainActivity : android.app.Activity() {
         val id = UUID.randomUUID().hashCode()
         val intent = Intent(this, ReminderReceiver::class.java).putExtra("title", title).putExtra("id", id)
         val pending = PendingIntent.getBroadcast(this, id, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-        getSharedPreferences("james_reminders", MODE_PRIVATE).edit().putString(id.toString(), title + "|" + epochMillis).apply()
         return try {
             if (Build.VERSION.SDK_INT >= 23) alarm.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, epochMillis, pending)
             else alarm.setExact(AlarmManager.RTC_WAKEUP, epochMillis, pending)
+            getSharedPreferences("james_reminders", MODE_PRIVATE).edit().putString(id.toString(), title + "|" + epochMillis).apply()
             true to "Lembrete agendado no Android."
         } catch (_: Exception) {
             false to "O Android não permitiu agendar este lembrete."
-        }
-    }
-
-    private fun openSystemSettings(section: String): Pair<Boolean, String> {
-        val action = when (section) {
-            "wifi" -> Settings.ACTION_WIFI_SETTINGS
-            "bluetooth" -> Settings.ACTION_BLUETOOTH_SETTINGS
-            "display" -> Settings.ACTION_DISPLAY_SETTINGS
-            "sound" -> Settings.ACTION_SOUND_SETTINGS
-            "apps" -> Settings.ACTION_APPLICATION_SETTINGS
-            "battery" -> Settings.ACTION_BATTERY_SAVER_SETTINGS
-            "notifications" -> Settings.ACTION_APP_NOTIFICATION_SETTINGS
-            else -> return false to "Seção de configurações não reconhecida."
-        }
-        return try {
-            val intent = Intent(action)
-            if (section == "notifications") intent.putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
-            startActivity(intent)
-            true to "Configurações do Android abertas."
-        } catch (_: Exception) {
-            false to "Não foi possível abrir as configurações."
         }
     }
 
@@ -1420,13 +1167,7 @@ class MainActivity : android.app.Activity() {
     private fun setStatus(message: String) {
         statusText.text = message.uppercase(Locale("pt", "BR")).take(42)
         statusText.setTextColor(if (message.contains("FALHA") || message.contains("NÃO") || message.contains("OFFLINE")) COLOR_RED else COLOR_GREEN)
-        val mode = when {
-            message.contains("VISÃO AO VIVO DESATIVADA") || message.contains("VISAO AO VIVO DESATIVADA") -> 0
-            message.contains("VISÃO E VOZ AO VIVO ATIVAS") || message.contains("VISAO E VOZ AO VIVO ATIVAS") -> 3
-            message.contains("FALANDO") || message.contains("RESPONDENDO") -> 2
-            message.contains("OUVINDO") || message.contains("ESCUTANDO") -> 1
-            else -> 0
-        }
+        val mode = if (message.contains("RESPONDENDO")) 2 else 0
         orbView?.setMode(mode)
     }
 
@@ -1448,23 +1189,6 @@ class MainActivity : android.app.Activity() {
             val notificationsGranted = Build.VERSION.SDK_INT < 33 || checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
             if (cameraGranted && notificationsGranted) startCameraMonitorService()
             else setStatus("MONITORAMENTO NÃO INICIADO · PERMISSÕES NECESSÁRIAS")
-        } else if (requestCode == REQ_MICROPHONE) {
-            if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
-                startLiveConversation()
-            } else {
-                liveConversationEnabled = false
-                liveButton?.text = "CONECTAR AO JÂMES"
-                liveVisionPending = false
-                setStatus("MICROFONE NÃO AUTORIZADO")
-            }
-        } else if (requestCode == REQ_CAMERA_PERMISSION) {
-            if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
-                if (liveVoiceSession != null) startLiveVision() else startLiveConversation()
-            } else {
-                liveVisionPending = false
-                visionButton?.text = "ATIVAR VISÃO AO VIVO"
-                setStatus("CÂMERA NÃO AUTORIZADA")
-            }
         }
     }
 
@@ -1476,22 +1200,11 @@ class MainActivity : android.app.Activity() {
     override fun onStop() {
         stopLocationRequest()
         deviceSensorMonitor?.stop()
-        resumeLiveAfterBackground = liveConversationEnabled
-        if (liveConversationEnabled) stopLiveConversation()
         super.onStop()
-    }
-
-    override fun onStart() {
-        super.onStart()
-        if (resumeLiveAfterBackground) {
-            resumeLiveAfterBackground = false
-            startLiveConversation()
-        }
     }
 
     override fun onDestroy() {
         stopLocationRequest()
-        stopLiveConversation()
         executor.shutdownNow()
         super.onDestroy()
     }

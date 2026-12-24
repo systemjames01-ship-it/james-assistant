@@ -116,7 +116,7 @@ async function refreshSessionData(healthData){
   if(healthData?.memoriesReady){try{await refreshMemories()}catch(error){$("#memoryStatus").textContent=error.message}}
   else $("#memoryStatus").textContent="Tabela D1 de memórias indisponível; nenhuma memória foi salva na nuvem.";
 }
-async function health(){try{const r=await fetch(API,{cache:"no-store"}),x=await r.json();$("#networkState").textContent=x.status==="online"?(x.aiConfigured?"AI LINK / ONLINE":"WORKER ONLINE / AI SEM CHAVE"):"LINK / ERROR";$("#roomConnection").textContent=x.status==="online"?(x.aiConfigured?"LINK / ONLINE":"AI / SEM CHAVE"):"LINK / OFFLINE";$("#roomAiState").textContent=x.aiConfigured?"GEMINI / ONLINE":"AI / OFFLINE";$("#roomMemoryState").textContent=x.databaseReady?"D1 / CLOUD":"LOCAL";$("#roomSessionState").textContent="ACTIVE";$("#roomCoreState").textContent=x.aiConfigured?"CONNECTED":"STANDBY";$("#webState").textContent=x.capabilities?.includes("internet_web_search")?"ONLINE":"OFF";$("#webConnectionState").textContent=x.capabilities?.includes("internet_web_search")?"online":"não conectado";$("#imageState").textContent=x.aiConfigured?"GEMINI":"OFF";$("#imageConnectionState").textContent=x.aiConfigured?"API configurada":"indisponível";$("#apiState").textContent=x.aiConfigured?"online":"SEM CHAVE";$("#mMemory").textContent=x.databaseReady?"D1":"LOCAL";$("#memoryState").textContent=x.databaseReady?"D1 conectado":"somente navegador";$("#memoryCore").textContent=x.databaseReady?"D1":"LOCAL";$("#net").textContent="ONLINE";$("#latency").textContent="READY";await refreshSessionData(x)}catch{$("#networkState").textContent="LINK / OFFLINE";$("#apiState").textContent="offline";$("#net").textContent="OFF";$("#latency").textContent="—";$("#taskStatus").textContent="Worker indisponível; tarefas não sincronizadas." ;$("#memoryStatus").textContent="Worker indisponível; memórias não sincronizadas."}}
+async function health(){try{const r=await fetch(API,{cache:"no-store"}),x=await r.json();$("#networkState").textContent=x.status==="online"?(x.aiConfigured?"AI LINK / ONLINE":"WORKER ONLINE / AI SEM CHAVE"):"LINK / ERROR";$("#roomConnection").textContent=x.status==="online"?(x.aiConfigured?"LINK / ONLINE":"AI / SEM CHAVE"):"LINK / OFFLINE";$("#roomAiState").textContent=x.aiConfigured?"GEMINI / ONLINE":"AI / OFFLINE";$("#roomMemoryState").textContent=x.databaseReady?"D1 / CLOUD":"LOCAL";$("#roomSessionState").textContent="ACTIVE";$("#roomCoreState").textContent=x.aiConfigured?"CONNECTED":"STANDBY";$("#webState").textContent=x.capabilities?.includes("internet_web_search")?"ONLINE":"OFF";$("#webConnectionState").textContent=x.capabilities?.includes("internet_web_search")?"online":"não conectado";$("#imageState").textContent=x.aiConfigured?"GEMINI":"OFF";$("#imageConnectionState").textContent=x.aiConfigured?"API configurada":"indisponível";$("#apiState").textContent=x.aiConfigured?"online":"SEM CHAVE";$("#mMemory").textContent=x.databaseReady?"D1":"LOCAL";$("#memoryState").textContent=x.databaseReady?"D1 conectado":"somente navegador";$("#memoryCore").textContent=x.databaseReady?"D1":"LOCAL";$("#net").textContent=x.aiConfigured?"ONLINE":"NO AI";$("#latency").textContent="—";await refreshSessionData(x)}catch{$("#networkState").textContent="LINK / OFFLINE";$("#apiState").textContent="offline";$("#net").textContent="OFF";$("#latency").textContent="—";$("#taskStatus").textContent="Worker indisponível; tarefas não sincronizadas." ;$("#memoryStatus").textContent="Worker indisponível; memórias não sincronizadas."}}
 async function perms(){if(!navigator.mediaDevices?.getUserMedia){add("Este navegador não expõe sensores de mídia.");return false}try{stream=await navigator.mediaDevices.getUserMedia({audio:true,video:true});$("#mic").textContent="authorized";$("#cam").textContent="authorized";$("#mVoice").textContent="ON";$("#mVision").textContent="ON";$("#per").textContent="ACTIVE";$("#camera").srcObject=stream;return true}catch{$("#mic").textContent="blocked";$("#cam").textContent="blocked";add("Microfone/câmera não autorizados. Você pode liberar as permissões nas configurações do navegador.");return false}}
 function renderActions(actions=[]){
   const rail=$("#actionRail"); if(!rail)return;
@@ -143,7 +143,7 @@ function contextActions(text){
 async function resilientHealth(){
   const started=performance.now();
   for(let attempt=0;attempt<3;attempt++){
-    try{await health();lastHealth=Date.now();$("#autoLink").textContent="ONLINE";$("#autoRetry").textContent="AUTO";$("#autonomyState").textContent="SELF-HEALING";$("#autonomyNote").textContent="Núcleo monitorado / recuperação automática ativa / latência "+Math.round(performance.now()-started)+" ms.";return true}
+    try{await health();lastHealth=Date.now();$("#autoLink").textContent="ONLINE";$("#autoRetry").textContent="AUTO";$("#autonomyState").textContent="ONLINE";$("#autonomyNote").textContent="Conexão verificada em "+Math.round(performance.now()-started)+" ms.";return true}
     catch{}
     await new Promise(resolve=>setTimeout(resolve,Math.min(4000,500*(2**attempt))));
   }
@@ -164,11 +164,10 @@ function ensureAutonomyPanel(){
   const panel=document.createElement("section");
   panel.id="jamesAutonomyPanel";
   panel.className="hud-card";
-  panel.innerHTML='<div class="section-kicker">AUTONOMOUS CORE</div><h3>JÂMES // OPERAÇÃO AUTÔNOMA</h3><div id="jamesAutonomyGrid" class="data-grid"></div><div id="jamesAutonomyReadout">Diagnóstico aguardando.</div><div class="action-rail"><button id="jamesDiag">DIAGNÓSTICO</button><button id="jamesRepair">AUTORREPARO</button></div>';
+  panel.innerHTML='<div class="section-kicker">ESTADO DOS SERVIÇOS</div><h3>JÂMES // DIAGNÓSTICO</h3><div id="jamesAutonomyGrid" class="data-grid"></div><div id="jamesAutonomyReadout">Verificação aguardando.</div><div class="action-rail"><button id="jamesDiag">VERIFICAR CONEXÕES</button></div>';
   const target=$("#control")||host;
   target.appendChild(panel);
   $("#jamesDiag").onclick=async()=>{try{const d=await autonomyControl("diagnose");renderAutonomy(d.result||d)}catch(e){$("#jamesAutonomyReadout").textContent=e.message}};
-  $("#jamesRepair").onclick=async()=>{try{const d=await autonomyControl("repair");renderAutonomy(d);resilientHealth()}catch(e){$("#jamesAutonomyReadout").textContent=e.message}};
 }
 function renderAutonomy(data){
   const grid=$("#jamesAutonomyGrid"), checks=data?.checks||[];
@@ -181,7 +180,7 @@ async function proactivePulse(){
     const d=await autonomyControl("status");
     const caps=d.capabilities||{};
     const active=Object.values(caps).reduce((n,v)=>n+(typeof v==="object"?Object.values(v).filter(Boolean).length:0),0);
-    if($("#autonomyNote"))$("#autonomyNote").textContent="Núcleo proativo ativo · "+active+" capacidades conectadas · monitoramento contínuo.";
+    if($("#autonomyNote"))$("#autonomyNote").textContent="Estado consultado: "+active+" capacidades reportadas pelo Worker. A verificação ocorre enquanto a interface está ativa.";
   }catch{}
 }
 function fileToDataUrl(file){return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve({name:file.name,dataUrl:String(reader.result)});reader.onerror=()=>reject(new Error("Não foi possível ler a imagem."));reader.readAsDataURL(file)})}
@@ -274,6 +273,24 @@ async function send(t,files=[]){
 }
 async function turnOn(){on=true;ensureAutonomyPanel();startedAt=Date.now();$("#power").classList.add("on");$("#powerText").textContent="ONLINE";$("#coreStatus").textContent="ONLINE";$("#coreMode").textContent="ACTIVE";$("#coreMessage").textContent="Interface neural iniciada. Sensores aguardando autorização.";setState("CORE / ONLINE");await resilientHealth();$("#liveText").textContent="Link neural estabelecido."; if(healthTimer)clearInterval(healthTimer); healthTimer=setInterval(()=>{if(on&&!busy){resilientHealth();proactivePulse()}},30000)}
 function turnOff(){on=false; if(healthTimer)clearInterval(healthTimer); healthTimer=null;voiceMode=false;stopListening();$("#power").classList.remove("on");$("#powerText").textContent="STANDBY";$("#coreStatus").textContent="STANDBY";$("#coreMode").textContent="DORMANT";$("#coreMessage").textContent="O núcleo está em repouso. Ligue o sistema para iniciar a interface.";setState("CORE / STANDBY");$("#per").textContent="STANDBY";if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}$("#mVoice").textContent="OFF";$("#mVision").textContent="OFF";$("#liveText").textContent="Jâmes aguardando comando.";stopSpeech()}
+const safetyLocationButton=$("#getSafetyLocation");
+if(safetyLocationButton)safetyLocationButton.addEventListener("click",()=>{
+  const status=$("#safetyLocationStatus");
+  if(!navigator.geolocation){status.textContent="Este navegador não oferece localização.";return}
+  safetyLocationButton.disabled=true;
+  status.textContent="Solicitando sua autorização para obter a localização atual…";
+  navigator.geolocation.getCurrentPosition(position=>{
+    const latitude=position.coords.latitude.toFixed(6),longitude=position.coords.longitude.toFixed(6);
+    const url="https://maps.google.com/?q="+encodeURIComponent(latitude+","+longitude);
+    const link=document.createElement("a");
+    link.href=url;link.target="_blank";link.rel="noopener noreferrer";link.textContent="ABRIR LOCALIZAÇÃO NO MAPA";
+    status.replaceChildren(document.createTextNode("Localização obtida. Compartilhe apenas com alguém de confiança: "),link);
+    safetyLocationButton.disabled=false;
+  },error=>{
+    status.textContent=error.code===1?"Permissão negada. Nenhuma localização foi compartilhada.":error.code===3?"Tempo esgotado ao obter localização.":"Não foi possível obter a localização.";
+    safetyLocationButton.disabled=false;
+  },{enableHighAccuracy:true,timeout:15000,maximumAge:0});
+});
 $("#power").onclick=()=>on?turnOff():turnOn();
 $("#permBtn").onclick=perms;
 $("#quickVision").onclick=async()=>{const video=$("#camera");if(!stream||!video.videoWidth||!video.videoHeight){add("Autorize os sensores e aguarde a câmera iniciar antes de capturar uma imagem.");return}const canvas=document.createElement("canvas");canvas.width=video.videoWidth;canvas.height=video.videoHeight;canvas.getContext("2d").drawImage(video,0,0,canvas.width,canvas.height);const dataUrl=canvas.toDataURL("image/jpeg",.82);$("#visualState").textContent="IMAGE CAPTURED";$("#visualStage").innerHTML='<div class="visual-orb"></div><span>IMAGE SENT FOR ANALYSIS</span>';$("#mVision").textContent="IMAGE";$("#per").textContent="IMAGE INPUT";await send("Analise o que aparece nesta imagem da câmera.",[{name:"captura-camera.jpg",dataUrl}]);};

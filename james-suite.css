@@ -33,3 +33,13 @@
 .msg pre code{padding:0;border:0;background:transparent;color:inherit}
 .msg a{color:#7cecff;text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere}
 .msg strong{color:#efffff;font-weight:700}
+
+.safety-card>p{font-size:10px;line-height:1.55;color:#83aab5}
+.emergency-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+.emergency-link{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-height:72px;padding:10px;border:1px solid #9c4650;background:linear-gradient(145deg,#351923,#170e16);color:#ffe9eb;text-decoration:none}
+.emergency-link b{font-size:22px;letter-spacing:1px}
+.emergency-link span{font-size:8px;letter-spacing:.5px;text-align:center}
+.emergency-link:focus-visible{outline:2px solid #ff8b96;outline-offset:2px}
+.safety-limit{padding:10px;border-left:2px solid #c27a52;background:#211820;color:#d8b9b1!important;font-size:9px!important}
+#safetyLocationStatus a{color:#9af1ff;text-decoration:underline}
+@media(max-width:430px){.emergency-grid{gap:5px}.emergency-link{min-height:64px;padding:7px}.emergency-link b{font-size:19px}.emergency-link span{font-size:7px}}

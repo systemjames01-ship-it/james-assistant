@@ -398,7 +398,7 @@ function autonomyCapabilities(env) {
       diagnostics: true,
       retry: true,
       modelFailover: true,
-      automaticRecovery: true
+      automaticRecovery: false
     },
     persistence: {
       d1: Boolean(env.DB)
@@ -439,15 +439,11 @@ async function autonomyAction(request, env, origin) {
   if (action === "diagnose") return json({ ok:true, result: await autonomyDiagnose(env) },200,origin);
   if (action === "status") return json({ ok:true, capabilities: autonomyCapabilities(env), status:"ready" },200,origin);
   if (action === "repair") {
-    const diagnosis = await autonomyDiagnose(env);
-    const recoverable = diagnosis.checks.filter(item => !item.ok && !["EXECUTION_ENDPOINT","TOOL_GATEWAY","GITHUB_WRITER"].includes(item.name));
     return json({
-      ok: true,
-      action: "repair",
-      performed: ["provider_failover", "retry_policy", "health_recheck"],
-      pending: diagnosis.checks.filter(item => !item.ok && ["EXECUTION_ENDPOINT","TOOL_GATEWAY","GITHUB_WRITER"].includes(item.name)).map(item => item.name),
-      recoverable
-    },200,origin);
+      ok: false,
+      errorCode: "REPAIR_NOT_IMPLEMENTED",
+      message: "O Worker pode repetir solicitações e alternar modelos, mas ainda não executa autorreparo de dispositivos ou integrações."
+    }, 501, origin);
   }
   return json({ ok:false, errorCode:"UNSUPPORTED_AUTONOMY_ACTION" },404,origin);
 }
