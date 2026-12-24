@@ -462,12 +462,7 @@ class MainActivity : android.app.Activity() {
         val service = card()
         addText(service, "CONEXÃO COM O NÚCLEO", 10f, COLOR_CYAN, true)
         addText(service, backendSummary, 11f, COLOR_MUTED, top = 7)
-        addText(service, "AUTOMAÇÃO DA INTERFACE", 10f, COLOR_CYAN, true, top = 14)
-        addText(service, "Permite tocar em elementos visíveis, preencher o campo já focado e navegar quando você solicitar. O serviço não transmite o conteúdo da tela. A ativação é manual e pode ser revogada nas Configurações do Android.", 10f, COLOR_MUTED, top = 6)
-        addButton(service, "CONFIGURAR ACESSIBILIDADE", secondary = true) {
-            try { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
-            catch (_: Exception) { Toast.makeText(this, "Não foi possível abrir as configurações de acessibilidade.", Toast.LENGTH_LONG).show() }
-        }
+        addText(service, "O painel informa apenas o estado retornado pelo Worker. Automação de aplicativos e controle remoto do Android ainda não estão conectados.", 10f, COLOR_MUTED, top = 8)
         addButton(service, "TESTAR CONEXÃO", secondary = true) { refreshBackendStatus() }
         page.addView(service)
         mountScrollable(page)
