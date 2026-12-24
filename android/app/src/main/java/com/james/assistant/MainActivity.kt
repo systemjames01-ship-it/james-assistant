@@ -247,11 +247,7 @@ class MainActivity : android.app.Activity() {
         }
         page.addView(state, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(38)))
         page.addView(makeButton("DITAR MENSAGEM", true) { startVoiceInput() }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(52)).apply { topMargin = dp(8); bottomMargin = dp(6) })
-        page.addView(liveButton, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(52)).apply {
-            topMargin = dp(8); bottomMargin = dp(6)
-        })
         page.addView(makeButton("ANEXAR IMAGEM OU PDF", true) { openFilePicker() }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(44)).apply { bottomMargin = dp(6) })
-        page.addView(visionButton, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(44)).apply { bottomMargin = dp(6) })
         val controls = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         controls.addView(makeButton("CONVERSAR POR TEXTO", true) { showPage("intelligence") },
             LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(44)))
@@ -272,15 +268,13 @@ class MainActivity : android.app.Activity() {
         addText(core, backendSummary, 10f, COLOR_GREEN, top = 6)
         addButton(core, "DITAR MENSAGEM") { startVoiceInput() }
         addButton(core, "CAPTURAR IMAGEM", secondary = true) { openCamera() }
-        addButton(core, "ABRIR PERFIS VOCAIS", secondary = true) { showPage("voices") }
         addButton(core, "ABRIR CONVERSA DE TEXTO", secondary = true) { showPage("intelligence") }
         page.addView(core)
 
         val sensors = card()
         addText(sensors, "SENSORES E PERCEPÇÃO", 11f, COLOR_CYAN, true)
         addInfoLine(sensors, "Voz", "Ditado sob demanda")
-        addInfoLine(sensors, "Visão", if (liveCamera != null) "Câmera ao vivo ativa" else "Desativada")
-        addInfoLine(sensors, "Microfone", if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) "Autorizado" else "Pendente")
+        addInfoLine(sensors, "Visão", "Captura sob demanda")
         addInfoLine(sensors, "Câmera", if (checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) "Autorizada" else "Pendente")
         addButton(sensors, "CONFIGURAR PERMISSÕES", secondary = true) {
             try { startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:" + packageName))) } catch (_: Exception) { }
