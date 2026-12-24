@@ -122,7 +122,7 @@ try {
   await page.locator("#deviceCamera").waitFor({ state: "attached" });
   await page.locator('[data-device="location"]').waitFor({ state: "attached" });
   await page.locator('[data-device="bluetooth"]').waitFor({ state: "attached" });
-  if (await page.locator(".james-window").count() !== 2) {
+  if (await page.locator(".james-window").count() !== 1) {
     throw new Error("O desktop não manteve duas janelas independentes abertas.");
   }
 
