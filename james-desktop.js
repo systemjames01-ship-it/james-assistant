@@ -25,7 +25,7 @@ function open(id){
  if(id==="memory"||id==="tasks"){openControl();setTimeout(()=>$(id==="memory"?"#memoryForm":"#taskForm")?.scrollIntoView({behavior:"smooth",block:"center"}),180);return}
  if(id==="device"){deviceLab();return}
  if(id==="vision"){$("#quickVision")?.click();return}
- if(id==="space"){const b=$("#jamesSpaceDock [data-space=panel]");if(b){if($("#jamesSpacePanel")?.hidden)b.click();else b.click()}return}
+ if(id==="space"){$("#jamesSpaceDock [data-space=panel]")?.click();return}
  if(id==="chat"){$("#input")?.focus();return}
  const map={
   search:["Pesquisa na web","A pesquisa será ativada no canal de comunicação.","PESQUISA ATIVADA",()=>{if($("#webSearchToggle")?.getAttribute("aria-pressed")!=="true")$("#webSearchToggle")?.click();$("#input")?.focus()}],
@@ -33,7 +33,7 @@ function open(id){
   attach:["Arquivos","Selecione imagens ou documentos para anexar à conversa.","ESCOLHER ARQUIVOS",()=>$("#attachments")?.click()],
   voice:["Voz","Inicie ou encerre a conversa por voz com Jâmes.","INICIAR VOZ",()=>$("#listen")?.click()]
  };
- if(map[id]){const [t,d,l,fn]=map[id],box=document.createElement("div");box.className="james-tool-window";const p=document.createElement("p");p.textContent=d;const b=document.createElement("button");b.textContent=l;b.onclick=fn;box.append(p,b);win(id,t,box,430,230)}
+ if(map[id]){const [, , ,fn]=map[id];fn()}
 }
 dock.addEventListener("click",e=>{const b=e.target.closest("[data-open]");if(b)open(b.dataset.open)});$("#settingsButton")?.addEventListener("click",e=>{e.preventDefault();open("control")});$("#settingsFromChat")?.addEventListener("click",e=>{e.preventDefault();open("control")});document.addEventListener("click",e=>{const b=e.target.closest("[data-open-lab]");if(b){e.preventDefault();open("lab")}});
 const core=$("#core"),hero=$("#core .hero-grid"),roomChat=$(".room-chat"),history=$(".chat-history-panel");
