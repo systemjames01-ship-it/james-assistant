@@ -167,3 +167,10 @@ input::placeholder,textarea::placeholder{color:rgba(150,207,220,.58)!important}
 @keyframes arcSweep{0%{transform:translateY(-175px);opacity:0}15%{opacity:.8}85%{opacity:.8}100%{transform:translateY(175px);opacity:0}}
 @media(max-width:700px){.holo{min-height:340px!important;height:390px!important}.arc-reactor{width:min(88vw,390px)!important}}
 @media(prefers-reduced-motion:reduce){.arc-reactor:before,.arc-reactor:after,.arc-reactor-art,.arc-triangle,.arc-coils,.arc-sweep{animation:none!important}}
+
+
+/* Stark chest ARC: subtle induction motion inside the projected housing */
+.arc-hologram .stark-coils{transform-origin:260px 260px;animation:starkInduction 42s linear infinite}
+.arc-hologram .arc-reactor-art{filter:drop-shadow(0 0 5px #b9faffaa)}
+@keyframes starkInduction{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.arc-hologram .stark-coils{animation:none!important}}
