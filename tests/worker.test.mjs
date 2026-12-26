@@ -251,9 +251,11 @@ test("image generation endpoint returns Gemini image data without exposing the A
   const originalFetch = globalThis.fetch;
   let requestedUrl = "";
   let sentBody;
+  let sentHeaders;
   globalThis.fetch = async (url, options) => {
     requestedUrl = String(url);
     sentBody = JSON.parse(options.body);
+    sentHeaders = options.headers;
     return new Response(JSON.stringify({
       candidates: [{ content: { parts: [
         { text: "Imagem criada." },
@@ -269,8 +271,10 @@ test("image generation endpoint returns Gemini image data without exposing the A
     }), { GEMINI_API_KEY: "private-test-key" });
     const body = await response.json();
     assert.equal(response.status, 200);
-    assert.ok(requestedUrl.includes("models/gemini-nano-banana-2.1:generateContent"));
-    assert.ok(requestedUrl.includes("private-test-key"));
+    assert.ok(requestedUrl.includes("models/gemini-3.1-flash-lite-image:generateContent"));
+    assert.equal(new URL(requestedUrl).searchParams.has("key"), false);
+    assert.equal(sentBody && sentBody.generationConfig.imageConfig.aspectRatio, "16:9");
+    assert.equal(sentHeaders["x-goog-api-key"], "private-test-key");
     assert.deepEqual(sentBody.generationConfig.responseModalities, ["TEXT", "IMAGE"]);
     assert.equal(body.ok, true);
     assert.equal(body.image.mimeType, "image/png");
