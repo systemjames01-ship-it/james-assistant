@@ -659,7 +659,7 @@ export default {
       const databaseConfigured = Boolean(env.DB);
       let databaseReady = false;
       let tasksReady = false;
-      let memoriesReady = false;
+      let memoriesReady = false;\n      let missionsReady = false;
       if (databaseConfigured) {
         const tableExists = async name => {
           const row = await env.DB.prepare(
@@ -693,7 +693,7 @@ export default {
           ...(env.GEMINI_API_KEY ? ["image_generation_api"] : []),
           ...(databaseReady ? ["persistent_conversation_memory"] : []),
           ...(tasksReady ? ["persistent_tasks"] : []),
-          ...(memoriesReady ? ["explicit_owner_memory"] : [])
+          ...(memoriesReady ? ["explicit_owner_memory"] : []),\n          ...(missionsReady ? ["bounded_mission_execution"] : [])
         ]
       }, 200, origin);
     }
