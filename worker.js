@@ -432,13 +432,122 @@ async function autonomyDiagnose(env) {
   };
 }
 
+const MAX_MISSION_STEPS = 4;
+const MISSION_TOOLS = new Set(["web_search", "create_task", "diagnose"]);
+
+async function persistMission(db, missionId, sessionId, status, plan, results, error = null) {
+  await db.prepare(
+    "UPDATE james_missions_v21 SET status = ?, plan_json = ?, result_json = ?, error = ?, updated_at = datetime('now') WHERE id = ? AND session_id = ?"
+  ).bind(status, JSON.stringify(plan || []), JSON.stringify(results || []), error ? String(error).slice(0, 500) : null, missionId, sessionId).run();
+}
+
+async function planMission(env, objective) {
+  if (!env.GEMINI_API_KEY) throw new Error("NO_API_KEY");
+  const prompt = [
+    "Planeje uma tarefa usando SOMENTE ferramentas da lista permitida.",
+    "Retorne exclusivamente JSON válido no formato {steps:[{tool:string,input:object}]} sem markdown.",
+    "Ferramentas: web_search (input.query string), create_task (input.title string, input.details string), diagnose (input vazio).",
+    "Não invente ferramentas, não peça acesso a sistemas externos, não inclua intrusão, exploração, roubo de credenciais ou ações contra terceiros.",
+    "No máximo " + MAX_MISSION_STEPS + " etapas. Se a tarefa não puder ser executada com essas ferramentas, retorne steps vazio.",
+    "Objetivo do proprietário: " + objective
+  ].join("\n");
+  const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + MODEL + ":generateContent", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY },
+    body: JSON.stringify({
+      contents: [{ role: "user", parts: [{ text: prompt }] }],
+      generationConfig: { responseMimeType: "application/json", temperature: 0.1 }
+    }),
+    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS)
+  });
+  if (!response.ok) throw new Error("PLANNER_HTTP_" + response.status);
+  const packet = await response.json();
+  const raw = packet?.candidates?.[0]?.content?.parts?.map(part => part.text || "").join("") || "";
+  const parsed = JSON.parse(raw);
+  if (!Array.isArray(parsed.steps)) throw new Error("INVALID_PLAN");
+  return parsed.steps.slice(0, MAX_MISSION_STEPS).filter(step =>
+    step && MISSION_TOOLS.has(step.tool) && step.input && typeof step.input === "object"
+  );
+}
+
+async function executeMissionStep(step, env, sessionId) {
+  if (step.tool === "diagnose") return { ok: true, tool: step.tool, result: await autonomyDiagnose(env) };
+  if (step.tool === "web_search") {
+    const query = String(step.input.query || "").trim().slice(0, 400);
+    if (!query) return { ok: false, tool: step.tool, error: "EMPTY_QUERY" };
+    const result = await webSearch(env, query);
+    return { ok: result.ok, tool: step.tool, result: result.ok ? { sources: result.sources, context: result.context } : null, error: result.errorCode };
+  }
+  if (step.tool === "create_task") {
+    const title = String(step.input.title || "").trim().slice(0, 160);
+    const details = String(step.input.details || "").trim().slice(0, 2000);
+    if (!title) return { ok: false, tool: step.tool, error: "INVALID_TASK" };
+    const result = await env.DB.prepare(
+      "INSERT INTO james_tasks_v21 (session_id, title, details) VALUES (?, ?, ?)"
+    ).bind(sessionId, title, details).run();
+    return { ok: true, tool: step.tool, taskId: result.meta?.last_row_id ?? null };
+  }
+  return { ok: false, tool: String(step.tool || "unknown"), error: "TOOL_NOT_ALLOWED" };
+}
+
+async function handleMission(request, env, origin) {
+  if (!env.DB) return json({ ok: false, errorCode: "D1_NOT_CONFIGURED" }, 503, origin);
+  let body;
+  try { body = await request.json(); } catch { return json({ ok: false, errorCode: "INVALID_JSON" }, 400, origin); }
+  const sessionId = String(body?.sessionId || "").trim();
+  const objective = String(body?.objective || "").trim();
+  if (!SESSION_RE.test(sessionId)) return json({ ok: false, errorCode: "INVALID_SESSION" }, 400, origin);
+  if (!objective || objective.length > 1500) return json({ ok: false, errorCode: "INVALID_OBJECTIVE" }, 400, origin);
+  let missionId;
+  try {
+    const created = await env.DB.prepare(
+      "INSERT INTO james_missions_v21 (session_id, objective, status) VALUES (?, ?, 'planning')"
+    ).bind(sessionId, objective).run();
+    missionId = created.meta?.last_row_id;
+    if (!missionId) throw new Error("MISSION_ID_NOT_RETURNED");
+  } catch (error) {
+    console.error("JAMES_MISSION_CREATE_FAILED", error?.message || "unknown");
+    return json({ ok: false, errorCode: "MISSION_STORAGE_UNAVAILABLE" }, 503, origin);
+  }
+  const results = [];
+  let plan = [];
+  try {
+    plan = await planMission(env, objective);
+    await persistMission(env.DB, missionId, sessionId, "running", plan, results);
+    if (!plan.length) {
+      await persistMission(env.DB, missionId, sessionId, "failed", plan, results, "NO_SUPPORTED_ACTIONS");
+      return json({ ok: false, missionId, status: "failed", errorCode: "NO_SUPPORTED_ACTIONS", message: "Não há ferramenta conectada e compatível para executar esta missão." }, 422, origin);
+    }
+    for (let index = 0; index < plan.length; index++) {
+      let result;
+      try {
+        result = await executeMissionStep(plan[index], env, sessionId);
+      } catch (error) {
+        result = { ok: false, tool: plan[index].tool, error: String(error?.message || "STEP_FAILED").slice(0, 300) };
+      }
+      results.push({ index, ...result });
+      await persistMission(env.DB, missionId, sessionId, result.ok ? "running" : "recovering", plan, results, result.error || null);
+      if (!result.ok) {
+        await persistMission(env.DB, missionId, sessionId, "failed", plan, results, result.error || "STEP_FAILED");
+        return json({ ok: false, missionId, status: "failed", plan, results, errorCode: "STEP_FAILED" }, 502, origin);
+      }
+    }
+    await persistMission(env.DB, missionId, sessionId, "completed", plan, results);
+    return json({ ok: true, missionId, status: "completed", plan, results }, 200, origin);
+  } catch (error) {
+    await persistMission(env.DB, missionId, sessionId, "failed", plan, results, error?.message || "MISSION_FAILED").catch(() => {});
+    console.error("JAMES_MISSION_FAILED", error?.message || "unknown");
+    return json({ ok: false, missionId, status: "failed", errorCode: String(error?.message || "MISSION_FAILED") }, 502, origin);
+  }
+}
+
 async function autonomyAction(request, env, origin) {
   let body;
   try { body = await request.json(); }
   catch { return json({ ok:false, errorCode:"INVALID_JSON" },400,origin); }
   const action = String(body?.action || "").trim();
   if (!action) return json({ ok:false, errorCode:"ACTION_REQUIRED" },400,origin);
-  if (action === "diagnose") return json({ ok:true, result: await autonomyDiagnose(env) },200,origin);
+  if (action === "diagnose") return json({ ok:true, result: await autonomyDiagnose(env) },200,origin);\n  if (action === "mission") return handleMission(request, env, origin);
   if (action === "status") return json({ ok:true, capabilities: autonomyCapabilities(env), status:"ready" },200,origin);
   if (action === "repair") {
     return json({
@@ -540,7 +649,7 @@ export default {
     const action = new URL(request.url).searchParams.get("action");
     if (action === "diagnose" && request.method === "GET") return json({ ok: true, result: await autonomyDiagnose(env) }, 200, origin);
     if (action === "status" && request.method === "GET") return json({ ok: true, capabilities: autonomyCapabilities(env), status: "ready" }, 200, origin);
-    if (action === "autonomy" && request.method === "POST") return autonomyAction(request, env, origin);
+    if (action === "autonomy" && request.method === "POST") return autonomyAction(request, env, origin);\n    if (action === "mission" && request.method === "POST") return handleMission(request, env, origin);
     if (action === "generate-image" && request.method === "POST") return handleImageGeneration(request, env, origin);
     if (action && ["history", "tasks", "memories", "clear"].includes(action)) {
       if (request.method !== "GET" && request.method !== "POST") return json({ ok: false, errorCode: "METHOD_NOT_ALLOWED" }, 405, origin);
