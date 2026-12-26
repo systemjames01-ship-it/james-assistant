@@ -12,7 +12,7 @@
 #core .data-tag{display:none!important}
 #core .arc-reactor.arc-hologram{width:min(270px,38vw)!important;z-index:3}
 .orbital-dock{position:absolute;inset:0;z-index:8;pointer-events:none}
-.orbital-tool{position:absolute;display:flex;align-items:center;justify-content:center;gap:7px;width:106px;min-height:42px;padding:6px 8px;pointer-events:auto;border:1px solid rgba(130,232,251,.48);border-radius:2px;background:rgba(2,20,31,.56);color:#dffcff;box-shadow:0 0 16px rgba(46,201,235,.1),inset 0 0 14px rgba(72,220,245,.055);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);font:700 8px/1.1 inherit;letter-spacing:1px;cursor:pointer;transition:background .18s,border-color .18s,box-shadow .18s}
+.orbital-tool{position:absolute;display:flex;align-items:center;justify-content:center;gap:7px;width:106px;min-height:42px;padding:6px 8px;pointer-events:auto;border:1px solid rgba(130,232,251,.48);border-radius:2px;background:rgba(2,20,31,.56);color:#dffcff;box-shadow:0 0 16px rgba(46,201,235,.1),inset 0 0 14px rgba(72,220,245,.055);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);font-family:inherit;font-size:8px;font-weight:700;line-height:1.1;letter-spacing:1px;cursor:pointer;transition:background .18s,border-color .18s,box-shadow .18s}
 .orbital-tool span{font-size:16px;color:#baf7ff;text-shadow:0 0 10px #48dfff}
 .orbital-tool b{font-size:7px;letter-spacing:1px}
 .orbital-tool:hover,.orbital-tool:focus-visible{background:rgba(33,133,161,.32);border-color:#d7fcff;box-shadow:0 0 20px rgba(71,221,255,.32);outline:none}
