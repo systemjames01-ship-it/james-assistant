@@ -12,6 +12,8 @@
 <link rel="stylesheet" href="james-hologram.css?v=2.0">
 <link rel="stylesheet" href="james-reactor-3d.css?v=1.1">
 <link rel="stylesheet" href="james-energy-orb.css?v=4.0">
+<link rel="stylesheet" href="james-command-deck.css?v=1.0">
+
 <title>Jâmes — Holographic Interface</title>
 </head>
 <body>
@@ -72,6 +74,19 @@
           <div class="data-tag tag-b">PERCEPTION <b id="per">STANDBY</b></div>
           <div class="data-tag tag-c">NETWORK <b id="net">OFF</b></div>
           <div class="data-tag tag-d">MEMORY <b id="memoryCore">LOCAL</b></div>
+          <div class="orbital-dock" aria-label="Acessos do núcleo Jâmes">
+            <button type="button" class="orbital-tool tool-web" data-room-tool="search" aria-label="Pesquisa na web"><span>⌕</span><b>WEB</b></button>
+            <button type="button" class="orbital-tool tool-image" data-room-tool="image" aria-label="Gerar imagem"><span>▧</span><b>IMAGEM</b></button>
+            <button type="button" class="orbital-tool tool-files" data-room-tool="attach" aria-label="Anexar arquivos"><span>⌁</span><b>ARQUIVOS</b></button>
+            <button type="button" class="orbital-tool tool-voice" data-room-tool="voice" aria-label="Conversa por voz"><span>◖</span><b>VOZ</b></button>
+            <button type="button" class="orbital-tool tool-vision" data-room-tool="vision" aria-label="Visão e câmera"><span>◈</span><b>VISÃO</b></button>
+            <button type="button" class="orbital-tool tool-lab" data-room-tool="lab" aria-label="Laboratório de criação"><span>⌬</span><b>LAB</b></button>
+            <button type="button" class="orbital-tool tool-device" data-room-tool="device" aria-label="Sensores e dispositivos"><span>⌁</span><b>DISPOSITIVOS</b></button>
+            <button type="button" class="orbital-tool tool-safety" data-room-tool="safety" aria-label="Segurança e emergência"><span>✚</span><b>EMERGÊNCIA</b></button>
+            <button type="button" class="orbital-tool tool-memory" data-room-tool="memory" aria-label="Memória do Jâmes"><span>◉</span><b>MEMÓRIA</b></button>
+            <button type="button" class="orbital-tool tool-tasks" data-room-tool="tasks" aria-label="Tarefas do Jâmes"><span>☷</span><b>TAREFAS</b></button>
+            <button type="button" class="orbital-tool tool-space" data-room-tool="space" aria-label="Notas e espaço pessoal"><span>⌘</span><b>ESPAÇO</b></button>
+          </div>
         </div>
         <div class="stage-footer"><span>LATENCY <b id="latency">—</b></span><span>UPTIME <b id="uptime">00:00:00</b></span><span>PRIVACIDADE <b>POR PERMISSÃO</b></span></div>
       </div>
@@ -218,8 +233,8 @@
 <link rel="stylesheet" href="james-desktop.css?v=10.0">
 <script src="james.js?v=10.0"></script>
 
-<script src="james-desktop.js?v=10.0"></script>
-<script src="james-world.js?v=10.0"></script>
-<!-- Jâmes 7.1 / Núcleo, Chat e Configurações / validação final -->
+<script src="james-desktop.js?v=11.0"></script>
+<script src="james-world.js?v=11.0"></script>
+<!-- Jâmes 8.0 / Painel único orbital em torno do reator ARC -->
 </body>
 </html>
