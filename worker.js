@@ -560,7 +560,8 @@ async function autonomyAction(request, env, origin) {
   catch { return json({ ok:false, errorCode:"INVALID_JSON" },400,origin); }
   const action = String(body?.action || "").trim();
   if (!action) return json({ ok:false, errorCode:"ACTION_REQUIRED" },400,origin);
-  if (action === "diagnose") return json({ ok:true, result: await autonomyDiagnose(env) },200,origin);\n  if (action === "mission") return handleMission(request, env, origin);
+  if (action === "diagnose") return json({ ok:true, result: await autonomyDiagnose(env) },200,origin);
+  if (action === "mission") return handleMission(request, env, origin);
   if (action === "status") return json({ ok:true, capabilities: autonomyCapabilities(env), status:"ready" },200,origin);
   if (action === "repair") {
     return json({
