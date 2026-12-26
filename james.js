@@ -201,7 +201,7 @@ async function send(t,files=[]){
   if(imageMode){await generateImage(t,files);return}
   if(files.length>3){add("Envie no máximo três imagens por vez.");return}
   if(files.some(file=>{const mime=file.type||"";const size=file.size||0;const image=["image/jpeg","image/png","image/webp"].includes(mime);const pdf=mime==="application/pdf";const textFile=/^(text\/|application\/(json|xml))/.test(mime)||/\.(txt|md|csv|json|html|css|js|ts|py|java|c|cpp|xml|yaml|yml|log)$/i.test(file.name||"");return !(image||pdf||textFile)||(image&&size>5*1024*1024)||(pdf&&size>10*1024*1024)||(textFile&&size>1024*1024)})){add("Arquivos aceitos: imagens até 5 MB, PDF até 10 MB e documentos de texto/código até 1 MB.");return}
-  if(!t&&files.length)t="Analise os arquivos anexados.";
+  if(!t&&files.length)t="Analise as imagens e arquivos anexados. Descreva o conteúdo visual, os objetos, o contexto e qualquer texto legível.";
   let attachments=[];
   try{
     const prepared=await Promise.all(files.map(async file=>{
@@ -309,8 +309,28 @@ $("#quickVision").onclick=async()=>{const video=$("#camera");if(!stream||!video.
 $$(".tab").forEach(b=>b.onclick=()=>{$$(".tab").forEach(x=>x.classList.remove("active"));$$(".view").forEach(x=>x.classList.remove("active"));b.classList.add("active");$("#"+b.dataset.tab).classList.add("active")});
 $("#taskForm").onsubmit=async e=>{e.preventDefault();const title=$("#taskTitle").value.trim();if(!title)return;try{await controlRequest("tasks","POST",{title});$("#taskTitle").value="";await refreshTasks()}catch(error){$("#taskStatus").textContent=error.message}};
 $("#memoryForm").onsubmit=async e=>{e.preventDefault();const key=$("#memoryKey").value.trim(),value=$("#memoryValue").value.trim();if(!key||!value)return;try{await controlRequest("memories","POST",{key,value});$("#memoryKey").value="";$("#memoryValue").value="";await refreshMemories()}catch(error){$("#memoryStatus").textContent=error.message}};
-$("#form").onsubmit=e=>{e.preventDefault();const v=$("#input").value.trim();const files=[...$("#attachments").files];$("#input").value="";$("#attachments").value="";$("#attachmentLabel").textContent="＋ ANEXAR";send(v,files)};
-$("#attachments").onchange=()=>{$("#attachmentLabel").textContent=$("#attachments").files.length?"＋ "+$("#attachments").files.length+" ARQUIVO(S)":"＋ ANEXAR"};
+$("#form").onsubmit=e=>{e.preventDefault();const v=$("#input").value.trim();const files=[...$("#attachments").files];$("#input").value="";$("#attachments").value="";renderAttachmentPreviews();send(v,files)};
+function renderAttachmentPreviews(){
+  const input=$("#attachments"),tray=$("#imagePreviewTray"),files=[...input.files];
+  if(!tray)return;
+  tray.replaceChildren();tray.hidden=!files.length;
+  $("#attachmentLabel").textContent=files.length?"＋ "+files.length+" ARQUIVO(S)":"＋ IMAGENS / ARQUIVOS";
+  files.forEach((file,index)=>{
+    const item=document.createElement("div");item.className="image-preview-item";
+    if(file.type.startsWith("image/")){
+      const image=document.createElement("img");image.alt="Prévia de "+file.name;image.src=URL.createObjectURL(file);image.onload=()=>URL.revokeObjectURL(image.src);item.appendChild(image);
+    }else{
+      const icon=document.createElement("span");icon.className="image-preview-file-icon";icon.textContent=file.type==="application/pdf"?"PDF":"DOC";item.appendChild(icon);
+    }
+    const meta=document.createElement("span");meta.className="image-preview-meta";
+    const name=document.createElement("b");name.textContent=file.name;const size=document.createElement("small");size.textContent=(file.size/1024/1024).toFixed(2)+" MB";
+    meta.append(name,size);item.appendChild(meta);
+    const remove=document.createElement("button");remove.type="button";remove.className="image-preview-remove";remove.setAttribute("aria-label","Remover "+file.name);remove.textContent="×";
+    remove.addEventListener("click",()=>{const transfer=new DataTransfer();[...input.files].forEach((entry,i)=>{if(i!==index)transfer.items.add(entry)});input.files=transfer.files;renderAttachmentPreviews()});
+    item.appendChild(remove);tray.appendChild(item);
+  });
+}
+$("#attachments").onchange=renderAttachmentPreviews;
 
 function setRoomMode(mode,enabled){
   if(mode==="search"){
@@ -324,7 +344,7 @@ function setRoomMode(mode,enabled){
     imageMode=enabled??!imageMode;
     $("#imageModeToggle").setAttribute("aria-pressed",String(imageMode));
     $("#imageModeToggle").classList.toggle("active",imageMode);
-    if(imageMode){setRoomMode("search",false);$("#input").placeholder="Descreva a imagem que deseja criar ou editar…";$("#liveText").textContent="Modo de geração de imagem selecionado."}
+    if(imageMode){setRoomMode("search",false);$("#input").placeholder="Descreva a imagem que deseja criar ou editar…";$("#liveText").textContent="Modo visual ativo: anexe uma referência para editar ou descreva uma imagem para criar."}
     else $("#input").placeholder="Mensagem para Jâmes…";
   }
 }
