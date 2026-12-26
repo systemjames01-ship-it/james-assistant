@@ -61,9 +61,9 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: f856fa8ecd90e4f82fb42d0732c7f723
         run: |
-          result="$(npx --yes wrangler@4 d1 execute james-memory --remote --command "SELECT name, type FROM sqlite_master WHERE name IN ('james_conversation_messages_v21','idx_james_conversation_messages_v21_session_id','james_tasks_v21','idx_james_tasks_v21_session_status','james_memories_v21','idx_james_memories_v21_session') ORDER BY type, name;")"
+          result="$(npx --yes wrangler@4 d1 execute james-memory --remote --command "SELECT name, type FROM sqlite_master WHERE name IN ('james_conversation_messages_v21','idx_james_conversation_messages_v21_session_id','james_tasks_v21','idx_james_tasks_v21_session_status','james_memories_v21','idx_james_memories_v21_session','james_missions_v21','idx_james_missions_v21_session_created') ORDER BY type, name;")"
           echo "$result"
-          for name in james_conversation_messages_v21 idx_james_conversation_messages_v21_session_id james_tasks_v21 idx_james_tasks_v21_session_status james_memories_v21 idx_james_memories_v21_session; do
+          for name in james_conversation_messages_v21 idx_james_conversation_messages_v21_session_id james_tasks_v21 idx_james_tasks_v21_session_status james_memories_v21 idx_james_memories_v21_session james_missions_v21 idx_james_missions_v21_session_created; do
             echo "$result" | grep -q "$name" || { echo "::error::Objeto D1 ausente: $name"; exit 1; }
           done
 
@@ -88,8 +88,8 @@ jobs:
             throw new Error("Resposta de saúde inesperada: " + JSON.stringify(health));
           }
           if (!health.aiConfigured) throw new Error("O Worker está online, mas a IA não está configurada.");
-          if (!health.databaseReady || !health.tasksReady || !health.memoriesReady) {
-            throw new Error("O D1 não confirmou todas as tabelas necessárias: " + JSON.stringify({ databaseReady: health.databaseReady, tasksReady: health.tasksReady, memoriesReady: health.memoriesReady }));
+          if (!health.databaseReady || !health.tasksReady || !health.memoriesReady || !health.missionsReady) {
+            throw new Error("O D1 não confirmou todas as tabelas necessárias: " + JSON.stringify({ databaseReady: health.databaseReady, tasksReady: health.tasksReady, memoriesReady: health.memoriesReady, missionsReady: health.missionsReady }));
           }
           console.log("Health check confirmado:", JSON.stringify(health));
 
@@ -115,6 +115,6 @@ jobs:
         if: always()
         run: |
           echo "Commit publicado: ${{ github.sha }}"
-          echo "Migrações: migrations/0001, 0002 e 0003 (D1 migrations apply)"
+          echo "Migrações: migrations/0001 a 0004 (D1 migrations apply)"
           echo "Worker: james-ai (commit validado em main)"
           echo "Nenhum segredo é exibido por este workflow."

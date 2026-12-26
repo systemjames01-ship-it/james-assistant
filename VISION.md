@@ -9,6 +9,10 @@ Jâmes não é um painel de efeitos visuais. É um assistente pessoal que deve a
 
 A identidade holográfica permanece fixa. Não haverá editor de cor, brilho, geometria ou órbitas; a interface deve reduzir atrito, não competir com as funções.
 
+## Princípio de autonomia e continuidade
+
+Jâmes deve trabalhar orientado ao objetivo: planejar, selecionar ferramentas disponíveis, executar etapas já autorizadas, verificar resultados e procurar alternativas diante de falhas recuperáveis. O usuário não deve precisar conduzir cada etapa de baixo risco. Missões precisam de timeouts, tentativas limitadas, fallback real, checkpoints, cancelamento e modo degradado local. Ações de alto impacto mantêm controles proporcionais ao risco. Consulte [docs/AUTONOMY_AND_RESILIENCE.md](docs/AUTONOMY_AND_RESILIENCE.md) para a especificação e os critérios de aceite.
+
 ## Os cinco pilares
 
 1. **Comunicação:** conversa natural em português do Brasil, texto em streaming, anexos e voz acionada pelo usuário.

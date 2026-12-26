@@ -35,6 +35,10 @@ Atualizado em 24/12/2026. Este documento diferencia recursos presentes, recursos
 - Compartilhamento de conversas e exportação avançada de documentos.
 - Execução de código, acesso remoto a dispositivos e controle de sistemas operacionais.
 
+## Próxima capacidade arquitetural: autonomia resiliente
+
+**Implementação inicial em branch, ainda não publicada em produção:** o Worker agora inclui um executor de missões limitado a ferramentas explicitamente permitidas (`diagnose`, pesquisa pelo Browser conectado e criação de tarefas D1), planejamento com fallback entre modelos configurados, registro persistente por sessão e checkpoints por etapa. O painel de controle recebe uma caixa para enviar um objetivo e acompanhar o resultado. A capacidade só ficará ativa após testes aprovados, migração D1 aplicada e deploy verificado. Ainda não há shell remoto, controle geral do Android/TV/câmeras nem gateway genérico de ferramentas. A especificação completa e os critérios de aceite estão em [docs/AUTONOMY_AND_RESILIENCE.md](docs/AUTONOMY_AND_RESILIENCE.md).
+
 ## Arquitetura-alvo por etapas
 1. Consolidar Núcleo, Chat e Configurações; garantir histórico e anexos.
 2. Verificar e ativar Worker, Browser e D1 em produção.
