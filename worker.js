@@ -288,14 +288,10 @@ Responda em português do Brasil por padrão. Seja natural, inteligente, objetiv
         const details = await upstream.json().catch(() => ({}));
         const code = String(details?.error?.status || details?.error?.code || upstream.status);
         failures.push({ model, attempt: attempt + 1, code });
-        const retryable = [408, 429, 500, 502, 503, 504].includes(upstream.status);
-        // A 503 indicates the current model route is unavailable: fail over immediately
-        // instead of spending the full retry budget against the same unhealthy route.
-        const failoverNow = upstream.status === 503;
+        // Libere esta rota e tente imediatamente o próximo modelo.
+        // Repetir uma resposta HTTP do provedor só acrescenta espera.
         upstream = null;
-        if (!retryable || failoverNow || attempt >= PROVIDER_RETRIES) break;
-        const wait = Math.min(RETRY_BACKOFF_MAX_MS, RETRY_BACKOFF_BASE_MS * (2 ** attempt));
-        await new Promise(resolve => setTimeout(resolve, wait));
+        break;
       }
       if (upstream?.ok) break;
     }

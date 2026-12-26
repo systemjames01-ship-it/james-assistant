@@ -223,12 +223,16 @@ async function send(t,files=[]){
   let bubble=null,fullText="",firstChunkAt=null,responseData={},speechBuffer="";
   try{
     let r=null, lastError=null;
-    for(let attempt=0;attempt<3;attempt++){
+    // O Worker já faz failover entre modelos. Não repetir respostas HTTP 429/5xx
+    // no navegador: isso acrescentava até 4,2 s antes de mostrar o erro/fallback.
+    for(let attempt=0;attempt<2;attempt++){
       try{
         r=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:t,sessionId:session,mode:"text",history,attachments,webSearch:webSearchMode,customInstructions:localStorage.getItem("james_custom_instructions")||"",responseStyle:localStorage.getItem("james_response_style")||"balanced"}),cache:"no-store"});
-        if(r.ok||![408,429,500,502,503,504].includes(r.status))break;
-      }catch(error){lastError=error}
-      await new Promise(resolve=>setTimeout(resolve,Math.min(5000,600*(2**attempt))));
+        break;
+      }catch(error){
+        lastError=error;
+        if(attempt===0) await new Promise(resolve=>setTimeout(resolve,300));
+      }
     }
     if(!r) throw Error(lastError?.message||"Falha de conexão.");
     const contentType=r.headers.get("content-type")||"";
