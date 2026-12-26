@@ -289,11 +289,10 @@ Responda em português do Brasil por padrão. Seja natural, inteligente, objetiv
         const code = String(details?.error?.status || details?.error?.code || upstream.status);
         failures.push({ model, attempt: attempt + 1, code });
         const retryable = [408, 429, 500, 502, 503, 504].includes(upstream.status);
-        // A 503 indicates the current model route is unavailable: fail over immediately
-        // instead of spending the full retry budget against the same unhealthy route.
-        const failoverNow = upstream.status === 503;
+        // Respostas HTTP de indisponibilidade fazem failover imediato para o próximo
+        // modelo. Backoff aqui só aumentava a espera sem recuperar a rota atual.
         upstream = null;
-        if (!retryable || failoverNow || attempt >= PROVIDER_RETRIES) break;
+        if (!retryable || attempt >= PROVIDER_RETRIES) break;
         const wait = Math.min(RETRY_BACKOFF_MAX_MS, RETRY_BACKOFF_BASE_MS * (2 ** attempt));
         await new Promise(resolve => setTimeout(resolve, wait));
       }
