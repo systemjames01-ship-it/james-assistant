@@ -339,7 +339,8 @@ Responda em português do Brasil por padrão. Seja natural, inteligente, objetiv
 
 
 
-const IMAGE_GENERATION_MODEL = "gemini-nano-banana-2.1";
+// Free-tier image model documented in the Google Gemini API cookbook.
+const IMAGE_GENERATION_MODEL = "gemini-3.1-flash-lite-image";
 async function handleImageGeneration(request, env, origin) {
   if (!env.GEMINI_API_KEY) return json({ ok:false, errorCode:"NO_API_KEY", error:"O serviço de geração de imagem não está configurado." },503,origin);
   let body;
@@ -351,15 +352,17 @@ async function handleImageGeneration(request, env, origin) {
   let imageParts;
   try { imageParts = parseImageAttachments(body?.attachments); }
   catch (error) { return json({ ok:false, errorCode:"INVALID_ATTACHMENT", error:error.message },400,origin); }
-  const endpoint = "https://generativelanguage.googleapis.com/v1beta/models/" + IMAGE_GENERATION_MODEL + ":generateContent?key=" + encodeURIComponent(env.GEMINI_API_KEY);
+  const endpoint = "https://generativelanguage.googleapis.com/v1beta/models/" + IMAGE_GENERATION_MODEL + ":generateContent";
+  const aspectRatio = ["1:1","3:2","2:3","4:3","3:4","16:9","9:16"].includes(body?.aspectRatio)
+    ? body.aspectRatio : "16:9";
   let upstream;
   try {
     upstream = await fetch(endpoint,{
       method:"POST",
-      headers:{"Content-Type":"application/json"},
+      headers:{"Content-Type":"application/json","x-goog-api-key":env.GEMINI_API_KEY},
       body:JSON.stringify({
         contents:[{role:"user",parts:[{text:prompt},...imageParts]}],
-        generationConfig:{responseModalities:["TEXT","IMAGE"],imageConfig:{aspectRatio:"16:9"}}
+        generationConfig:{responseModalities:["TEXT","IMAGE"],imageConfig:{aspectRatio}}
       }),
       signal:AbortSignal.timeout(90000)
     });
