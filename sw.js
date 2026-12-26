@@ -1,5 +1,5 @@
-const CACHE="james-v100";
-const SHELL=["./","./index.html","./james.css?v=10.0","./james.js?v=10.0","./james-world.css?v=10.0","./james-world.js?v=10.0","./james-suite.css?v=10.0","./james-desktop.css?v=10.0","./james-desktop.js?v=10.0","./manifest.webmanifest","./icons/james-icon.svg"];
+const CACHE="james-v101";
+const SHELL=["./","./index.html","./james.css?v=10.3","./james.js?v=10.0","./james-world.css?v=10.0","./james-hologram.css?v=2.0","./james-reactor-3d.css?v=1.1","./james-energy-orb.css?v=4.0","./james-command-deck.css?v=1.0","./james-suite.css?v=10.0","./james-desktop.css?v=10.0","./james-world.js?v=11.0" ,"./james-desktop.js?v=11.0","./manifest.webmanifest","./icons/james-icon.svg"];
 self.addEventListener("install",event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(SHELL)).then(()=>self.skipWaiting())));
 self.addEventListener("activate",event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key.startsWith("james-")&&key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim())));
 self.addEventListener("fetch",event=>{

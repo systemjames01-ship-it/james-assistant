@@ -1,0 +1,98 @@
+/* JÂMES 8.0 — single-screen orbital command deck */
+:root{scroll-behavior:smooth}
+.tabs{display:none!important}
+#core.view.active{display:block!important}
+#chat.view,#control.view{display:none!important}
+#core .hero-grid{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:14px;align-items:center}
+#core .core-stage{border:1px solid rgba(111,226,249,.24);background:radial-gradient(ellipse at 50% 45%,rgba(13,88,116,.12),transparent 62%);box-shadow:inset 0 0 48px rgba(52,211,242,.035);overflow:visible}
+#core .stage-head,#core .stage-footer{border-color:rgba(125,224,245,.22);color:rgba(164,226,239,.72)}
+#core .holo{height:510px;min-height:510px;position:relative;isolation:isolate;overflow:hidden;background:radial-gradient(ellipse at 50% 50%,rgba(18,112,146,.2),rgba(3,22,34,.12) 38%,transparent 72%)}
+#core .grid-disc{width:470px;height:470px;opacity:.28;bottom:-115px}
+#core .orbit,#core .crosshair,#core .beam,#core .reticle{display:none!important}
+#core .data-tag{display:none!important}
+#core .arc-reactor.arc-hologram{width:min(270px,38vw)!important;z-index:3}
+.orbital-dock{position:absolute;inset:0;z-index:8;pointer-events:none}
+.orbital-tool{position:absolute;display:flex;align-items:center;justify-content:center;gap:7px;width:106px;min-height:42px;padding:6px 8px;pointer-events:auto;border:1px solid rgba(130,232,251,.48);border-radius:2px;background:rgba(2,20,31,.56);color:#dffcff;box-shadow:0 0 16px rgba(46,201,235,.1),inset 0 0 14px rgba(72,220,245,.055);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);font-family:inherit;font-size:8px;font-weight:700;line-height:1.1;letter-spacing:1px;cursor:pointer;transition:background .18s,border-color .18s,box-shadow .18s}
+.orbital-tool span{font-size:16px;color:#baf7ff;text-shadow:0 0 10px #48dfff}
+.orbital-tool b{font-size:7px;letter-spacing:1px}
+.orbital-tool:hover,.orbital-tool:focus-visible{background:rgba(33,133,161,.32);border-color:#d7fcff;box-shadow:0 0 20px rgba(71,221,255,.32);outline:none}
+.tool-web{left:4%;top:13%}.tool-image{right:4%;top:13%}
+.tool-files{left:1%;top:46%}.tool-voice{right:1%;top:46%}
+.tool-vision{left:4%;bottom:13%}.tool-lab{right:4%;bottom:13%}
+.tool-device{left:calc(50% - 53px);top:2%}
+.tool-safety{left:calc(50% - 53px);bottom:2%}
+.core-utility-rail{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;padding:9px 8px 12px;border-top:1px solid rgba(124,224,245,.16);border-bottom:1px solid rgba(124,224,245,.16)}
+.core-utility-rail button{display:flex;align-items:center;gap:6px;padding:8px 12px;border:1px solid rgba(129,231,249,.34);background:rgba(3,23,35,.38);color:#c9f8ff;font-size:7px;letter-spacing:1px;cursor:pointer}
+.core-utility-rail button span{font-size:13px;color:#9ceeff}
+#core .mission{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-content:center}
+#core .mission .primary{grid-column:1/-1}
+#core .mission .metrics{grid-column:1/-1}
+#core .mission .visual{grid-column:1/-1}
+#core .panel,#core .metrics>div{background:rgba(2,18,29,.22);border-color:rgba(128,225,246,.2)}
+#core .main-command,#core .secondary-command{min-height:42px}
+#core .livebar{margin:10px 0 14px}
+.james-chat-dock{width:100%;margin:12px 0 22px;min-width:0}
+.james-chat-dock .room-chat{display:flex!important;flex-direction:column;width:100%;height:auto;min-height:570px;max-height:none;border:1px solid rgba(133,231,250,.26);background:rgba(2,16,26,.3);box-shadow:inset 0 0 34px rgba(45,205,235,.045)}
+.james-chat-dock .room-chat-head{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:10px 12px;border-bottom:1px solid rgba(137,231,249,.22)}
+.james-chat-dock .room-chat-head>div:first-child{min-width:0}
+.james-chat-dock .room-chat-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px}
+.james-chat-dock .room-chat-actions #newChat{display:inline-flex}
+.james-chat-dock .chat-history-panel{grid-column:1/-1;display:grid;grid-template-columns:auto minmax(110px,220px) minmax(0,1fr);align-items:center;gap:8px;padding:7px 0 0;border:0}
+.james-chat-dock .chat-history-top{gap:8px}
+.james-chat-dock .chat-history-list{display:flex;gap:5px;max-height:42px;overflow:auto}
+.james-chat-dock .chat-history-item{min-width:100px;max-width:180px;padding:6px;border:1px solid rgba(130,225,244,.18)}
+.james-chat-dock .messages{flex:1;min-height:270px;max-height:420px;overflow:auto}
+.james-chat-dock .composer-wrap{position:sticky;bottom:0;z-index:2;background:rgba(2,16,26,.72);backdrop-filter:blur(12px)}
+.james-chat-dock .composer-tools{display:flex;flex-wrap:wrap;gap:6px}
+.james-chat-dock .composer-tools button,.james-chat-dock .attach-label{font-size:7px;padding:8px}
+.james-chat-dock .composer{display:flex;gap:8px}
+.james-chat-dock .composer textarea{min-height:48px}
+.james-chat-dock .room-channel-label{font-size:7px}
+.james-chat-dock .room-chat-head h2{font-size:18px}
+.james-window-launcher{display:none!important}
+#jamesSpaceDock{display:none!important}
+#jamesSpacePanel{z-index:90}
+.james-window-layer{z-index:100}
+.james-window{z-index:101}
+.james-window-content{overflow:auto}
+@media(max-width:850px){
+ #core .hero-grid{grid-template-columns:1fr;gap:10px}
+ #core .holo{height:410px;min-height:410px}
+ #core .arc-reactor.arc-hologram{width:min(205px,54vw)!important}
+ .orbital-tool{width:78px;min-height:37px;padding:5px 4px;gap:4px}
+ .orbital-tool span{font-size:14px}.orbital-tool b{font-size:6px}
+ .tool-web{left:1%;top:13%}.tool-image{right:1%;top:13%}
+ .tool-files{left:0;top:46%}.tool-voice{right:0;top:46%}
+ .tool-vision{left:1%;bottom:13%}.tool-lab{right:1%;bottom:13%}
+ .tool-device{left:calc(50% - 39px);top:1%}
+ .tool-safety{left:calc(50% - 39px);bottom:1%}
+ #core .mission{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #core .mission .primary{grid-column:1/-1}
+ #core .mission .metrics{grid-column:1/-1}
+ #core .mission .visual{grid-column:1/-1}
+ .james-chat-dock .room-chat{min-height:540px}
+ .james-chat-dock .room-chat-head{grid-template-columns:1fr}
+ .james-chat-dock .room-chat-actions{justify-content:flex-start}
+ .james-chat-dock .chat-history-panel{grid-template-columns:auto minmax(90px,1fr);gap:6px}
+ .james-chat-dock .chat-history-list{grid-column:1/-1}
+}
+@media(max-width:430px){
+ .app{padding:12px 9px 32px}
+ .topbar{gap:7px;align-items:center}
+ .brand h1{font-size:34px}
+ .statusline{font-size:6px;letter-spacing:1px}
+ #core .holo{height:390px;min-height:390px}
+ #core .arc-reactor.arc-hologram{width:180px!important}
+ .orbital-tool{width:70px;min-height:34px}
+ .tool-web,.tool-image{top:12%}.tool-files,.tool-voice{top:45%}.tool-vision,.tool-lab{bottom:12%}
+ .core-utility-rail{gap:5px;padding:7px 3px}
+ .core-utility-rail button{padding:7px 8px;font-size:6px}
+ .james-chat-dock .room-chat{min-height:520px}
+ .james-chat-dock .room-chat-head h2{font-size:16px}
+ .james-chat-dock .room-chat-actions #roomConnection{font-size:6px}
+ .james-chat-dock .composer-tools{gap:4px}
+ .james-chat-dock .composer-tools button,.james-chat-dock .attach-label{font-size:6px;padding:7px 5px}
+ .james-chat-dock .composer button{min-width:72px;font-size:8px}
+ .james-chat-dock .composer-foot{font-size:5px}
+}
+@media(prefers-reduced-motion:reduce){.orbital-tool{transition:none}}
