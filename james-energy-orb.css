@@ -1,91 +1,51 @@
-/* JÂMES — volumetric ARC energy sphere / Stark-lab holographic projection */
-.arc-hologram{
- position:relative!important;display:grid!important;place-items:center!important;isolation:isolate!important;overflow:visible!important;
- filter:drop-shadow(0 0 30px rgba(32,185,255,.55))!important
+/* JÂMES — SIMPLE ARC CHEST REACTOR / BLUE HOLOGRAM
+   One compact circular reactor. No floating plasma globe, no orbital HUD rings. */
+.arc-reactor.arc-hologram{
+ position:relative!important;width:min(300px,76vw)!important;height:auto!important;aspect-ratio:1!important;
+ display:grid!important;place-items:center!important;overflow:visible!important;isolation:isolate!important;
+ filter:drop-shadow(0 0 16px rgba(55,205,255,.55))!important;animation:none!important;
+ background:none!important;
 }
-.arc-hologram:before{
- content:"";position:absolute;width:112%;aspect-ratio:1;border-radius:50%;z-index:0;pointer-events:none;
- background:radial-gradient(circle,rgba(92,225,255,.18),rgba(25,147,255,.08) 38%,transparent 69%);
- filter:blur(20px);animation:arcAura 4s ease-in-out infinite
+.arc-reactor.arc-hologram:before{
+ content:"";position:absolute;inset:5%;border-radius:50%;pointer-events:none;z-index:0;
+ border:1px solid rgba(115,230,255,.48);
+ box-shadow:0 0 12px rgba(53,204,255,.32),inset 0 0 14px rgba(53,204,255,.18);
 }
-.arc-hologram:after{
- content:"";position:absolute;width:118%;height:35%;border:1px solid rgba(125,236,255,.42);border-radius:50%;
- transform:rotateX(68deg) rotate(-16deg);z-index:1;pointer-events:none;
- box-shadow:0 0 16px rgba(58,203,255,.26),inset 0 0 14px rgba(58,203,255,.14);
- animation:arcOrbit 12s linear infinite
+.arc-reactor.arc-hologram:after{
+ content:"";position:absolute;inset:12%;border-radius:50%;pointer-events:none;z-index:1;
+ border:2px solid rgba(120,233,255,.72);
+ box-shadow:0 0 10px rgba(71,210,255,.58),inset 0 0 12px rgba(71,210,255,.22);
+ background:repeating-conic-gradient(from 0deg,rgba(130,237,255,.7) 0deg 1deg,transparent 1deg 30deg);
+ mask:radial-gradient(circle,transparent 0 70%,#000 71% 73%,transparent 74%);
 }
-.arc-hologram .energy-orb{
- position:relative;z-index:2;width:min(66vw,340px);aspect-ratio:1;border-radius:50%;isolation:isolate;overflow:visible;
+.arc-reactor.arc-hologram .energy-orb{
+ position:relative!important;z-index:2!important;width:68%!important;height:68%!important;aspect-ratio:1!important;
+ border-radius:50%!important;overflow:hidden!important;isolation:isolate!important;
+ border:2px solid rgba(194,249,255,.95)!important;
  background:
-  radial-gradient(ellipse at 34% 27%,rgba(255,255,255,.98) 0 1.5%,rgba(222,252,255,.92) 3%,rgba(116,226,255,.52) 9%,transparent 24%),
-  radial-gradient(ellipse at 50% 51%,#f1ffff 0 3%,#c5f8ff 6%,#70e5ff 12%,#1aaeff 23%,rgba(0,103,220,.72) 38%,rgba(0,52,126,.32) 55%,transparent 72%);
- box-shadow:inset -20px -18px 38px rgba(0,25,84,.38),inset 12px 10px 30px rgba(220,252,255,.24),
- 0 0 18px rgba(194,250,255,.85),0 0 48px rgba(37,185,255,.88),0 0 105px rgba(0,116,255,.48);
- animation:orbLevitate 5.4s ease-in-out infinite,orbRadiance 3.8s ease-in-out infinite
+  radial-gradient(circle at 50% 50%,#fff 0 8%,#e8ffff 10%,#9bf1ff 18%,#36c9ff 30%,#087fce 43%,#06416f 57%,#031a36 69%,#010b19 76%)!important;
+ box-shadow:0 0 8px #fff,0 0 18px rgba(122,232,255,.95),0 0 38px rgba(25,167,255,.8),inset 0 0 20px rgba(219,252,255,.72)!important;
+ animation:reactorPulse 3.2s ease-in-out infinite!important;
 }
-.arc-hologram .energy-orb:before{
- content:"";position:absolute;inset:3%;border-radius:50%;overflow:hidden;
- background:
-  conic-gradient(from 15deg,transparent 0 8%,rgba(150,242,255,.05) 12%,rgba(224,255,255,.8) 15%,rgba(25,172,255,.12) 19%,transparent 27% 43%,rgba(66,203,255,.7) 48%,transparent 55% 72%,rgba(185,250,255,.65) 78%,transparent 86%),
-  repeating-radial-gradient(ellipse at 48% 52%,transparent 0 11px,rgba(167,245,255,.16) 12px,transparent 14px 23px);
- mix-blend-mode:screen;filter:blur(2px);opacity:.9;animation:plasmaFlow 13s linear infinite
+.arc-reactor.arc-hologram .energy-orb:before{
+ content:"";position:absolute;inset:13%;border-radius:50%;border:1px solid rgba(220,252,255,.95);
+ box-shadow:0 0 8px rgba(160,242,255,.9),inset 0 0 10px rgba(150,236,255,.7);
+ background:radial-gradient(circle,rgba(255,255,255,.98) 0 10%,rgba(193,249,255,.86) 13%,rgba(39,185,255,.26) 35%,transparent 66%);
 }
-.arc-hologram .energy-orb:after{
- content:"";position:absolute;inset:11%;border-radius:50%;border:1px solid rgba(194,249,255,.56);
- box-shadow:inset 0 0 26px rgba(69,194,255,.32),0 0 24px rgba(92,219,255,.32);
- background:radial-gradient(circle at 40% 35%,rgba(255,255,255,.14),transparent 45%);
+.arc-reactor.arc-hologram .energy-orb:after{
+ content:"";position:absolute;inset:3%;border-radius:50%;border:1px solid rgba(164,242,255,.72);
+ background:repeating-conic-gradient(from 0deg,rgba(209,251,255,.7) 0deg 1deg,transparent 1deg 45deg);
+ mask:radial-gradient(circle,transparent 0 58%,#000 60% 63%,transparent 65%);
 }
-.arc-hologram .orb-plasma{
- position:absolute;inset:15%;border-radius:50%;
- background:conic-gradient(from 90deg,transparent 0 12%,rgba(45,192,255,.05) 18%,rgba(188,250,255,.88) 23%,rgba(38,165,255,.08) 29%,transparent 40% 58%,rgba(87,221,255,.78) 67%,transparent 76% 88%,rgba(190,250,255,.65) 94%,transparent);
- filter:blur(9px);mix-blend-mode:screen;animation:plasmaFlow 8s linear infinite reverse
+.arc-reactor.arc-hologram .reactor-center{
+ position:absolute;z-index:3;left:50%;top:50%;width:19%;height:19%;transform:translate(-50%,-50%);
+ border-radius:50%;background:#f4ffff;box-shadow:0 0 9px 3px #fff,0 0 24px 9px #8ceaff,0 0 48px 15px rgba(37,170,255,.9);
 }
-.arc-hologram .orb-filament{position:absolute;inset:7%;border:2px solid transparent;border-top-color:rgba(222,253,255,.95);border-left-color:rgba(48,187,255,.7);border-radius:50%;filter:drop-shadow(0 0 8px #62ddff);mix-blend-mode:screen}
-.arc-hologram .filament-a{transform:rotate(28deg) scaleX(.78);animation:filamentDrift 9s linear infinite}
-.arc-hologram .filament-b{inset:13%;transform:rotate(-52deg) scaleY(.82);border-top-color:rgba(65,194,255,.82);border-right-color:rgba(220,252,255,.8);animation:filamentDrift 12s linear infinite reverse}
-.arc-hologram .orb-shell{position:absolute;inset:20%;border:1px solid rgba(210,251,255,.42);border-radius:50%;box-shadow:inset 0 0 28px rgba(63,193,255,.28),0 0 24px rgba(76,210,255,.34)}
-.arc-hologram .orb-scan{position:absolute;left:-9%;right:-9%;top:49%;height:2px;z-index:4;background:linear-gradient(90deg,transparent,rgba(91,220,255,.18),#fff,rgba(91,220,255,.2),transparent);box-shadow:0 0 20px 6px rgba(39,177,255,.58);animation:orbScan 4.2s ease-in-out infinite}
-.arc-hologram .orb-particle{position:absolute;width:5px;height:5px;border-radius:50%;background:#f1ffff;box-shadow:0 0 13px 4px #36bfff;z-index:5}
-.arc-hologram .particle-a{top:16%;left:25%;animation:particlePulse 2.2s infinite}
-.arc-hologram .particle-b{right:15%;top:43%;animation:particlePulse 1.7s .5s infinite}
-.arc-hologram .particle-c{left:35%;bottom:12%;animation:particlePulse 2.5s .8s infinite}
-.arc-hologram #avatarState{position:absolute;z-index:6;bottom:-34px;left:0;right:0;text-align:center;color:#dffcff!important;font-size:8px;letter-spacing:4px;text-shadow:0 0 12px #26bfff,0 0 25px #26bfff}
-@keyframes orbLevitate{0%,100%{transform:translateY(0) scale(.98)}50%{transform:translateY(-8px) scale(1.015)}}
-@keyframes orbRadiance{0%,100%{filter:brightness(.92)}50%{filter:brightness(1.28)}}
-@keyframes plasmaFlow{to{transform:rotate(360deg)}}
-@keyframes filamentDrift{to{rotate:360deg}}
-@keyframes orbScan{0%,100%{opacity:.22;transform:scaleX(.62)}50%{opacity:1;transform:scaleX(1)}}
-@keyframes particlePulse{0%,100%{opacity:.22;transform:scale(.65)}50%{opacity:1;transform:scale(1.55)}}
-@keyframes arcAura{0%,100%{opacity:.55;transform:scale(.92)}50%{opacity:1;transform:scale(1.08)}}
-@keyframes arcOrbit{to{transform:rotateX(68deg) rotate(344deg)}}
-@media(max-width:700px){.arc-hologram .energy-orb{width:min(70vw,285px)}}
-@media(prefers-reduced-motion:reduce){.arc-hologram:before,.arc-hologram:after,.arc-hologram .energy-orb,.arc-hologram .orb-plasma,.arc-hologram .orb-filament,.arc-hologram .orb-scan,.arc-hologram .orb-particle{animation:none!important}}
-
-
-/* JÂMES — Stark laboratory projection: volumetric ARC sphere + holographic HUD */
-.arc-hologram{
- background:
-  radial-gradient(circle,transparent 0 55.8%,rgba(142,241,255,.42) 56%,rgba(39,176,255,.12) 56.35%,transparent 56.8% 66.8%,rgba(103,224,255,.34) 67%,rgba(28,151,255,.1) 67.3%,transparent 67.8% 78.5%,rgba(104,225,255,.25) 78.8%,transparent 79.2%),
-  repeating-conic-gradient(from 2deg,transparent 0deg 7deg,rgba(120,229,255,.34) 7.15deg 7.45deg,transparent 7.6deg 15deg);
- background-blend-mode:screen;
-}
-.arc-hologram:after{
- width:124%;height:39%;
- border-color:rgba(151,244,255,.62);
- box-shadow:0 0 20px rgba(58,203,255,.38),inset 0 0 18px rgba(58,203,255,.2),0 0 42px rgba(0,139,255,.16);
-}
-.arc-hologram .energy-orb{
- border:1px solid rgba(190,249,255,.55);
- box-shadow:inset -20px -18px 38px rgba(0,25,84,.38),inset 12px 10px 30px rgba(220,252,255,.32),
- 0 0 22px rgba(224,255,255,.95),0 0 54px rgba(37,185,255,.95),0 0 118px rgba(0,116,255,.58);
-}
-.arc-hologram .orb-shell{
- inset:17%;border:1px solid rgba(222,253,255,.58);
- box-shadow:inset 0 0 34px rgba(63,193,255,.36),0 0 30px rgba(76,210,255,.48);
-}
-.arc-hologram .orb-scan{
- height:2px;box-shadow:0 0 24px 8px rgba(39,177,255,.68);
-}
-@media(max-width:700px){
- .arc-hologram{background-size:100% 100%,100% 100%}
-}
+.arc-reactor.arc-hologram .reactor-ring{position:absolute;inset:20%;border:1px solid rgba(210,251,255,.85);border-radius:50%;box-shadow:0 0 8px rgba(104,224,255,.75)}
+.arc-reactor.arc-hologram .reactor-ring-b{inset:29%;border-color:rgba(122,232,255,.72)}
+.arc-reactor.arc-hologram .reactor-spokes{position:absolute;inset:8%;border-radius:50%;background:repeating-conic-gradient(rgba(186,247,255,.78) 0deg 1.2deg,transparent 1.2deg 45deg);mask:radial-gradient(circle,transparent 0 68%,#000 69% 73%,transparent 74%)}
+.arc-reactor.arc-hologram #avatarState{position:absolute!important;left:50%!important;bottom:-20px!important;transform:translateX(-50%)!important;z-index:5;color:#dffcff!important;font-size:8px!important;letter-spacing:3px!important;text-shadow:0 0 10px #28c9ff;white-space:nowrap}
+.arc-reactor.arc-hologram .arc-reactor-art,.arc-reactor.arc-hologram .reactor-3d-canvas{display:none!important}
+@keyframes reactorPulse{0%,100%{filter:brightness(.92);box-shadow:0 0 8px #fff,0 0 18px rgba(122,232,255,.85),0 0 34px rgba(25,167,255,.72),inset 0 0 18px rgba(219,252,255,.65)}50%{filter:brightness(1.22);box-shadow:0 0 11px #fff,0 0 24px rgba(122,232,255,1),0 0 46px rgba(25,167,255,.95),inset 0 0 25px rgba(219,252,255,.85)}}
+@media(max-width:430px){.arc-reactor.arc-hologram{width:min(270px,76vw)!important}}
+@media(prefers-reduced-motion:reduce){.arc-reactor.arc-hologram .energy-orb{animation:none!important}}
