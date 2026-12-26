@@ -90,7 +90,7 @@ try {
     if (await page.locator(`a[href="tel:${number}"]`).count() !== 1) throw new Error("Atalho de emergência ausente: " + number);
   }
   if (await page.locator("[data-open=appearance]").count()) throw new Error("O editor de aparência não foi removido.");
-  if (await page.locator("[data-open=safety]").count() !== 1) throw new Error("O atalho de emergência não está disponível na dock.");
+  if (await page.locator("[data-room-tool=safety]").count() !== 1) throw new Error("O atalho de emergência não está no painel orbital.");
 
   await page.locator("#power").click();
   await page.locator("#listen").click();
@@ -119,7 +119,7 @@ try {
   });
 
   // Open the portable device lab without requesting hardware permissions.
-  await page.locator('[data-open="device"]').click();
+  await page.locator('[data-room-tool="device"]').click();
   await page.locator("#deviceCamera").waitFor({ state: "attached" });
   await page.locator('[data-device="location"]').waitFor({ state: "attached" });
   await page.locator('[data-device="bluetooth"]').waitFor({ state: "attached" });
