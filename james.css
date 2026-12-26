@@ -250,3 +250,16 @@ body{background:radial-gradient(ellipse at 52% 38%,#0a2c42 0,#041523 34%,#02070d
 @keyframes holoScan{0%{transform:translateY(-150px);opacity:0}15%,80%{opacity:.9}100%{transform:translateY(150px);opacity:0}}
 @media(max-width:430px){.arc-hologram{width:min(340px,88vw)!important}}
 @media(prefers-reduced-motion:reduce){.arc-hologram *{animation:none!important}}
+
+
+/* Jâmes image workbench: preview and manage visual inputs before sending. */
+.image-preview-tray{display:flex;gap:8px;flex-wrap:wrap;padding:8px 2px 10px;border-bottom:1px solid #123e50;margin-bottom:8px}
+.image-preview-tray[hidden]{display:none}
+.image-preview-item{position:relative;display:flex;align-items:center;gap:8px;min-width:0;max-width:220px;padding:6px 26px 6px 6px;border:1px solid #1b6076;background:linear-gradient(120deg,#082432,#04131d);box-shadow:inset 0 0 14px #20dfff0b}
+.image-preview-item img{width:48px;height:48px;flex:0 0 48px;object-fit:cover;border:1px solid #286d80;background:#02090e}
+.image-preview-file-icon{width:48px;height:48px;display:grid;place-items:center;flex:0 0 48px;border:1px solid #286d80;background:#092b3a;color:#91effa;font-size:10px;font-weight:800;letter-spacing:1px}
+.image-preview-meta{display:grid;gap:4px;min-width:0}
+.image-preview-meta b{max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#c8faff;font-size:8px;font-weight:600}
+.image-preview-meta small{color:#6397a5;font-size:7px}
+.image-preview-remove{position:absolute;right:4px;top:4px;width:19px;height:19px;border:1px solid #28677b;background:#061925;color:#a5f6ff;font-size:14px;line-height:1;cursor:pointer}
+@media(max-width:430px){.image-preview-item{max-width:100%;flex:1 1 145px}.image-preview-meta b{max-width:105px}}
