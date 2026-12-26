@@ -123,3 +123,47 @@ input::placeholder,textarea::placeholder{color:rgba(150,207,220,.58)!important}
 @media(prefers-reduced-motion:reduce){
  .arc-hologram *,.orbit,.visual-orb:after,.room-visual-card svg,.holo-blueprint svg{animation:none!important}
 }
+
+/* CINEMATIC ARC REACTOR — volumetric suspended projection */
+.holo{height: min(610px,66vw)!important;min-height:390px!important;isolation:isolate!important;
+ background:radial-gradient(ellipse at 50% 47%,rgba(33,184,220,.16),transparent 31%),
+ radial-gradient(ellipse at 50% 90%,rgba(22,111,151,.13),transparent 55%),transparent!important}
+.arc-reactor{width:min( min(470px,74vw), 100%)!important;aspect-ratio:1;position:relative;display:grid;place-items:center;isolation:isolate}
+.arc-reactor:before{content:"";position:absolute;inset:9%;border-radius:50%;
+ background:radial-gradient(circle,rgba(123,244,255,.13),rgba(27,175,218,.045) 42%,transparent 72%);
+ filter:blur(20px);animation:arcFieldPulse 4.8s ease-in-out infinite}
+.arc-reactor:after{content:"";position:absolute;inset:2%;border:1px solid rgba(154,245,255,.15);border-radius:50%;
+ box-shadow:0 0 35px rgba(77,222,255,.12),inset 0 0 35px rgba(77,222,255,.08);transform:rotateX(66deg) scaleY(.72);
+ animation:arcProjectionTilt 9s ease-in-out infinite}
+.arc-reactor-art{width:100%!important;height:100%!important;overflow:visible;position:relative;z-index:2;
+ filter:drop-shadow(0 0 9px rgba(82,229,255,.88)) drop-shadow(0 0 28px rgba(37,179,255,.38))!important;
+ animation:arcHover 5s ease-in-out infinite}
+.arc-triangle{transform-box:fill-box;transform-origin:center;animation:arcTriPulse 3.6s ease-in-out infinite}
+.arc-coils{transform-box:fill-box;transform-origin:center;animation:arcSpin 24s linear infinite}
+.arc-sweep{animation:arcSweep 4.5s linear infinite}
+.arc-hologram #avatarState{position:absolute;z-index:4;bottom:-2px;font-size:8px;letter-spacing:4px;color:#e9ffff!important;text-shadow:0 0 9px #8af5ff,0 0 24px #25cfff!important}
+.orbit-1,.orbit-2,.orbit-3,.orbit-4{opacity:.36!important;border-color:rgba(129,239,255,.32)!important}
+.grid-disc{opacity:.24!important}
+.crosshair{opacity:.35!important}
+.data-tag{background:rgba(0,11,20,.1)!important;border-left-color:rgba(170,247,255,.6)!important;backdrop-filter:blur(2px)!important}
+.core-stage,.panel,.metrics>div,.control-card,.room-left,.room-chat,.room-right,.room-visual-card,.holo-blueprint,.chat-history-panel,.messages,.composer,.room-system-readout,.room-tool,.room-mini-grid button{
+ background:transparent!important;background-image:none!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+ border-color:rgba(126,228,247,.17)!important;border-radius:0!important
+}
+.panel,.control-card,.room-left,.room-chat,.room-right{border-top:1px solid rgba(153,241,255,.2)!important}
+.metrics>div{border:0!important;border-left:1px solid rgba(153,241,255,.24)!important}
+.main-command,.secondary-command,.small-button,.wide-button,.danger-button,.composer button,.composer-tools button,.attach-label,.room-tool,.room-mini-grid button,#jamesSpaceDock button{
+ background:transparent!important;box-shadow:0 0 12px rgba(65,218,255,.07)!important;border-radius:0!important;
+ border:1px solid rgba(139,237,255,.42)!important
+}
+.tab{background:transparent!important;border-radius:0!important}
+.msg,.msg.user{background:rgba(37,169,201,.045)!important;backdrop-filter:blur(1px)!important}
+.room-visual-card svg,.holo-blueprint svg{filter:drop-shadow(0 0 9px rgba(105,231,255,.82))!important}
+@keyframes arcFieldPulse{0%,100%{opacity:.55;transform:scale(.94)}50%{opacity:1;transform:scale(1.05)}}
+@keyframes arcProjectionTilt{0%,100%{transform:rotateX(66deg) scaleY(.72) rotateZ(-5deg)}50%{transform:rotateX(66deg) scaleY(.72) rotateZ(5deg)}}
+@keyframes arcHover{0%,100%{transform:translateY(0) rotate(-.4deg)}50%{transform:translateY(-7px) rotate(.4deg)}}
+@keyframes arcTriPulse{0%,100%{opacity:.7;filter:drop-shadow(0 0 3px #6ceeff)}50%{opacity:1;filter:drop-shadow(0 0 12px #cfffff)}}
+@keyframes arcSpin{to{transform:rotate(360deg)}}
+@keyframes arcSweep{0%{transform:translateY(-175px);opacity:0}15%{opacity:.8}85%{opacity:.8}100%{transform:translateY(175px);opacity:0}}
+@media(max-width:700px){.holo{min-height:340px!important;height:390px!important}.arc-reactor{width:min(88vw,390px)!important}}
+@media(prefers-reduced-motion:reduce){.arc-reactor:before,.arc-reactor:after,.arc-reactor-art,.arc-triangle,.arc-coils,.arc-sweep{animation:none!important}}
