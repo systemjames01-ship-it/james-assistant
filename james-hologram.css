@@ -1,0 +1,125 @@
+/* JÂMES — FULL LAB HOLOGRAM MODE
+   Replaces solid colored UI cards with translucent projected interfaces. */
+:root{
+ --cyan:#a9f8ff;--cyan2:#65dff5;--ice:#e8fdff;--dim:#78aeba;
+ --panel:rgba(5,22,32,.16);--line:rgba(139,239,255,.28);--glow:rgba(86,226,255,.16);
+ color-scheme:dark;
+}
+html,body{background:#01060b!important}
+body{
+ background:
+  radial-gradient(ellipse at 50% 42%,rgba(21,111,139,.13),transparent 48%),
+  radial-gradient(ellipse at 50% 100%,rgba(20,102,126,.08),transparent 52%),
+  #01060b!important;
+}
+.space{opacity:.26!important}
+.noise{opacity:.13!important}
+.frame{opacity:.32!important;border-color:rgba(117,232,255,.28)!important}
+.app{isolation:isolate}
+.topbar,.statusline,.tabs,.hero-grid,.room-workspace,.section-title,.control-grid{filter:drop-shadow(0 0 10px rgba(53,213,244,.08))}
+.brand-mark span{background:linear-gradient(180deg,#efffff,#62dff7)!important;box-shadow:0 0 10px #62eaff,0 0 24px #36dfff55!important}
+.brand h1{background:none!important;color:#e8fdff!important;text-shadow:0 0 8px #8cefff,0 0 24px #3bdfff88!important}
+.eyebrow,.statusline,.stage-head,.stage-footer,.panel-label,.room-panel-heading,.room-channel-label,
+.blueprint-caption,.composer-foot,.room-system-readout span{color:rgba(156,225,238,.7)!important}
+.power,.tab,.core-stage,.panel,.metrics>div,.livebar,.control-card,.messages,.composer,
+.room-left,.room-chat,.room-right,.room-chat-head,.room-visual-card,.room-system-readout,
+.holo-blueprint,.room-mini-grid button,.chat-history-panel,.chat-history-list,
+.room-tool,.room-panel-heading,.visual #visualStage,.composer-wrap,.js-space-status article,
+.js-space-note,.js-space-head,.js-space-notes textarea{
+ background:rgba(3,17,27,.13)!important;
+ background-image:none!important;
+ border-color:rgba(133,231,250,.24)!important;
+ box-shadow:inset 0 0 22px rgba(80,218,245,.035),0 0 18px rgba(37,194,230,.045)!important;
+ backdrop-filter:blur(9px) saturate(115%);
+ -webkit-backdrop-filter:blur(9px) saturate(115%);
+}
+.core-stage,.panel,.control-card,.room-left,.room-chat,.room-right,.room-visual-card,
+.holo-blueprint,.room-mini-grid button,.room-tool,.chat-history-panel,.messages,.composer{
+ border-radius:2px!important;
+}
+.holo{
+ background:
+  radial-gradient(ellipse at 50% 50%,rgba(44,207,239,.11),transparent 38%),
+  linear-gradient(90deg,transparent 49.9%,rgba(115,233,255,.07) 50%,transparent 50.1%),
+  linear-gradient(transparent 49.9%,rgba(115,233,255,.07) 50%,transparent 50.1%),
+  rgba(0,8,15,.12)!important;
+}
+.grid-disc{opacity:.42!important}
+.orbit{border-color:rgba(139,241,255,.38)!important;filter:drop-shadow(0 0 4px #4bdfff66)}
+.crosshair{border-color:rgba(145,239,255,.23)!important}
+.crosshair:before,.crosshair:after,.beam{background:rgba(145,239,255,.23)!important}
+.data-tag{
+ background:rgba(2,17,27,.16)!important;
+ border-left:1px solid rgba(160,245,255,.62)!important;
+ color:rgba(158,226,239,.8)!important;
+ box-shadow:0 0 14px rgba(48,215,245,.07)!important;
+ backdrop-filter:blur(8px);
+}
+.data-tag b,.stage-footer b,.stage-head b,.metrics strong{color:#dffcff!important;text-shadow:0 0 9px #52dfff88}
+.status-big{color:#eaffff!important;text-shadow:0 0 8px #70eaff,0 0 22px #36cfff88!important}
+.main-command,.secondary-command,.small-button,.wide-button,.danger-button,
+.composer-tools button,.attach-label,.composer button,.room-tool,.room-mini-grid button,
+.chat-history-top button,.room-chat-actions button,.js-space-action,#jamesSpaceDock button{
+ background:rgba(5,28,40,.18)!important;
+ background-image:none!important;
+ color:#d9fbff!important;
+ border:1px solid rgba(142,236,255,.38)!important;
+ border-radius:2px!important;
+ box-shadow:inset 0 0 15px rgba(71,219,245,.05),0 0 12px rgba(71,219,245,.07)!important;
+}
+button:hover,.room-mini-grid button:hover,.room-tool:hover{
+ background:rgba(77,214,244,.12)!important;
+ border-color:rgba(190,250,255,.8)!important;
+ box-shadow:0 0 16px rgba(73,221,255,.2)!important;
+}
+.tab.active,.room-tool.active,.composer-tools button[aria-pressed=true]{
+ color:#f1ffff!important;background:rgba(86,222,247,.1)!important;
+ border-color:rgba(177,248,255,.82)!important;
+ box-shadow:0 0 17px rgba(65,220,255,.19),inset 0 0 15px rgba(65,220,255,.1)!important;
+}
+.tab.active:after{background:#c7fbff!important;box-shadow:0 0 12px #7cefff,0 0 26px #40dfff!important}
+.main-command>span,.main-command em,.mini-symbol,.room-tool-icon{color:#d7fbff!important;text-shadow:0 0 10px #55dfff}
+.main-command small,.room-tool small,.room-mini-grid small{color:rgba(165,220,232,.72)!important}
+.msg,.msg.user{
+ background:rgba(72,205,235,.055)!important;
+ border-color:rgba(157,241,255,.58)!important;
+ color:#e6fcff!important;
+ box-shadow:0 0 16px rgba(52,210,245,.06)!important;
+}
+.composer textarea,.assistant-settings-grid select,.control-card select,
+#chatHistorySearch,.js-space-notes textarea,.custom-instructions-label+textarea{
+ background:rgba(1,12,20,.22)!important;color:#e8fdff!important;
+ border-color:rgba(140,231,250,.32)!important;
+}
+input::placeholder,textarea::placeholder{color:rgba(150,207,220,.58)!important}
+.visual #visualStage{background:rgba(2,17,27,.12)!important}
+.visual-orb{border-color:rgba(157,245,255,.65)!important;box-shadow:0 0 28px #3bdfff44!important}
+.visual-orb:after{border-color:rgba(177,248,255,.7)!important}
+.room-visual-card svg,.holo-blueprint svg{
+ filter:grayscale(1) sepia(.8) hue-rotate(135deg) saturate(2) brightness(1.35)
+ drop-shadow(0 0 8px rgba(105,231,255,.72))!important;
+ opacity:.84;
+}
+.arc-hologram,.arc-hologram .arc-reactor-art{
+ filter:drop-shadow(0 0 18px rgba(82,224,255,.7))!important;
+}
+.arc-hologram .arc-reactor-art{opacity:.78!important}
+.arc-hologram #avatarState{color:#dffcff!important;text-shadow:0 0 12px #6beaff,0 0 25px #37cfff!important}
+.room-chat-head,.room-panel-heading,.card-top,.stage-head,.stage-footer{border-color:rgba(137,230,250,.2)!important}
+.room-system-readout div,.control-card p,.card-top{border-color:rgba(137,230,250,.16)!important}
+.room-card-top i,.room-live,.room-channel-label i,.pulse,.live-dot{
+ background:#c9fbff!important;box-shadow:0 0 9px #55dfff,0 0 18px #35cfff!important;
+}
+.power{background:rgba(2,16,25,.18)!important;border-color:rgba(160,240,255,.48)!important;color:#e1fcff!important}
+.power.on{background:rgba(81,218,245,.12)!important;box-shadow:0 0 24px rgba(64,221,255,.28)!important}
+#jamesSpaceDock{background:rgba(2,13,22,.2)!important;border-color:rgba(135,231,250,.35)!important;box-shadow:0 0 24px rgba(37,223,255,.1)!important}
+#jamesSpacePanel{background:rgba(2,15,24,.28)!important;border-color:rgba(135,231,250,.4)!important}
+#jamesSpacePanel *{box-shadow:none}
+::selection{background:rgba(95,226,255,.28);color:#fff}
+@media(max-width:700px){
+ .core-stage,.panel,.room-chat,.room-left,.room-right,.control-card{background:rgba(2,15,24,.1)!important}
+ .data-tag{min-width:70px;padding:6px!important}
+}
+@media(prefers-reduced-motion:reduce){
+ .arc-hologram *,.orbit,.visual-orb:after,.room-visual-card svg,.holo-blueprint svg{animation:none!important}
+}
