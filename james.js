@@ -164,10 +164,22 @@ function ensureAutonomyPanel(){
   const panel=document.createElement("section");
   panel.id="jamesAutonomyPanel";
   panel.className="hud-card";
-  panel.innerHTML='<div class="section-kicker">ESTADO DOS SERVIÇOS</div><h3>JÂMES // DIAGNÓSTICO</h3><div id="jamesAutonomyGrid" class="data-grid"></div><div id="jamesAutonomyReadout">Verificação aguardando.</div><div class="action-rail"><button id="jamesDiag">VERIFICAR CONEXÕES</button></div>';
+  panel.innerHTML='<div class="section-kicker">ESTADO DOS SERVIÇOS</div><h3>JÂMES // DIAGNÓSTICO E MISSÕES</h3><div id="jamesAutonomyGrid" class="data-grid"></div><div id="jamesAutonomyReadout">Verificação aguardando.</div><div class="action-rail"><button id="jamesDiag">VERIFICAR CONEXÕES</button></div><div class="mission-console"><label for="jamesMissionObjective">OBJETIVO DA MISSÃO</label><textarea id="jamesMissionObjective" rows="3" maxlength="1500" placeholder="Descreva o resultado que deseja alcançar"></textarea><button id="jamesMissionRun">PLANEJAR E EXECUTAR</button><div id="jamesMissionResult" role="status">Aguardando objetivo.</div></div>';
   const target=$("#control")||host;
   target.appendChild(panel);
   $("#jamesDiag").onclick=async()=>{try{const d=await autonomyControl("diagnose");renderAutonomy(d.result||d)}catch(e){$("#jamesAutonomyReadout").textContent=e.message}};
+  $("#jamesMissionRun").onclick=async()=>{
+    const button=$("#jamesMissionRun"), objective=$("#jamesMissionObjective").value.trim(), output=$("#jamesMissionResult");
+    if(!objective){output.textContent="Descreva o objetivo da missão.";return}
+    button.disabled=true;button.textContent="EXECUTANDO…";output.textContent="Planejando etapas e verificando ferramentas disponíveis.";
+    try{
+      const response=await fetch(API+"?action=mission",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({sessionId:session,objective}),cache:"no-store"});
+      const data=await response.json().catch(()=>({}));
+      if(!response.ok)throw new Error(data.message||data.errorCode||"A missão não pôde ser concluída.");
+      output.textContent="Missão "+data.missionId+" · "+data.status+" · "+(data.results||[]).length+" etapa(s) verificadas.";
+    }catch(error){output.textContent="Missão não concluída: "+error.message}
+    finally{button.disabled=false;button.textContent="PLANEJAR E EXECUTAR"}
+  };
 }
 function renderAutonomy(data){
   const grid=$("#jamesAutonomyGrid"), checks=data?.checks||[];
