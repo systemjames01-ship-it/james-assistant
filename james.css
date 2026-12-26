@@ -234,3 +234,19 @@ body{background:radial-gradient(ellipse at 52% 38%,#0a2c42 0,#041523 34%,#02070d
 .arc-reactor .arc-housing,.arc-reactor .arc-pulse{display:none!important}
 @media(max-width:430px){.arc-reactor{width:min(290px,82vw)!important}}
 @media(prefers-reduced-motion:reduce){.arc-reactor-art,.arc-svg-rotor{animation:none!important}}
+
+
+/* JÂMES — projected ARC hologram; no solid metal/cartoon surfaces */
+.arc-hologram{width:min(390px,88vw)!important;height:auto!important;aspect-ratio:1;display:grid!important;place-items:center;overflow:visible!important;filter:drop-shadow(0 0 16px #25dfff55)!important;isolation:isolate}
+.arc-hologram:before{content:"";position:absolute;inset:13%;border-radius:50%;background:radial-gradient(circle,#26dfff18 0%,#16bfff0c 42%,transparent 72%);filter:blur(12px);animation:holoBreathe 3.8s ease-in-out infinite;z-index:-1}
+.arc-hologram .arc-reactor-art{width:100%!important;height:100%!important;display:block!important;overflow:visible;opacity:.96;animation:holoHover 6s ease-in-out infinite}
+.arc-hologram .holo-rotor{transform-origin:210px 210px;animation:holoRotate 36s linear infinite}
+.arc-hologram .holo-scan{animation:holoScan 4.5s linear infinite}
+.arc-hologram #avatarState{position:absolute;bottom:-13px;left:50%;transform:translateX(-50%);font-size:7px;letter-spacing:2.4px;color:#72eaff;text-shadow:0 0 8px #00bfff,0 0 18px #00bfff;white-space:nowrap}
+.arc-hologram .arc-housing,.arc-hologram .arc-pulse{display:none!important}
+@keyframes holoRotate{to{transform:rotate(360deg)}}
+@keyframes holoHover{0%,100%{transform:translateY(0);opacity:.88}50%{transform:translateY(-5px);opacity:1}}
+@keyframes holoBreathe{0%,100%{opacity:.45;transform:scale(.94)}50%{opacity:1;transform:scale(1.06)}}
+@keyframes holoScan{0%{transform:translateY(-150px);opacity:0}15%,80%{opacity:.9}100%{transform:translateY(150px);opacity:0}}
+@media(max-width:430px){.arc-hologram{width:min(340px,88vw)!important}}
+@media(prefers-reduced-motion:reduce){.arc-hologram *{animation:none!important}}

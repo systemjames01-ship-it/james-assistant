@@ -7,7 +7,7 @@
 <link rel="icon" type="image/svg+xml" href="icons/james-icon.svg">
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="james.css?v=10.2">
+<link rel="stylesheet" href="james.css?v=10.3">
 <link rel="stylesheet" href="james-world.css?v=10.0">
 <title>Jâmes — Holographic Interface</title>
 </head>
@@ -55,44 +55,53 @@
           <div class="orbit orbit-4"></div>
           <div class="crosshair"></div>
           <div class="beam beam-x"></div><div class="beam beam-y"></div>
-          <div class="arc-reactor" role="img" aria-label="Reator ARC circular metálico com núcleo de energia branco-azulado, inspirado no reator torácico de Tony Stark">
-            <svg class="arc-reactor-art" viewBox="0 0 320 320" aria-hidden="true">
+          <div class="arc-reactor arc-hologram" role="img" aria-label="Holograma de um reator ARC de energia azul, projetado no ar">
+            <svg class="arc-reactor-art" viewBox="0 0 420 420" aria-hidden="true">
               <defs>
-                <radialGradient id="arcBody"><stop offset=".48" stop-color="#07121b"/><stop offset=".55" stop-color="#344d59"/><stop offset=".61" stop-color="#d5e2e5"/><stop offset=".66" stop-color="#263e4b"/><stop offset=".76" stop-color="#101f2b"/><stop offset=".83" stop-color="#91a6ad"/><stop offset=".88" stop-color="#1b303c"/><stop offset="1" stop-color="#050b12"/></radialGradient>
-                <linearGradient id="arcSteel" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f4ffff"/><stop offset=".22" stop-color="#526c78"/><stop offset=".48" stop-color="#d8e8eb"/><stop offset=".72" stop-color="#263f4c"/><stop offset="1" stop-color="#efffff"/></linearGradient>
-                <radialGradient id="arcLight"><stop stop-color="#fff"/><stop offset=".18" stop-color="#fff"/><stop offset=".38" stop-color="#c8fbff"/><stop offset=".62" stop-color="#45d9f7"/><stop offset="1" stop-color="#08749b" stop-opacity=".12"/></radialGradient>
-                <filter id="arcGlow"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+                <radialGradient id="holoCore"><stop stop-color="#f4ffff" stop-opacity="1"/><stop offset=".12" stop-color="#aafaff" stop-opacity=".96"/><stop offset=".34" stop-color="#28dfff" stop-opacity=".62"/><stop offset=".72" stop-color="#0799df" stop-opacity=".13"/><stop offset="1" stop-color="#00cfff" stop-opacity="0"/></radialGradient>
+                <linearGradient id="holoLine" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#bffcff" stop-opacity=".08"/><stop offset=".48" stop-color="#55eaff" stop-opacity=".95"/><stop offset="1" stop-color="#178dff" stop-opacity=".12"/></linearGradient>
+                <filter id="holoBloom"><feGaussianBlur stdDeviation="3.5" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+                <filter id="holoSoft"><feGaussianBlur stdDeviation="12"/></filter>
+                <pattern id="holoGrid" width="12" height="12" patternUnits="userSpaceOnUse"><path d="M12 0H0V12" fill="none" stroke="#4ceaff" stroke-opacity=".18" stroke-width=".45"/></pattern>
+                <clipPath id="holoClip"><circle cx="210" cy="210" r="150"/></clipPath>
               </defs>
-              <circle cx="160" cy="160" r="154" fill="#020910" stroke="#9eb7c0" stroke-width="5"/>
-              <circle cx="160" cy="160" r="147" fill="url(#arcBody)" stroke="#e3f7fa" stroke-width="2"/>
-              <circle cx="160" cy="160" r="130" fill="none" stroke="url(#arcSteel)" stroke-width="12"/>
-              <circle cx="160" cy="160" r="116" fill="none" stroke="#06131e" stroke-width="4"/>
-              <g class="arc-svg-rotor">
-                <circle cx="160" cy="160" r="105" fill="none" stroke="#d6faff" stroke-width="3" stroke-dasharray="3 5" opacity=".8"/>
-                <g fill="url(#arcSteel)" stroke="#e8ffff" stroke-width="1">
-                  <rect x="154" y="49" width="12" height="31" rx="2"/>
-                  <rect x="154" y="49" width="12" height="31" rx="2" transform="rotate(30 160 160)"/>
-                  <rect x="154" y="49" width="12" height="31" rx="2" transform="rotate(60 160 160)"/>
-                  <rect x="154" y="49" width="12" height="31" rx="2" transform="rotate(90 160 160)"/>
-                  <rect x="154" y="49" width="12" height="31" rx="2" transform="rotate(120 160 160)"/>
-                  <rect x="154" y="49" width="12" height="31" rx="2" transform="rotate(150 160 160)"/>
-                  <rect x="154" y="49" width="12" height="31" rx="2" transform="rotate(180 160 160)"/>
-                  <rect x="154" y="49" width="12" height="31" rx="2" transform="rotate(210 160 160)"/>
-                  <rect x="154" y="49" width="12" height="31" rx="2" transform="rotate(240 160 160)"/>
-                  <rect x="154" y="49" width="12" height="31" rx="2" transform="rotate(270 160 160)"/>
-                  <rect x="154" y="49" width="12" height="31" rx="2" transform="rotate(300 160 160)"/>
-                  <rect x="154" y="49" width="12" height="31" rx="2" transform="rotate(330 160 160)"/>
-                </g>
+              <circle cx="210" cy="210" r="150" fill="url(#holoCore)" opacity=".28" filter="url(#holoSoft)"/>
+              <g fill="none" stroke="#50eaff" filter="url(#holoBloom)">
+                <circle cx="210" cy="210" r="174" stroke-width="1" stroke-dasharray="2 11" opacity=".5"/>
+                <circle cx="210" cy="210" r="158" stroke-width="1.2" stroke-dasharray="76 10 22 14" opacity=".8"/>
+                <circle cx="210" cy="210" r="143" stroke-width="2" stroke-dasharray="1 5" opacity=".72"/>
+                <circle cx="210" cy="210" r="124" stroke-width="1" stroke-dasharray="48 7 4 7" opacity=".9"/>
+                <circle cx="210" cy="210" r="106" stroke-width="2" stroke-dasharray="90 18 28 18" opacity=".75"/>
+                <circle cx="210" cy="210" r="82" stroke-width="1" opacity=".72"/>
+                <circle cx="210" cy="210" r="63" stroke-width="1.4" stroke-dasharray="3 5" opacity=".95"/>
               </g>
-              <circle cx="160" cy="160" r="79" fill="#071522" stroke="url(#arcSteel)" stroke-width="8"/>
-              <circle cx="160" cy="160" r="66" fill="none" stroke="#4bdcf6" stroke-width="4" stroke-dasharray="18 7" filter="url(#arcGlow)"/>
-              <circle cx="160" cy="160" r="54" fill="#06131d" stroke="#d8faff" stroke-width="3"/>
-              <circle cx="160" cy="160" r="46" fill="url(#arcLight)" filter="url(#arcGlow)"/>
-              <circle cx="160" cy="160" r="29" fill="#eaffff" opacity=".9" filter="url(#arcGlow)"/>
-              <circle cx="160" cy="160" r="15" fill="#fff" filter="url(#arcGlow)"/>
+              <g stroke="url(#holoLine)" fill="none" opacity=".78">
+                <path d="M210 28V112M210 308V392M28 210H112M308 210H392"/>
+                <path d="M81 81L139 139M281 281L339 339M339 81L281 139M139 281L81 339" stroke-dasharray="2 5"/>
+                <path d="M210 65L226 92L210 119L194 92Z M355 210L328 226L301 210L328 194Z M210 355L194 328L210 301L226 328Z M65 210L92 194L119 210L92 226Z" stroke-width="1.2"/>
+              </g>
+              <g class="holo-rotor" fill="none" stroke="#7af4ff" stroke-width="1.4" filter="url(#holoBloom)" opacity=".9">
+                <path d="M210 83L224 111L210 132L196 111Z"/>
+                <path d="M337 210L309 224L288 210L309 196Z"/>
+                <path d="M210 337L196 309L210 288L224 309Z"/>
+                <path d="M83 210L111 196L132 210L111 224Z"/>
+                <path d="M120 120L155 139L165 169L139 155Z M300 120L281 155L251 165L265 139Z M300 300L265 281L255 251L281 265Z M120 300L139 265L169 255L155 281Z"/>
+              </g>
+              <g clip-path="url(#holoClip)" opacity=".26">
+                <rect x="60" y="60" width="300" height="300" fill="url(#holoGrid)"/>
+                <path class="holo-scan" d="M55 166H365" stroke="#aafaff" stroke-width="2" filter="url(#holoBloom)"/>
+              </g>
+              <circle cx="210" cy="210" r="58" fill="url(#holoCore)" filter="url(#holoBloom)"/>
+              <circle cx="210" cy="210" r="39" fill="none" stroke="#c9ffff" stroke-width="1.5" opacity=".9" filter="url(#holoBloom)"/>
+              <circle cx="210" cy="210" r="27" fill="none" stroke="#5cecff" stroke-width="1" stroke-dasharray="2 4"/>
+              <circle cx="210" cy="210" r="12" fill="#fff" opacity=".95" filter="url(#holoBloom)"/>
+              <g fill="#b8fbff" filter="url(#holoBloom)">
+                <circle cx="210" cy="34" r="2"/><circle cx="386" cy="210" r="2"/><circle cx="210" cy="386" r="2"/><circle cx="34" cy="210" r="2"/>
+                <circle cx="90" cy="90" r="1.5"/><circle cx="330" cy="90" r="1.5"/><circle cx="330" cy="330" r="1.5"/><circle cx="90" cy="330" r="1.5"/>
+              </g>
             </svg>
             <small id="avatarState" aria-hidden="true">AGUARDANDO</small>
-          </div>          </div>
+          </div>
           <div class="reticle r-top">◈</div><div class="reticle r-bottom">⌁</div>
           <div class="data-tag tag-a">COGNITION <b id="cognition">—</b></div>
           <div class="data-tag tag-b">PERCEPTION <b id="per">STANDBY</b></div>
