@@ -174,3 +174,10 @@ input::placeholder,textarea::placeholder{color:rgba(150,207,220,.58)!important}
 .arc-hologram .arc-reactor-art{filter:drop-shadow(0 0 5px #b9faffaa)}
 @keyframes starkInduction{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.arc-hologram .stark-coils{animation:none!important}}
+
+
+/* MK1 physical-detail projection: metallic machining + copper windings through cyan hologram */
+.arc-hologram .arc-reactor-art{opacity:.94!important;filter:drop-shadow(0 0 8px rgba(109,232,255,.62)) drop-shadow(0 0 25px rgba(37,179,255,.28))!important}
+.arc-hologram .mk1-coils{transform-box:fill-box;transform-origin:center;animation:mk1CoilCharge 38s linear infinite}
+@keyframes mk1CoilCharge{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.arc-hologram .mk1-coils{animation:none!important}}
