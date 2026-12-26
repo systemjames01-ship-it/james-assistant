@@ -288,11 +288,10 @@ Responda em português do Brasil por padrão. Seja natural, inteligente, objetiv
         const details = await upstream.json().catch(() => ({}));
         const code = String(details?.error?.status || details?.error?.code || upstream.status);
         failures.push({ model, attempt: attempt + 1, code });
-        const retryable = [408, 429, 500, 502, 503, 504].includes(upstream.status);
-        // Em erro HTTP temporário, libere a rota e tente imediatamente o próximo modelo.
-        // O provedor já respondeu: repetir a mesma rota só acrescenta espera.
+        // Libere esta rota e tente imediatamente o próximo modelo.
+        // Repetir uma resposta HTTP do provedor só acrescenta espera.
         upstream = null;
-        if (retryable || !retryable) break;
+        break;
       }
       if (upstream?.ok) break;
     }
