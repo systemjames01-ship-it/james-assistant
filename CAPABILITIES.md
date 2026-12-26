@@ -37,7 +37,7 @@ Atualizado em 24/12/2026. Este documento diferencia recursos presentes, recursos
 
 ## Próxima capacidade arquitetural: autonomia resiliente
 
-**Ainda não implementada:** o Jâmes precisa de um orquestrador de missões que decomponha objetivos, escolha ferramentas conectadas, execute etapas autorizadas, verifique resultados e tente alternativas compatíveis diante de falhas. A especificação inclui retries limitados, idempotência, timeouts, circuit breaker, checkpoints, cancelamento, fallback, fila local e modo de emergência degradado. Não apresentar essa capacidade como ativa antes de implementação e testes. Detalhes e critérios de aceite: [docs/AUTONOMY_AND_RESILIENCE.md](docs/AUTONOMY_AND_RESILIENCE.md).
+**Implementação inicial em branch, ainda não publicada em produção:** o Worker agora inclui um executor de missões limitado a ferramentas explicitamente permitidas (`diagnose`, pesquisa pelo Browser conectado e criação de tarefas D1), planejamento com fallback entre modelos configurados, registro persistente por sessão e checkpoints por etapa. O painel de controle recebe uma caixa para enviar um objetivo e acompanhar o resultado. A capacidade só ficará ativa após testes aprovados, migração D1 aplicada e deploy verificado. Ainda não há shell remoto, controle geral do Android/TV/câmeras nem gateway genérico de ferramentas. A especificação completa e os critérios de aceite estão em [docs/AUTONOMY_AND_RESILIENCE.md](docs/AUTONOMY_AND_RESILIENCE.md).
 
 ## Arquitetura-alvo por etapas
 1. Consolidar Núcleo, Chat e Configurações; garantir histórico e anexos.
