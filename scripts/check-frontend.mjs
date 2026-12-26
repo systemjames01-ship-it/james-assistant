@@ -25,7 +25,7 @@ if (!manifest.name?.includes("Jâmes") || manifest.display !== "standalone") {
 if (!html.includes('data-tab="core"') || !html.includes('data-tab="chat"') ||
     (html.match(/class="tab(?:\s|")/g) || []).length !== 2 ||
     !html.includes('id="settingsButton"') || !html.includes('id="control"') ||
-    !html.includes('class="holo"') || !html.includes('class="neural"')) {
+    !html.includes('class="holo"') || !html.includes('class="arc-reactor arc-hologram"')) {
   throw new Error("A interface principal deve ter Núcleo e Chat, painel de controle e núcleo holográfico.");
 }
 if (!html.includes('james-desktop.css?v=10.0') || !html.includes('james-desktop.js?v=10.0') || !html.includes('james.js?v=10.0')) {
@@ -62,4 +62,4 @@ if (html.includes("HOLOGRAPHIC MANUAL CONTROL") || html.includes("SECURE <b>YES<
 read("docs/PORTABLE_LAB.md");
 read("docs/DAILY_COMPANION_AUDIT.md");
 read("icons/james-icon.svg");
-console.log("Jâmes frontend check passed: two-area UI, fixed hologram, emergency support, device APIs, Android sensors/camera service, PWA cache and documentation.");
+console.log("Jâmes frontend check passed: two-area UI, circular ARC hologram, emergency support, device APIs, Android sensors/camera service, PWA cache and documentation.");
