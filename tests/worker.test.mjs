@@ -41,6 +41,52 @@ test("health detects empty but migrated D1 tables", async () => {
   assert.ok(body.capabilities.includes("explicit_owner_memory"));
 });
 
+test("mission endpoint plans and executes only allowlisted steps, persisting checkpoints", async () => {
+  const originalFetch = globalThis.fetch;
+  const statements = [];
+  const db = {
+    prepare(sql) {
+      return { bind(...values) {
+        statements.push({ sql, values });
+        if (sql.includes("INSERT INTO james_missions_v21")) return { run: async () => ({ meta: { last_row_id: 77 } }) };
+        return { run: async () => ({ meta: { changes: 1 } }) };
+      }};
+    }
+  };
+  globalThis.fetch = async (_url, options) => new Response(JSON.stringify({
+    candidates: [{ content: { parts: [{ text: JSON.stringify({ steps: [{ tool: "create_task", input: { title: "Verificar contingência", details: "Testar recuperação" } }, { tool: "diagnose", input: {} }] }) }] } }]
+  }), { status: 200, headers: { "Content-Type": "application/json" } });
+  const request = new Request("https://worker.test/?action=mission", {
+    method: "POST", headers: { Origin: origin, "Content-Type": "application/json" },
+    body: JSON.stringify({ sessionId: "james_mission_1", objective: "Preparar uma tarefa e verificar serviços" })
+  });
+  try {
+    const response = await worker.fetch(request, { GEMINI_API_KEY: "test-key", DB: db });
+    const body = await response.json();
+    assert.equal(response.status, 200);
+    assert.equal(body.status, "completed");
+    assert.equal(body.missionId, 77);
+    assert.equal(body.results.length, 2);
+    assert.ok(statements.some(item => item.sql.includes("INSERT INTO james_tasks_v21")));
+    assert.equal(statements.filter(item => item.sql.includes("UPDATE james_missions_v21")).length, 3);
+  } finally { globalThis.fetch = originalFetch; }
+});
+
+test("mission endpoint rejects invalid sessions and does not call the model", async () => {
+  const originalFetch = globalThis.fetch;
+  let called = false;
+  globalThis.fetch = async () => { called = true; throw new Error("should not run"); };
+  try {
+    const response = await worker.fetch(new Request("https://worker.test/?action=mission", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ sessionId: "bad session", objective: "Executar" })
+    }), { DB: {} });
+    assert.equal(response.status, 400);
+    assert.equal((await response.json()).errorCode, "INVALID_SESSION");
+    assert.equal(called, false);
+  } finally { globalThis.fetch = originalFetch; }
+});
+
 test("POST rejects missing API key without contacting provider", async () => {
   const response = await worker.fetch(makeRequest({ message: "Olá" }), {});
   const body = await response.json();
