@@ -35,6 +35,10 @@ Atualizado em 24/12/2026. Este documento diferencia recursos presentes, recursos
 - Compartilhamento de conversas e exportação avançada de documentos.
 - Execução de código, acesso remoto a dispositivos e controle de sistemas operacionais.
 
+## Próxima capacidade arquitetural: autonomia resiliente
+
+**Ainda não implementada:** o Jâmes precisa de um orquestrador de missões que decomponha objetivos, escolha ferramentas conectadas, execute etapas autorizadas, verifique resultados e tente alternativas compatíveis diante de falhas. A especificação inclui retries limitados, idempotência, timeouts, circuit breaker, checkpoints, cancelamento, fallback, fila local e modo de emergência degradado. Não apresentar essa capacidade como ativa antes de implementação e testes. Detalhes e critérios de aceite: [docs/AUTONOMY_AND_RESILIENCE.md](docs/AUTONOMY_AND_RESILIENCE.md).
+
 ## Arquitetura-alvo por etapas
 1. Consolidar Núcleo, Chat e Configurações; garantir histórico e anexos.
 2. Verificar e ativar Worker, Browser e D1 em produção.
