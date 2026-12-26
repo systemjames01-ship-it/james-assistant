@@ -11,6 +11,7 @@
  const root=new T.Group();scene.add(root);
  const mat=(color,metalness,roughness,emissive=0,ei=0)=>new T.MeshStandardMaterial({color,metalness,roughness,emissive,emissiveIntensity:ei});
  const steel=mat(0x789eae,.82,.28,0x164d63,.45),silver=mat(0xc9f8ff,.72,.18,0x4acfff,.65),dark=mat(0x071d2a,.78,.3,0x06334a,.8),coilMat=mat(0x64dfff,.62,.2,0x27cfff,2.1),coilHi=mat(0xd9ffff,.55,.16,0x8ceeff,2.8),blue=mat(0x63dfff,.2,.16,0x20cfff,3.8),white=mat(0xeaffff,.25,.12,0x65ddff,5);
+ [steel,silver,dark,coilMat,coilHi,blue,white].forEach(m=>{m.transparent=true;m.opacity=.76;m.depthWrite=false;});
  const add=(g,m,p=root)=>{const o=new T.Mesh(g,m);p.add(o);return o};
  const disk=(r,d,m,z)=>{const o=add(new T.CylinderGeometry(r,r,d,96),m);o.rotation.x=Math.PI/2;o.position.z=z;return o};
  const ring=(r,t,m,z)=>{const o=add(new T.TorusGeometry(r,t,12,128),m);o.position.z=z;return o};
