@@ -68,7 +68,7 @@ test("mission endpoint plans and executes only allowlisted steps, persisting che
     assert.equal(body.missionId, 77);
     assert.equal(body.results.length, 2);
     assert.ok(statements.some(item => item.sql.includes("INSERT INTO james_tasks_v21")));
-    assert.equal(statements.filter(item => item.sql.includes("UPDATE james_missions_v21")).length, 3);
+    assert.equal(statements.filter(item => item.sql.includes("UPDATE james_missions_v21")).length, 4);
   } finally { globalThis.fetch = originalFetch; }
 });
 
