@@ -200,3 +200,27 @@ body{background:radial-gradient(ellipse at 52% 38%,#0a2c42 0,#041523 34%,#02070d
 .arc-ring,.arc-segments,.arc-coils,.arc-core{display:none}
 @media(max-width:850px){.arc-reactor{scale:.86}}@media(max-width:430px){.arc-reactor{scale:.76}}
 @media(prefers-reduced-motion:reduce){.arc-reactor,.arc-induction,.arc-spokes,.arc-aperture-light,.arc-pulse{animation:none!important}}
+
+
+/* ARC reactor — classic Stark chest-core refinement */
+.arc-reactor{width:326px;height:326px;filter:drop-shadow(0 0 30px #43dfff99)}
+.arc-housing{inset:10px;border:5px solid #9eafb5;background:
+ radial-gradient(circle,#071522 0 38%,#b9cbd0 39% 41%,#263d49 42% 46%,#d8e5e7 47% 49%,#263d49 50% 54%,#718993 55% 57%,#142936 58% 67%,#b9cbd0 68% 70%,#142633 71% 77%,#050d15 78%);
+ box-shadow:inset 0 0 0 3px #172d39,inset 0 0 22px #d8fbff88,0 0 0 2px #07131d,0 0 28px #45dfff99}
+.arc-housing:before{inset:3px;border:2px solid #e5f4f5;box-shadow:0 0 10px #d9ffff,inset 0 0 8px #b7f8ff}
+.arc-housing-rim{inset:17px;border:7px solid #b8cbd0;background:linear-gradient(135deg,#f0ffff,#304b58 22%,#d8e9eb 44%,#233d49 67%,#f0ffff);box-shadow:0 0 8px #8cefff}
+.arc-metal-ring{inset:39px;border:6px solid #8ca3ac;background:linear-gradient(135deg,#e7f1f2,#314b58 28%,#c6d9dc 50%,#203b48 73%,#e5f3f4);box-shadow:0 0 0 2px #07131d,inset 0 0 0 2px #efffff,0 0 13px #4adfff99}
+.arc-induction{inset:59px;background:repeating-conic-gradient(from -9deg,#e4faff 0deg 3deg,#4b7180 3deg 7deg,#102c3a 7deg 12deg);mask:radial-gradient(circle,transparent 0 61%,#000 62% 100%)}
+.arc-spokes{inset:62px}
+.arc-spokes i{width:8px;height:45%;border-radius:2px;background:linear-gradient(90deg,#183644,#dcebed 30%,#718b95 55%,#f4ffff 78%,#193643);border:1px solid #d8faff;box-shadow:0 0 6px #4bdfff66}
+.arc-inner-ring{inset:91px;border:4px solid #c9e5e9;background:radial-gradient(circle,#f7ffff 0 4%,#a8f7ff 9%,#2bbbd9 18%,#0b3d52 43%,#061522 68%);box-shadow:0 0 10px #eaffff,0 0 26px #38dfff,inset 0 0 16px #a4f7ff}
+.arc-aperture{inset:108px;background:radial-gradient(circle,#fff 0 12%,#e9ffff 27%,#a5f5ff 48%,#27b8d8 72%,#07506b 100%);box-shadow:0 0 18px #fff,0 0 38px #7ceeff,0 0 68px #1ebfff;clip-path:circle(50%)}
+.arc-aperture:before{inset:4px;border:1px solid #fff;box-shadow:inset 0 0 18px #fff,0 0 14px #fff}
+.arc-aperture strong{display:none}
+.arc-triangle{position:absolute;width:48px;height:43px;filter:drop-shadow(0 0 5px #fff) drop-shadow(0 0 13px #8ff6ff)}
+.arc-triangle i{position:absolute;display:block;width:0;height:0;border-left:24px solid transparent;border-right:24px solid transparent;border-bottom:42px solid #f3ffff;left:0;top:0}
+.arc-triangle i:nth-child(2){border-left-width:19px;border-right-width:19px;border-bottom:33px solid #72edff;left:5px;top:6px}
+.arc-triangle i:nth-child(3){border-left-width:12px;border-right-width:12px;border-bottom:21px solid #fff;left:12px;top:12px}
+.arc-aperture small{bottom:7px;font-size:5px;letter-spacing:1px;color:#dffcff}
+@media(max-width:850px){.arc-reactor{scale:.84}}
+@media(max-width:430px){.arc-reactor{scale:.72}}
