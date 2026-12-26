@@ -224,3 +224,13 @@ body{background:radial-gradient(ellipse at 52% 38%,#0a2c42 0,#041523 34%,#02070d
 .arc-aperture small{bottom:7px;font-size:5px;letter-spacing:1px;color:#dffcff}
 @media(max-width:850px){.arc-reactor{scale:.84}}
 @media(max-width:430px){.arc-reactor{scale:.72}}
+
+
+/* ARC reactor — rendered as a real layered mechanical SVG, not text */
+.arc-reactor{position:relative!important;width:min(326px,82vw)!important;height:auto!important;aspect-ratio:1;display:grid!important;place-items:center;overflow:visible;filter:drop-shadow(0 0 22px #42dfff99)!important}
+.arc-reactor-art{display:block!important;width:100%!important;height:100%!important;overflow:visible;animation:arcFloat 5s ease-in-out infinite}
+.arc-svg-rotor{transform-origin:160px 160px;animation:arcSpin 28s linear infinite}
+.arc-reactor #avatarState{position:absolute;bottom:-18px;left:50%;transform:translateX(-50%);font-size:7px;letter-spacing:2px;color:#8feeff;text-shadow:0 0 8px #36dfff;white-space:nowrap}
+.arc-reactor .arc-housing,.arc-reactor .arc-pulse{display:none!important}
+@media(max-width:430px){.arc-reactor{width:min(290px,82vw)!important}}
+@media(prefers-reduced-motion:reduce){.arc-reactor-art,.arc-svg-rotor{animation:none!important}}

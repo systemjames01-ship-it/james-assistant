@@ -7,7 +7,7 @@
 <link rel="icon" type="image/svg+xml" href="icons/james-icon.svg">
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="james.css?v=10.1">
+<link rel="stylesheet" href="james.css?v=10.2">
 <link rel="stylesheet" href="james-world.css?v=10.0">
 <title>Jâmes — Holographic Interface</title>
 </head>
@@ -55,22 +55,44 @@
           <div class="orbit orbit-4"></div>
           <div class="crosshair"></div>
           <div class="beam beam-x"></div><div class="beam beam-y"></div>
-          <div class="arc-reactor" role="img" aria-label="Reator circular de energia inspirado no reator torácico de Tony Stark">
-            <div class="arc-housing">
-              <div class="arc-housing-rim"></div>
-              <div class="arc-metal-ring"></div>
-              <div class="arc-induction"></div>
-              <div class="arc-spokes"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-              <div class="arc-inner-ring"></div>
-              <div class="arc-aperture">
-                <div class="arc-aperture-light"></div>
-                <div class="arc-triangle" aria-hidden="true"><i></i><i></i><i></i></div>
-                <small id="avatarState">AGUARDANDO</small>
-              </div>
-            </div>
-            <div class="arc-pulse"></div>
-          </div>
-          </div>
+          <div class="arc-reactor" role="img" aria-label="Reator ARC circular metálico com núcleo de energia branco-azulado, inspirado no reator torácico de Tony Stark">
+            <svg class="arc-reactor-art" viewBox="0 0 320 320" aria-hidden="true">
+              <defs>
+                <radialGradient id="arcBody"><stop offset=".48" stop-color="#07121b"/><stop offset=".55" stop-color="#344d59"/><stop offset=".61" stop-color="#d5e2e5"/><stop offset=".66" stop-color="#263e4b"/><stop offset=".76" stop-color="#101f2b"/><stop offset=".83" stop-color="#91a6ad"/><stop offset=".88" stop-color="#1b303c"/><stop offset="1" stop-color="#050b12"/></radialGradient>
+                <linearGradient id="arcSteel" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f4ffff"/><stop offset=".22" stop-color="#526c78"/><stop offset=".48" stop-color="#d8e8eb"/><stop offset=".72" stop-color="#263f4c"/><stop offset="1" stop-color="#efffff"/></linearGradient>
+                <radialGradient id="arcLight"><stop stop-color="#fff"/><stop offset=".18" stop-color="#fff"/><stop offset=".38" stop-color="#c8fbff"/><stop offset=".62" stop-color="#45d9f7"/><stop offset="1" stop-color="#08749b" stop-opacity=".12"/></radialGradient>
+                <filter id="arcGlow"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+              </defs>
+              <circle cx="160" cy="160" r="154" fill="#020910" stroke="#9eb7c0" stroke-width="5"/>
+              <circle cx="160" cy="160" r="147" fill="url(#arcBody)" stroke="#e3f7fa" stroke-width="2"/>
+              <circle cx="160" cy="160" r="130" fill="none" stroke="url(#arcSteel)" stroke-width="12"/>
+              <circle cx="160" cy="160" r="116" fill="none" stroke="#06131e" stroke-width="4"/>
+              <g class="arc-svg-rotor">
+                <circle cx="160" cy="160" r="105" fill="none" stroke="#d6faff" stroke-width="3" stroke-dasharray="3 5" opacity=".8"/>
+                <g fill="url(#arcSteel)" stroke="#e8ffff" stroke-width="1">
+                  <rect x="154" y="49" width="12" height="31" rx="2"/>
+                  <rect x="154" y="49" width="12" height="31" rx="2" transform="rotate(30 160 160)"/>
+                  <rect x="154" y="49" width="12" height="31" rx="2" transform="rotate(60 160 160)"/>
+                  <rect x="154" y="49" width="12" height="31" rx="2" transform="rotate(90 160 160)"/>
+                  <rect x="154" y="49" width="12" height="31" rx="2" transform="rotate(120 160 160)"/>
+                  <rect x="154" y="49" width="12" height="31" rx="2" transform="rotate(150 160 160)"/>
+                  <rect x="154" y="49" width="12" height="31" rx="2" transform="rotate(180 160 160)"/>
+                  <rect x="154" y="49" width="12" height="31" rx="2" transform="rotate(210 160 160)"/>
+                  <rect x="154" y="49" width="12" height="31" rx="2" transform="rotate(240 160 160)"/>
+                  <rect x="154" y="49" width="12" height="31" rx="2" transform="rotate(270 160 160)"/>
+                  <rect x="154" y="49" width="12" height="31" rx="2" transform="rotate(300 160 160)"/>
+                  <rect x="154" y="49" width="12" height="31" rx="2" transform="rotate(330 160 160)"/>
+                </g>
+              </g>
+              <circle cx="160" cy="160" r="79" fill="#071522" stroke="url(#arcSteel)" stroke-width="8"/>
+              <circle cx="160" cy="160" r="66" fill="none" stroke="#4bdcf6" stroke-width="4" stroke-dasharray="18 7" filter="url(#arcGlow)"/>
+              <circle cx="160" cy="160" r="54" fill="#06131d" stroke="#d8faff" stroke-width="3"/>
+              <circle cx="160" cy="160" r="46" fill="url(#arcLight)" filter="url(#arcGlow)"/>
+              <circle cx="160" cy="160" r="29" fill="#eaffff" opacity=".9" filter="url(#arcGlow)"/>
+              <circle cx="160" cy="160" r="15" fill="#fff" filter="url(#arcGlow)"/>
+            </svg>
+            <small id="avatarState" aria-hidden="true">AGUARDANDO</small>
+          </div>          </div>
           <div class="reticle r-top">◈</div><div class="reticle r-bottom">⌁</div>
           <div class="data-tag tag-a">COGNITION <b id="cognition">—</b></div>
           <div class="data-tag tag-b">PERCEPTION <b id="per">STANDBY</b></div>
