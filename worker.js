@@ -443,31 +443,44 @@ async function persistMission(db, missionId, sessionId, status, plan, results, e
 
 async function planMission(env, objective) {
   if (!env.GEMINI_API_KEY) throw new Error("NO_API_KEY");
+  const availableTools = ["diagnose", ...(env.BROWSER?.quickAction ? ["web_search"] : []), ...(env.DB ? ["create_task"] : [])];
   const prompt = [
-    "Planeje uma tarefa usando SOMENTE ferramentas da lista permitida.",
+    "Planeje uma tarefa usando SOMENTE as ferramentas disponíveis nesta lista: " + availableTools.join(", ") + ".",
     "Retorne exclusivamente JSON válido no formato {steps:[{tool:string,input:object}]} sem markdown.",
-    "Ferramentas: web_search (input.query string), create_task (input.title string, input.details string), diagnose (input vazio).",
+    "Esquemas: web_search (input.query string), create_task (input.title string, input.details string), diagnose (input vazio).",
     "Não invente ferramentas, não peça acesso a sistemas externos, não inclua intrusão, exploração, roubo de credenciais ou ações contra terceiros.",
     "No máximo " + MAX_MISSION_STEPS + " etapas. Se a tarefa não puder ser executada com essas ferramentas, retorne steps vazio.",
     "Objetivo do proprietário: " + objective
   ].join("\n");
-  const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + MODEL + ":generateContent", {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY },
-    body: JSON.stringify({
-      contents: [{ role: "user", parts: [{ text: prompt }] }],
-      generationConfig: { responseMimeType: "application/json", temperature: 0.1 }
-    }),
-    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS)
-  });
-  if (!response.ok) throw new Error("PLANNER_HTTP_" + response.status);
-  const packet = await response.json();
-  const raw = packet?.candidates?.[0]?.content?.parts?.map(part => part.text || "").join("") || "";
-  const parsed = JSON.parse(raw);
-  if (!Array.isArray(parsed.steps)) throw new Error("INVALID_PLAN");
-  return parsed.steps.slice(0, MAX_MISSION_STEPS).filter(step =>
-    step && MISSION_TOOLS.has(step.tool) && step.input && typeof step.input === "object"
-  );
+  const failures = [];
+  for (const model of MODEL_CHAIN) {
+    try {
+      const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY },
+        body: JSON.stringify({
+          contents: [{ role: "user", parts: [{ text: prompt }] }],
+          generationConfig: { responseMimeType: "application/json", temperature: 0.1 }
+        }),
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS)
+      });
+      if (!response.ok) {
+        failures.push(model + ":HTTP_" + response.status);
+        if (![408, 429, 500, 502, 503, 504].includes(response.status)) break;
+        continue;
+      }
+      const packet = await response.json();
+      const raw = packet?.candidates?.[0]?.content?.parts?.map(part => part.text || "").join("") || "";
+      const parsed = JSON.parse(raw);
+      if (!Array.isArray(parsed.steps)) throw new Error("INVALID_PLAN");
+      return parsed.steps.slice(0, MAX_MISSION_STEPS).filter(step =>
+        step && availableTools.includes(step.tool) && MISSION_TOOLS.has(step.tool) && step.input && typeof step.input === "object"
+      );
+    } catch (error) {
+      failures.push(model + ":" + String(error?.message || "PLANNER_FAILED"));
+    }
+  }
+  throw new Error("PLANNER_UNAVAILABLE:" + failures.join(",").slice(0, 300));
 }
 
 async function executeMissionStep(step, env, sessionId) {
