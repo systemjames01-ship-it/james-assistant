@@ -289,12 +289,10 @@ Responda em português do Brasil por padrão. Seja natural, inteligente, objetiv
         const code = String(details?.error?.status || details?.error?.code || upstream.status);
         failures.push({ model, attempt: attempt + 1, code });
         const retryable = [408, 429, 500, 502, 503, 504].includes(upstream.status);
-        // Respostas HTTP de indisponibilidade fazem failover imediato para o próximo
-        // modelo. Backoff aqui só aumentava a espera sem recuperar a rota atual.
+        // Em erro HTTP temporário, libere a rota e tente imediatamente o próximo modelo.
+        // O provedor já respondeu: repetir a mesma rota só acrescenta espera.
         upstream = null;
-        if (!retryable || attempt >= PROVIDER_RETRIES) break;
-        const wait = Math.min(RETRY_BACKOFF_MAX_MS, RETRY_BACKOFF_BASE_MS * (2 ** attempt));
-        await new Promise(resolve => setTimeout(resolve, wait));
+        if (retryable || !retryable) break;
       }
       if (upstream?.ok) break;
     }
