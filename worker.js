@@ -688,6 +688,8 @@ export default {
         catch { tasksReady = false; }
         try { memoriesReady = await tableExists("james_memories_v21"); }
         catch { memoriesReady = false; }
+        try { missionsReady = await tableExists("james_missions_v21"); }
+        catch { missionsReady = false; }
       }
       return json({
         status: "online",
@@ -699,6 +701,7 @@ export default {
         databaseReady,
         tasksReady,
         memoriesReady,
+        missionsReady,
         capabilities: [
           "text_chat",
           "browser_conversation_context",
