@@ -5,10 +5,10 @@ const MODEL = "gemini-3.8-flash";
 const FALLBACK_MODEL = "gemini-3.5-flash-lite";
 const SECONDARY_FALLBACK_MODEL = "gemini-3.1-flash-lite";
 const MODEL_CHAIN = [MODEL, FALLBACK_MODEL, SECONDARY_FALLBACK_MODEL];
-const REQUEST_TIMEOUT_MS = 18000;
+const REQUEST_TIMEOUT_MS = 60000;
 const RETRY_BACKOFF_BASE_MS = 600;
 const RETRY_BACKOFF_MAX_MS = 5000;
-const PROVIDER_RETRIES = 0;
+const PROVIDER_RETRIES = 1;
 const MAX_MESSAGE_CHARS = 12000;
 const MAX_HISTORY_ITEMS = 20;
 const MAX_HISTORY_CHARS = 3000;
@@ -274,7 +274,7 @@ Responda em português do Brasil por padrão. Seja natural, inteligente, objetiv
             body: JSON.stringify({
               systemInstruction: { parts: [{ text: system }] },
               contents,
-              generationConfig: { thinkingConfig: { thinkingLevel: "low" } }
+              generationConfig: { thinkingConfig: { thinkingLevel: "high" } }
             }),
             signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS)
           });
@@ -337,7 +337,7 @@ Responda em português do Brasil por padrão. Seja natural, inteligente, objetiv
     return json({
       ok: false,
       errorCode: timeout ? "AI_TIMEOUT" : "NETWORK_ERROR",
-      reply: timeout ? "A conexão com a IA excedeu o limite configurado de 30 segundos." : "Não foi possível conectar ao serviço de IA."
+      reply: timeout ? "A conexão com a IA excedeu o limite configurado de 60 segundos." : "Não foi possível conectar ao serviço de IA."
     }, timeout ? 504 : 502, origin);
   }
 }
@@ -464,7 +464,7 @@ async function planMission(env, objective) {
         headers: { "Content-Type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY },
         body: JSON.stringify({
           contents: [{ role: "user", parts: [{ text: prompt }] }],
-          generationConfig: { responseMimeType: "application/json", temperature: 0.1 }
+          generationConfig: { responseMimeType: "application/json", temperature: 0.1, thinkingConfig: { thinkingLevel: "high" } }
         }),
         signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS)
       });
@@ -693,6 +693,8 @@ export default {
         catch { tasksReady = false; }
         try { memoriesReady = await tableExists("james_memories_v21"); }
         catch { memoriesReady = false; }
+        try { missionsReady = await tableExists("james_missions_v21"); }
+        catch { missionsReady = false; }
       }
       return json({
         status: "online",
@@ -704,6 +706,7 @@ export default {
         databaseReady,
         tasksReady,
         memoriesReady,
+        missionsReady,
         capabilities: [
           "text_chat",
           "browser_conversation_context",
