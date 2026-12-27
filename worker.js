@@ -5,10 +5,10 @@ const MODEL = "gemini-3.8-flash";
 const FALLBACK_MODEL = "gemini-3.5-flash-lite";
 const SECONDARY_FALLBACK_MODEL = "gemini-3.1-flash-lite";
 const MODEL_CHAIN = [MODEL, FALLBACK_MODEL, SECONDARY_FALLBACK_MODEL];
-const REQUEST_TIMEOUT_MS = 30000;
+const REQUEST_TIMEOUT_MS = 18000;
 const RETRY_BACKOFF_BASE_MS = 600;
 const RETRY_BACKOFF_MAX_MS = 5000;
-const PROVIDER_RETRIES = 2;
+const PROVIDER_RETRIES = 0;
 const MAX_MESSAGE_CHARS = 12000;
 const MAX_HISTORY_ITEMS = 20;
 const MAX_HISTORY_CHARS = 3000;
@@ -203,15 +203,20 @@ async function handleChat(request, env, origin) {
   let explicitMemories = [];
   let persisted = false;
   if (env.DB && sessionId) {
-    try {
-      history = await loadHistory(env.DB, sessionId);
+    // Leitura paralela: histórico e memórias não dependem um do outro.
+    const [historyResult, memoryResult] = await Promise.allSettled([
+      loadHistory(env.DB, sessionId),
+      loadMemories(env.DB, sessionId)
+    ]);
+    if (historyResult.status === "fulfilled") {
+      history = historyResult.value;
       persisted = true;
-    } catch (error) {
-      console.error("JAMES_D1_HISTORY_READ_FAILED", error?.message || "unknown");
+    } else {
+      console.error("JAMES_D1_HISTORY_READ_FAILED", historyResult.reason?.message || "unknown");
       // Keep the current browser-supplied context if conversation storage is unavailable.
     }
-    try { explicitMemories = await loadMemories(env.DB, sessionId); }
-    catch (error) { console.error("JAMES_D1_MEMORY_READ_FAILED", error?.message || "unknown"); }
+    if (memoryResult.status === "fulfilled") explicitMemories = memoryResult.value;
+    else console.error("JAMES_D1_MEMORY_READ_FAILED", memoryResult.reason?.message || "unknown");
   }
 
   let imageParts;
@@ -269,7 +274,7 @@ Responda em português do Brasil por padrão. Seja natural, inteligente, objetiv
             body: JSON.stringify({
               systemInstruction: { parts: [{ text: system }] },
               contents,
-              generationConfig: { thinkingConfig: { thinkingLevel: "medium" } }
+              generationConfig: { thinkingConfig: { thinkingLevel: "low" } }
             }),
             signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS)
           });
