@@ -859,7 +859,7 @@ async function handlePublicWebcams(request, env, origin) {
   const fetchWindy=async endpoint=>{
     const response=await fetch("https://api.windy.com"+endpoint,{headers,signal:AbortSignal.timeout(12000)});
     const packet=await response.json().catch(()=>({}));
-    if(!response.ok){console.error("JAMES_WEBCAMS_PROVIDER_FAILURE",response.status,String(packet?.message||"").slice(0,180));const error=new Error(response.status===401||response.status===403?"A Windy recusou a chave. Confira WINDY_WEBCAMS_API_KEY.":"A fonte de webcams está temporariamente indisponível.");error.status=response.status;throw error}
+    if(!response.ok){const providerMessage=String(packet?.message||packet?.error||"").replace(/[\r\n\t]/g," ").slice(0,180);console.error("JAMES_WEBCAMS_PROVIDER_FAILURE",response.status,providerMessage);const error=new Error(response.status===401||response.status===403?"A Windy recusou a chave configurada no Worker (HTTP "+response.status+"). A autenticação falhou antes de consultar qualquer câmera.":"A Windy respondeu HTTP "+response.status+(providerMessage?": "+providerMessage:"")+".");error.status=response.status;error.providerMessage=providerMessage;throw error}
     return packet;
   };
   try{
@@ -887,7 +887,7 @@ async function handlePublicWebcams(request, env, origin) {
     return json({ok:true,source:"Windy Webcams",scope,total:Number(packet.total)||webcams.length,offset,limit,nextOffset:offset+webcams.length<(Number(packet.total)||0)&&offset+webcams.length<1000?offset+webcams.length:null,webcams},200,origin,{"Cache-Control":"no-store"});
   }catch(error){
     console.error("JAMES_WEBCAMS_REQUEST_FAILED",error?.message||"unknown");
-    return json({ok:false,errorCode:error.status?"WEBCAMS_PROVIDER_"+error.status:"WEBCAMS_NETWORK_ERROR",error:error.message||"Não foi possível consultar as webcams agora. Tente novamente."},error.status===401||error.status===403?502:504,origin);
+    return json({ok:false,service:"Windy Webcams",errorCode:error.status?"WEBCAMS_PROVIDER_"+error.status:"WEBCAMS_NETWORK_ERROR",providerStatus:error.status||null,providerMessage:error.providerMessage||null,error:error.message||"Não foi possível consultar as webcams agora. Tente novamente.",nextStep:error.status===401||error.status===403?"A chave salva no Worker não está sendo aceita pela Windy. A correção exige atualizar o segredo WINDY_WEBCAMS_API_KEY no ambiente de produção do Worker; o segredo não pode ser lido nem corrigido por código.":null},error.status===401||error.status===403?502:504,origin);
   }
 }
 
