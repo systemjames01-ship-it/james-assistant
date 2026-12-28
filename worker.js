@@ -260,6 +260,9 @@ function safeDeviceContext(value) {
 }
 
 async function handleChat(request, env, origin) {
+  const requestStartedAt = Date.now();
+  let historyDurationMs = 0;
+  let webDurationMs = 0;
   if (!env.GEMINI_API_KEY) return json({
     ok: false, errorCode: "NO_API_KEY",
     reply: "O núcleo de IA ainda não está configurado no Worker."
@@ -297,6 +300,7 @@ async function handleChat(request, env, origin) {
     else console.error("JAMES_D1_MEMORY_READ_FAILED", memoryResult.reason?.message || "unknown");
   }
 
+  historyDurationMs = Date.now() - requestStartedAt;
   let imageParts;
   try { imageParts = parseChatAttachments(body?.attachments); }
   catch (error) { return json({ ok: false, errorCode: "INVALID_ATTACHMENT", error: error.message }, 400, origin); }
@@ -308,6 +312,7 @@ async function handleChat(request, env, origin) {
   let webContext = "";
   let webSources = [];
   let webStatus = "not_requested";
+  const webStartedAt = Date.now();
   if (webRequested) {
     try {
       const web = await webSearch(env, message);
@@ -325,6 +330,7 @@ async function handleChat(request, env, origin) {
       webContext = "\\n\\nA busca na Internet falhou nesta tentativa. Não finja que pesquisou.";
     }
   }
+  webDurationMs = webRequested ? Date.now() - webStartedAt : 0;
   const responseStyle = String(body?.responseStyle || "balanced");
   const styleInstruction = responseStyle === "concise" ? "\nPrefira respostas diretas e concisas, sem perder informações essenciais." : responseStyle === "detailed" ? "\nExplique com profundidade, estrutura, exemplos e etapas quando isso ajudar." : "";
   const customInstructions = String(body?.customInstructions || "").trim().slice(0, 2000);
@@ -348,6 +354,7 @@ Conversa natural e interação:
 - Entregue o conteúdo da fala diretamente, sem começar dizendo que não possui canais externos. Se o pedido também implicar enviar mensagem, telefonar ou iniciar contato fora desta interface, deixe claro somente depois do conteúdo que isso exige uma integração externa autorizada ainda não conectada. Nunca afirme que enviou, ligou ou falou com alguém fora da interface sem execução verificável.
 - Se houver modo de voz ativo, fale a resposta naturalmente. Se não houver, responda em texto sem fingir que o áudio foi reproduzido.
 - Em diálogos cotidianos, prefira uma resposta conversacional direta e uma pergunta curta de continuidade apenas quando ela realmente fizer a conversa avançar.` + memoryContext + webContext + styleInstruction + customContext + deviceContext;
+  const providerStartedAt = Date.now();
   try {
     let upstream = null;
     const failures = [];
@@ -416,7 +423,11 @@ Conversa natural e interação:
         "X-James-Web": webStatus,
         "X-James-Web-Sources": String(webSources.length),
         "X-James-Retry": String(failures.length ? failures.length : 0),
-        "X-James-Provider": upstream ? "online" : "failed"
+        "X-James-Provider": upstream ? "online" : "failed",
+        "Server-Timing": `history;dur=${historyDurationMs}, web;dur=${webDurationMs}, provider;dur=${Date.now() - providerStartedAt}, total;dur=${Date.now() - requestStartedAt}`,
+        "X-James-Timing-History": String(historyDurationMs),
+        "X-James-Timing-Web": String(webDurationMs),
+        "X-James-Timing-Provider": String(Date.now() - providerStartedAt)
       }
     });
   } catch (error) {
