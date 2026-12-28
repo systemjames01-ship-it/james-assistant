@@ -26,7 +26,9 @@ async function browserMarkdown(env, url) {
     result = await Promise.race([
       env.BROWSER.quickAction("markdown", {
         url,
-        gotoOptions: { waitUntil: "networkidle2" }
+        // A pesquisa precisa do conteúdo principal, não de todos os anúncios,
+        // pixels e conexões de analytics encerrarem.
+        gotoOptions: { waitUntil: "domcontentloaded" }
       }),
       new Promise((_, reject) => {
         timeoutId = setTimeout(() => reject(new Error("BROWSER_TIMEOUT")), WEB_SEARCH_TIMEOUT_MS);
@@ -63,17 +65,33 @@ async function webSearch(env, query) {
     "https://www.google.com/search?q=" + q,
     "https://www.bing.com/search?q=" + q
   ];
-  const results = await Promise.allSettled(urls.map(url => browserMarkdown(env, url)));
+  const searches = urls.map((url, index) =>
+    browserMarkdown(env, url).then(text => ({ engine: index === 0 ? "Google" : "Bing", text }))
+  );
+  let first;
+  try {
+    // Não deixar a resposta esperar pelo mecanismo mais lento se o outro já respondeu.
+    first = await Promise.any(searches);
+  } catch {
+    return { ok: false, errorCode: "WEB_SEARCH_FAILED", sources: [], context: "" };
+  }
+  // Preservar a segunda fonte quando ela chegar quase junto; limite adicional de espera: 450 ms.
+  const completed = await Promise.race([
+    Promise.allSettled(searches),
+    new Promise(resolve => setTimeout(() => resolve(null), 450))
+  ]);
+  const results = completed
+    ? completed.filter(item => item.status === "fulfilled").map(item => item.value)
+    : [first];
   const sources = results
-    .filter(item => item.status === "fulfilled")
-    .map(item => cleanWebText(item.value))
-    .filter(Boolean);
+    .map(item => ({ engine: item.engine, text: cleanWebText(item.text) }))
+    .filter(item => item.text);
   if (!sources.length) return { ok: false, errorCode: "WEB_SEARCH_FAILED", sources: [], context: "" };
   return {
     ok: true,
     errorCode: null,
-    sources: sources.map((text, i) => ({ engine: i === 0 ? "Google" : "Bing", text })),
-    context: sources.map((text, i) => "\n[FONTE DE PESQUISA " + (i + 1) + " — " + (i === 0 ? "Google" : "Bing") + "]\\n" + text).join("\\n").slice(0, MAX_WEB_CONTEXT_CHARS)
+    sources,
+    context: sources.map((item, i) => "\n[FONTE DE PESQUISA " + (i + 1) + " — " + item.engine + "]\\n" + item.text).join("\\n").slice(0, MAX_WEB_CONTEXT_CHARS)
   };
 }
 
