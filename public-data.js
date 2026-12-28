@@ -125,3 +125,45 @@ export async function getPublicData(input = {}) {
     note: "Índices e concentrações são dados estimados pelo serviço para a área consultada; não substituem uma estação local certificada."
   };
 }
+
+
+// Scheduled public planetary monitoring. These are source feeds, not continuous video.
+export async function collectPlanetaryMonitoring() {
+  const datasets = ["natural_events", "earthquakes", "space_weather"];
+  const results = await Promise.all(datasets.map(async dataset => {
+    try { return { dataset, ok: true, data: await getPublicData({ dataset }) }; }
+    catch (error) { return { dataset, ok: false, error: String(error?.message || "SOURCE_UNAVAILABLE").slice(0, 180) }; }
+  }));
+  const events = [];
+  for (const result of results) {
+    if (!result.ok) continue;
+    const data = result.data;
+    if (result.dataset === "natural_events") {
+      for (const item of data.events || []) {
+        const category = item.category?.[0] || "Earth observation";
+        const risk = /wildfire|volcano|severe storm|flood|dust|ice/i.test(category) ? "medium" : "info";
+        events.push({ eventKey: "nasa:" + item.id, source: "NASA EONET", category, title: item.title,
+          severity: risk, sourceUrl: item.sources?.[0]?.url || data.source, sourceUpdatedAt: item.updatedAt || null, details: item });
+      }
+    } else if (result.dataset === "earthquakes") {
+      for (const item of data.events || []) {
+        const magnitude = Number(item.magnitude);
+        const severity = magnitude >= 6.5 ? "critical" : magnitude >= 5 ? "high" : magnitude >= 4 ? "medium" : "info";
+        events.push({ eventKey: "usgs:" + (item.url || [item.place, item.occurredAt].join(":")), source: "USGS",
+          category: "earthquake", title: (Number.isFinite(magnitude) ? "Terremoto M" + magnitude.toFixed(1) + " — " : "Terremoto — ") + item.place,
+          severity, sourceUrl: item.url || data.source, sourceUpdatedAt: item.occurredAt || null, details: item });
+      }
+    } else if (result.dataset === "space_weather") {
+      for (const item of data.recentAlerts || []) {
+        const match = String(item.message || "").match(/G([1-5])/i), level = match ? Number(match[1]) : 0;
+        const severity = level >= 4 ? "critical" : level >= 3 ? "high" : level >= 1 ? "medium" : "info";
+        events.push({ eventKey: "noaa:" + (item.productId || "alert") + ":" + (item.issueTime || ""),
+          source: "NOAA SWPC", category: "space_weather", title: item.productId || "Alerta de clima espacial",
+          severity, sourceUrl: "https://www.swpc.noaa.gov/products/alerts-watches-and-warnings",
+          sourceUpdatedAt: item.issueTime || null, details: item });
+      }
+    }
+  }
+  return { generatedAt: new Date().toISOString(),
+    sources: results.map(item => ({ name: item.dataset, ok: item.ok, error: item.error || null })), events };
+}
