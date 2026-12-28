@@ -8,6 +8,7 @@ on:
       - 'worker.js'
       - 'wrangler.toml'
       - 'migrations/**'
+      - '.github/workflows/deploy-james-v21.yml'
   workflow_dispatch:
     inputs:
       confirm_production:
@@ -105,8 +106,25 @@ jobs:
             throw new Error("Teste da comunicação falhou: HTTP " + chatResponse.status + " " + await chatResponse.text());
           }
           const stream = await chatResponse.text();
-          if (!/JÂMES ONLINE/i.test(stream)) {
-            throw new Error("O Worker respondeu, mas o teste de comunicação não recebeu o texto esperado: " + stream.slice(0, 1000));
+          // Gemini SSE may split a word across separate events (for example "J" + "ÂMES ONLINE").
+          // Parse each event and join text parts before asserting the complete response.
+          const generatedText = stream
+            .split(/\r?\n/)
+            .filter(line => line.startsWith("data:"))
+            .map(line => line.slice(5).trim())
+            .filter(data => data && data !== "[DONE]")
+            .flatMap(data => {
+              try {
+                const packet = JSON.parse(data);
+                return (packet?.candidates?.[0]?.content?.parts || [])
+                  .map(part => typeof part.text === "string" ? part.text : "");
+              } catch {
+                return [];
+              }
+            })
+            .join("");
+          if (!/JÂMES ONLINE/i.test(generatedText)) {
+            throw new Error("O Worker respondeu, mas o teste de comunicação não recebeu o texto esperado: " + generatedText.slice(0, 1000));
           }
           console.log("Comunicação de texto confirmada.");
           NODE
