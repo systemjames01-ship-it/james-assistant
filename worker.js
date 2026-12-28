@@ -428,9 +428,15 @@ Conversa natural e interação:
         const details = await upstream.json().catch(() => ({}));
         const code = String(details?.error?.status || details?.error?.code || upstream.status);
         failures.push({ model, attempt: attempt + 1, code });
-        // Libere esta rota e tente imediatamente o próximo modelo.
-        // Repetir uma resposta HTTP do provedor só acrescenta espera.
+        // Em indisponibilidade temporária, faça uma única repetição curta
+        // antes de avançar para o próximo modelo da cadeia.
+        const transientHttp = [408, 500, 502, 503, 504].includes(upstream.status);
         upstream = null;
+        if (transientHttp && attempt < PROVIDER_RETRIES) {
+          const wait = Math.min(RETRY_BACKOFF_MAX_MS, RETRY_BACKOFF_BASE_MS * (2 ** attempt));
+          await new Promise(resolve => setTimeout(resolve, wait));
+          continue;
+        }
         break;
       }
       if (upstream?.ok) break;
