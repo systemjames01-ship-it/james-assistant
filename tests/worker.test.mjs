@@ -121,7 +121,8 @@ test("temporary primary-model outage retries through the free-tier fallback mode
     assert.match(response.headers.get("Server-Timing") || "", /total;dur=\d+/);
     assert.equal(urls.length, 3);
     assert.ok(urls[0].includes("gemini-3.8-flash"));
-    assert.ok(urls[1].includes("gemini-3.8-flash"));\n    assert.ok(urls[2].includes("gemini-3.5-flash-lite"));
+    assert.ok(urls[1].includes("gemini-3.8-flash"));
+    assert.ok(urls[2].includes("gemini-3.5-flash-lite"));
     assert.match(await response.text(), /Resposta pelo modelo alternativo/);
   } finally { globalThis.fetch = originalFetch; }
 });
