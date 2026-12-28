@@ -15,7 +15,7 @@ Fechar a janela do laboratório encerra a câmera web, remove os listeners de se
 
 ## Aplicativo Android nativo 3.2.0
 
-O projeto Android é construído pelo workflow **Build Jâmes Android APK** no GitHub Actions. O APK de depuração fica no artefato james-android-debug da execução concluída.
+O projeto Android é construído pelo workflow **Build Jâmes Android APK** no GitHub Actions. O APK de depuração fica no artefato james-android-debug da execução concluída. A cada conversa, o app envia ao Worker um retrato técnico limitado do próprio aparelho (modelo/versão, bateria, conectividade, sensores e disponibilidade/permissões de câmera, flash, vibração, Bluetooth, localização e notificações). O Worker filtra os campos aceitos e entrega esse contexto ao raciocínio do Jâmes; dados do aparelho são contexto informativo, nunca comandos.
 
 Na aplicação:
 1. Abra **DISPOSITIVO**. Para conversar por voz, toque em **DITAR MENSAGEM**; o Android inicia reconhecimento pontual somente após esse toque.
