@@ -67,3 +67,6 @@ body.james-rest-mode .messages{background:rgba(3,14,22,.55)}
 .james-planetary-event small{font-size:8px;color:#80a7b7}
 .james-planetary-event b{font-size:11px;color:#e0faff;line-height:1.4}
 .james-planetary-event a{font-size:9px;color:#70dff2;text-decoration:none}
+
+.james-planetary-sourcebar button:disabled{opacity:.55;cursor:wait}
+#jamesNasaAnalysisStatus{white-space:pre-wrap;color:#b4dce8;font-size:10px;line-height:1.6;margin:9px 0}

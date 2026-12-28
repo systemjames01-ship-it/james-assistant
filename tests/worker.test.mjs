@@ -1053,3 +1053,52 @@ test("planetary monitor endpoint reads persisted events and latest scheduled cyc
   assert.equal(body.latestRun.status, "ok");
   assert.equal(body.events[0].details.magnitude, 4.2);
 });
+
+
+test("NASA satellite analysis fetches MODIS imagery and sends it to Gemini vision", async () => {
+  const originalFetch = globalThis.fetch;
+  const calls = [];
+  const db = { prepare() { return { bind() { return { first: async () => ({ request_count: 1 }) }; } }; } };
+  globalThis.fetch = async (url, options = {}) => {
+    const target = String(url); calls.push({ target, options });
+    if (target.includes("gibs.earthdata.nasa.gov")) {
+      return new Response(new Uint8Array([255, 216, 255, 217]), { status: 200, headers: { "Content-Type": "image/jpeg" } });
+    }
+    if (target.includes("generativelanguage.googleapis.com")) {
+      const packet = { candidates: [{ content: { parts: [{ text: "A imagem apresenta cobertura de nuvens." }] } }] };
+      return new Response(JSON.stringify(packet), { status: 200, headers: { "Content-Type": "application/json" } });
+    }
+    throw new Error("Unexpected URL " + target);
+  };
+  const request = new Request("https://worker.test/?action=analyze-satellite", {
+    method: "POST", headers: { Origin: origin, "Content-Type": "application/json", "CF-Connecting-IP": "203.0.113.7" },
+    body: JSON.stringify({ date: "2026-12-27" })
+  });
+  try {
+    const response = await worker.fetch(request, { GEMINI_API_KEY: "test-key", DB: db });
+    const body = await response.json();
+    assert.equal(response.status, 200);
+    assert.equal(body.ok, true);
+    assert.match(body.analysis, /cobertura de nuvens/);
+    assert.ok(calls.some(item => item.target.includes("gibs.earthdata.nasa.gov")));
+    const ai = calls.find(item => item.target.includes("generativelanguage.googleapis.com"));
+    assert.ok(ai);
+    assert.equal(ai.options.headers["x-goog-api-key"], "test-key");
+    assert.match(JSON.stringify(JSON.parse(ai.options.body)), /inlineData/);
+  } finally { globalThis.fetch = originalFetch; }
+});
+
+test("NASA satellite analysis enforces date window before using quota or external APIs", async () => {
+  const originalFetch = globalThis.fetch;
+  let calls = 0;
+  globalThis.fetch = async () => { calls++; throw new Error("should not fetch"); };
+  try {
+    const response = await worker.fetch(new Request("https://worker.test/?action=analyze-satellite", {
+      method: "POST", headers: { Origin: origin, "Content-Type": "application/json" }, body: JSON.stringify({ date: "2099-01-01" })
+    }), { GEMINI_API_KEY: "test-key", DB: {} });
+    const body = await response.json();
+    assert.equal(response.status, 400);
+    assert.equal(body.errorCode, "INVALID_SATELLITE_DATE");
+    assert.equal(calls, 0);
+  } finally { globalThis.fetch = originalFetch; }
+});
