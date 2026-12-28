@@ -481,7 +481,7 @@ function openWebcamsPanel(){
     const commandStamp=document.createElement("div");commandStamp.className="james-command-stamp";
     commandStamp.innerHTML='<b>JÂMES / FIELD INTELLIGENCE</b><span>CAMPO ALEGRE DE LOURDES · BA</span><small>REDE DE OBSERVAÇÃO PÚBLICA · FONTES IDENTIFICADAS</small>';
     const cameraWall=document.createElement("section");cameraWall.className="james-command-camera-wall";
-    cameraWall.innerHTML='<div class="james-command-module-head"><div><b>REDE DE CÂMERAS PÚBLICAS · BAHIA</b><small>TRANSMISSÕES AO VIVO E IMAGENS RECENTES · ATUALIZAÇÃO DA LISTA A CADA 10 MIN</small></div><span>BA · PORTAL PÚBLICO</span></div><div class="james-command-camera-frame"><iframe src="https://agenciasertao.com/tempo/cameras/bahia/" title="Câmeras públicas disponíveis na Bahia — Agência Sertão" loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe></div><p>*Catálogo estadual publicado pela Agência Sertão. As câmeras listadas não são necessariamente próximas de Campo Alegre de Lourdes; a disponibilidade e a atualização dependem de cada operador.</p><a href="https://agenciasertao.com/tempo/cameras/bahia/" target="_blank" rel="noopener">ABRIR REDE ESTADUAL DE CÂMERAS ↗</a><a href="https://agenciasertao.com/tempo/?camada=cameras" target="_blank" rel="noopener">ABRIR MAPA NACIONAL DE CÂMERAS ↗</a>';
+    cameraWall.innerHTML='<div class="james-command-module-head"><div><b>PAINEL DE TRANSMISSÕES PÚBLICAS</b><small>IMAGENS E VÍDEOS RETORNADOS PELO CATÁLOGO · SEM FEEDS SIMULADOS</small></div><span id="jamesCameraWallCount">AGUARDANDO BUSCA</span></div><div class="james-camera-wall-intro"><div class="james-camera-wall-orbit">◉</div><div><b>REDE DE OBSERVAÇÃO</b><p>As câmeras encontradas aparecem abaixo com imagem, localização, estado informado pelo provedor e acesso à fonte original. Uma miniatura não é necessariamente vídeo ao vivo.</p></div></div><div class="james-camera-wall-links"><a href="https://agenciasertao.com/tempo/cameras/bahia/" target="_blank" rel="noopener">REDE ESTADUAL · BAHIA ↗</a><a href="https://agenciasertao.com/tempo/?camada=cameras" target="_blank" rel="noopener">MAPA NACIONAL DE CÂMERAS ↗</a></div>';
     const sourcebar=panel.querySelector(".james-planetary-sourcebar"),visual=$("#jamesCampoAlegreVisual"),nasa=$("#jamesNasaSatelliteView"),planetary=$("#jamesPlanetaryMonitor");
     const globalFilters=panel.querySelector(".james-webcams-global"),advancedFilters=panel.querySelector(".james-webcams-advanced");
     const webcamStatus=$("#jamesWebcamsStatus"),webcamResults=$("#jamesWebcamsResults"),webcamMore=$("#jamesWebcamsMore"),webcamControls=panel.querySelector(".james-webcams-controls");
@@ -491,11 +491,11 @@ function openWebcamsPanel(){
     if(visual)mainStage.append(visual);
     mainStage.append(cameraWall);
     if(webcamControls)rightRail.append(webcamControls);
-    if(webcamStatus)rightRail.append(webcamStatus);
-    if(webcamResults)rightRail.append(webcamResults);
-    if(webcamMore)rightRail.append(webcamMore);
     if(globalFilters)rightRail.append(globalFilters);
     if(advancedFilters)rightRail.append(advancedFilters);
+    if(webcamStatus)mainStage.append(webcamStatus);
+    if(webcamResults)mainStage.append(webcamResults);
+    if(webcamMore)mainStage.append(webcamMore);
     commandLayout.append(leftRail,mainStage,rightRail);
     const sourceFooter=panel.querySelector("footer");
     panel.append(commandStamp,commandLayout);
@@ -578,7 +578,8 @@ function openWebcamsPanel(){
         const query=new URLSearchParams({...activeQuery,limit:"50",offset:String(append?nextOffset||0:0)}),response=await fetch(API+"?action=webcams&"+query.toString(),{cache:"no-store"}),data=await response.json().catch(()=>({}));
         if(!response.ok||!data.ok)throw new Error(data.error||data.errorCode||"A consulta não foi concluída.");
         const cams=Array.isArray(data.webcams)?data.webcams:[];cams.forEach(render);nextOffset=data.nextOffset;if(cams.length&&!panel._webcamRefreshTimer)panel._webcamRefreshTimer=setInterval(()=>{if(panel.classList.contains("open")&&activeQuery)runSearch(activeQuery);},8*60*1000);
-        status.textContent=(data.total||cams.length)+" câmera(s) disponíveis nesta consulta. Exibindo "+host.children.length+". A atualização depende de cada operador.";
+        status.textContent=(data.total||cams.length)+" câmera(s) retornadas pelo provedor. Exibindo "+cams.length+" nesta página. A atualização depende de cada operador.";
+        const wallCount=$("#jamesCameraWallCount");if(wallCount)wallCount.textContent=cams.length+" FONTE(S) NESTA PÁGINA";
         const localStatus=$("#jamesCampoAlegreVisualStatus");if(localStatus&&activeQuery?.scope==="nearby")localStatus.textContent=cams.length?cams.length+" câmera(s) pública(s) retornadas pela Windy no raio selecionado. Confirme a localização e o estado de cada fonte.":"Nenhuma webcam pública foi retornada pela Windy neste raio. O feed GOES-19 continua disponível em escala regional.";
         more.hidden=nextOffset===null||nextOffset===undefined;
         if(!cams.length&&!append){const empty=document.createElement("p");empty.textContent="Nenhuma câmera encontrada nesse filtro. Experimente outro país ou continente.";host.appendChild(empty)}
