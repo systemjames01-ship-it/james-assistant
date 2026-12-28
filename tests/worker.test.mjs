@@ -116,6 +116,8 @@ test("temporary primary-model outage retries through the free-tier fallback mode
   try {
     const response = await worker.fetch(makeRequest({ message: "Teste de recuperação" }), { GEMINI_API_KEY: "test-key" });
     assert.equal(response.status, 200);
+    assert.match(response.headers.get("Server-Timing") || "", /provider;dur=\d+/);
+    assert.match(response.headers.get("Server-Timing") || "", /total;dur=\d+/);
     assert.equal(urls.length, 2);
     assert.ok(urls[0].includes("gemini-3.8-flash"));
     assert.ok(urls[1].includes("gemini-3.5-flash-lite"));
