@@ -1,17 +1,24 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
 <defs>
-  <radialGradient id="bg" cx="50%" cy="38%"><stop stop-color="#0d4056"/><stop offset="1" stop-color="#020812"/></radialGradient>
-  <radialGradient id="core"><stop stop-color="#ffffff"/><stop offset=".2" stop-color="#b8ffff"/><stop offset=".48" stop-color="#36dff4"/><stop offset="1" stop-color="#07577d"/></radialGradient>
-  <filter id="glow"><feGaussianBlur stdDeviation="8" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  <radialGradient id="space" cx="50%" cy="42%" r="68%"><stop stop-color="#102d49"/><stop offset=".62" stop-color="#061322"/><stop offset="1" stop-color="#01050c"/></radialGradient>
+  <radialGradient id="plasma" cx="38%" cy="30%" r="72%"><stop stop-color="#fff"/><stop offset=".13" stop-color="#e5ffff"/><stop offset=".34" stop-color="#7df5ff"/><stop offset=".62" stop-color="#19bce9"/><stop offset="1" stop-color="#06406f"/></radialGradient>
+  <radialGradient id="aura"><stop stop-color="#20dfff" stop-opacity=".46"/><stop offset="1" stop-color="#20dfff" stop-opacity="0"/></radialGradient>
+  <filter id="bloom" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="13" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
 </defs>
-<rect width="512" height="512" rx="112" fill="url(#bg)"/>
-<g fill="none" stroke="#65edff" filter="url(#glow)">
-  <circle cx="256" cy="256" r="190" stroke-width="5" opacity=".58"/>
-  <ellipse cx="256" cy="256" rx="208" ry="94" stroke-width="8" transform="rotate(-35 256 256)" opacity=".9"/>
-  <ellipse cx="256" cy="256" rx="145" ry="210" stroke-width="5" transform="rotate(35 256 256)" opacity=".7"/>
-  <path d="M56 256h85M371 256h85M256 56v85M256 371v85" stroke-width="5" opacity=".8"/>
+<rect width="512" height="512" rx="116" fill="url(#space)"/>
+<circle cx="256" cy="256" r="222" fill="url(#aura)"/>
+<g fill="none" stroke="#5deaff" filter="url(#bloom)">
+  <circle cx="256" cy="256" r="190" stroke-width="3" opacity=".48"/>
+  <circle cx="256" cy="256" r="166" stroke-width="2" stroke-dasharray="3 12" opacity=".78"/>
+  <ellipse cx="256" cy="256" rx="205" ry="91" stroke-width="7" transform="rotate(-38 256 256)" opacity=".92"/>
+  <ellipse cx="256" cy="256" rx="205" ry="91" stroke-width="5" transform="rotate(38 256 256)" opacity=".72"/>
+  <path d="M256 42v72M256 398v72M42 256h72M398 256h72" stroke-width="5" opacity=".8"/>
 </g>
-<circle cx="256" cy="256" r="111" fill="url(#core)" opacity=".98" filter="url(#glow)"/>
-<path d="M302 158h-72c-49 0-79 30-79 78v48c0 45 25 71 72 71h91v-53h-88c-16 0-25-9-25-25v-39c0-17 10-27 29-27h72z" fill="#f4ffff"/>
-<circle cx="365" cy="151" r="13" fill="#d9ffff"/>
+<circle cx="256" cy="256" r="123" fill="#087eb2" opacity=".25" filter="url(#bloom)"/>
+<circle cx="256" cy="256" r="104" fill="url(#plasma)" filter="url(#bloom)"/>
+<circle cx="256" cy="256" r="77" fill="none" stroke="#e8ffff" stroke-width="3" opacity=".82"/>
+<circle cx="256" cy="256" r="57" fill="none" stroke="#a9f8ff" stroke-width="2" opacity=".72"/>
+<path d="M256 180l17 48 49 28-49 28-17 48-17-48-49-28 49-28z" fill="#eaffff" opacity=".92" filter="url(#bloom)"/>
+<circle cx="256" cy="256" r="19" fill="#fff" filter="url(#bloom)"/>
+<g fill="#e9ffff"><circle cx="256" cy="62" r="5"/><circle cx="256" cy="450" r="5"/><circle cx="62" cy="256" r="5"/><circle cx="450" cy="256" r="5"/></g>
 </svg>
