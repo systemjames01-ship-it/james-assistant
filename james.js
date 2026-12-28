@@ -315,7 +315,8 @@ async function send(t,files=[]){
       }
     }
     if(!r) throw Error(lastError?.message||"Falha de conexão.");
-    serverTiming=r.headers.get("Server-Timing")||"";\n    serverThinkingLevel=r.headers.get("X-James-Thinking-Level")||"";
+    serverTiming=r.headers.get("Server-Timing")||"";
+    serverThinkingLevel=r.headers.get("X-James-Thinking-Level")||"";
     const contentType=r.headers.get("content-type")||"";
     if(!r.ok||!contentType.includes("text/event-stream")){
       responseData=await r.json().catch(()=>({}));
