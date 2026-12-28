@@ -861,3 +861,29 @@ test("ordinary mention of response time does not trigger weather lookup", async 
     await response.text();
   } finally { globalThis.fetch = originalFetch; }
 });
+
+
+test("USGS earthquake adapter geocodes a city and requests a 500 km local radius", async () => {
+  const originalFetch = globalThis.fetch;
+  const urls = [];
+  globalThis.fetch = async url => {
+    urls.push(String(url));
+    if (String(url).includes("geocoding-api.open-meteo.com")) return new Response(JSON.stringify({
+      results: [{ name: "Salvador", admin1: "Bahia", country: "Brasil", latitude: -12.97, longitude: -38.5, timezone: "America/Bahia" }]
+    }), { status: 200 });
+    return new Response(JSON.stringify({
+      metadata: { count: 1 },
+      features: [{ properties: { mag: 2.1, place: "Near Salvador", time: 1798416000000 }, geometry: { coordinates: [-38.5, -12.97, 7] } }]
+    }), { status: 200 });
+  };
+  try {
+    const result = await getPublicData({ dataset: "earthquakes", location: "Salvador, Bahia" });
+    assert.equal(result.location, "Salvador, Bahia, Brasil");
+    assert.equal(result.radiusKm, 500);
+    assert.equal(result.events[0].magnitude, 2.1);
+    assert.equal(urls.length, 2);
+    assert.ok(urls[1].startsWith("https://earthquake.usgs.gov/fdsnws/event/1/query?"));
+    assert.match(urls[1], /maxradiuskm=500/);
+    assert.match(urls[1], /latitude=-12.97/);
+  } finally { globalThis.fetch = originalFetch; }
+});
