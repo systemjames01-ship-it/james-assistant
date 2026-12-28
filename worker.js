@@ -669,6 +669,27 @@ async function executeMissionStep(step, env, sessionId) {
   return { ok: false, tool: String(step.tool || "unknown"), error: "TOOL_NOT_ALLOWED" };
 }
 
+async function executeMissionStepResilient(step, env, sessionId) {
+  // Repetir apenas ferramentas de leitura/diagnóstico. Criação de tarefas é
+  // mutável e não pode ser repetida sem uma chave de idempotência.
+  const retryable = new Set(["diagnose", "web_search", "public_data"]);
+  const maxAttempts = retryable.has(step.tool) ? 2 : 1;
+  let last = null;
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    try {
+      last = await executeMissionStep(step, env, sessionId);
+    } catch (error) {
+      last = { ok: false, tool: step.tool, error: String(error?.message || "STEP_FAILED").slice(0, 300) };
+    }
+    if (last?.ok || attempt === maxAttempts) {
+      return { ...(last || { ok: false, tool: step.tool, error: "STEP_FAILED" }), attempts: attempt };
+    }
+    // Pequeno backoff para falhas transitórias; não reduzir modelo nem raciocínio.
+    await new Promise(resolve => setTimeout(resolve, 300 * attempt));
+  }
+  return { ok: false, tool: step.tool, error: "STEP_FAILED", attempts: maxAttempts };
+}
+
 async function handleMission(request, env, origin) {
   if (!env.DB) return json({ ok: false, errorCode: "D1_NOT_CONFIGURED" }, 503, origin);
   let body;
@@ -700,9 +721,9 @@ async function handleMission(request, env, origin) {
     for (let index = 0; index < plan.length; index++) {
       let result;
       try {
-        result = await executeMissionStep(plan[index], env, sessionId);
+        result = await executeMissionStepResilient(plan[index], env, sessionId);
       } catch (error) {
-        result = { ok: false, tool: plan[index].tool, error: String(error?.message || "STEP_FAILED").slice(0, 300) };
+        result = { ok: false, tool: plan[index].tool, error: String(error?.message || "STEP_FAILED").slice(0, 300), attempts: 1 };
       }
       results.push({ index, ...result });
       await persistMission(env.DB, missionId, sessionId, result.ok ? "running" : "recovering", plan, results, result.error || null);
