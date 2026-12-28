@@ -787,3 +787,77 @@ test("NASA EONET adapter returns open Earth-observation event summaries", async 
     assert.equal(requested, "https://eonet.gsfc.nasa.gov/api/v3/events?status=open&limit=20");
   } finally { globalThis.fetch = originalFetch; }
 });
+
+
+test("natural chat automatically calls public weather APIs and injects verified data into full reasoning", async () => {
+  const originalFetch = globalThis.fetch;
+  const requested = [];
+  let systemText = "";
+  globalThis.fetch = async (url, options = {}) => {
+    const target = String(url);
+    requested.push(target);
+    if (target.includes("geocoding-api.open-meteo.com")) return new Response(JSON.stringify({
+      results: [{ name: "Salvador", admin1: "Bahia", country: "Brasil", latitude: -12.97, longitude: -38.5, timezone: "America/Bahia" }]
+    }), { status: 200 });
+    if (target.includes("api.open-meteo.com")) return new Response(JSON.stringify({
+      timezone: "America/Bahia",
+      current: { temperature_2m: 29, relative_humidity_2m: 70 },
+      daily: { time: ["2026-12-28"], temperature_2m_max: [31] },
+      current_units: { temperature_2m: "°C" }
+    }), { status: 200 });
+    systemText = JSON.parse(options.body).systemInstruction.parts[0].text;
+    return new Response('data: {"candidates":[{"content":{"parts":[{"text":"Salvador está com 29 °C."}]}}]}\\n\\n', {
+      status: 200, headers: { "Content-Type": "text/event-stream" }
+    });
+  };
+  try {
+    const response = await worker.fetch(makeRequest({ message: "Qual a previsão do tempo em Salvador, Bahia hoje?" }), { GEMINI_API_KEY: "test-key" });
+    assert.equal(response.status, 200);
+    assert.match(systemText, /DADOS ESTRUTURADOS OBTIDOS AUTOMATICAMENTE/);
+    assert.match(systemText, /"temperature_2m":29/);
+    assert.match(systemText, /Open-Meteo|api\.open-meteo\.com/);
+    assert.equal(requested.filter(url => url.includes("open-meteo.com")).length, 2);
+    assert.match(await response.text(), /Salvador está com 29/);
+  } finally { globalThis.fetch = originalFetch; }
+});
+
+test("weather request without a city asks for location instead of guessing GPS", async () => {
+  const originalFetch = globalThis.fetch;
+  let calls = 0;
+  let systemText = "";
+  globalThis.fetch = async (_url, options = {}) => {
+    calls++;
+    systemText = JSON.parse(options.body).systemInstruction.parts[0].text;
+    return new Response('data: {"candidates":[{"content":{"parts":[{"text":"Qual cidade devo consultar?"}]}}]}\\n\\n', {
+      status: 200, headers: { "Content-Type": "text/event-stream" }
+    });
+  };
+  try {
+    const response = await worker.fetch(makeRequest({ message: "Qual a previsão do tempo aqui?" }), { GEMINI_API_KEY: "test-key" });
+    assert.equal(response.status, 200);
+    assert.equal(calls, 1);
+    assert.match(systemText, /nenhuma cidade\/região foi identificada/);
+    assert.match(systemText, /Não invente nem presuma a localização atual/);
+    await response.text();
+  } finally { globalThis.fetch = originalFetch; }
+});
+
+test("ordinary mention of response time does not trigger weather lookup", async () => {
+  const originalFetch = globalThis.fetch;
+  let calls = 0;
+  let systemText = "";
+  globalThis.fetch = async (_url, options = {}) => {
+    calls++;
+    systemText = JSON.parse(options.body).systemInstruction.parts[0].text;
+    return new Response('data: {"candidates":[{"content":{"parts":[{"text":"Entendi."}]}}]}\\n\\n', {
+      status: 200, headers: { "Content-Type": "text/event-stream" }
+    });
+  };
+  try {
+    const response = await worker.fetch(makeRequest({ message: "O tempo de resposta do Worker foi bom?" }), { GEMINI_API_KEY: "test-key" });
+    assert.equal(response.status, 200);
+    assert.equal(calls, 1);
+    assert.doesNotMatch(systemText, /FERRAMENTA DE DADOS PÚBLICOS|DADOS ESTRUTURADOS OBTIDOS AUTOMATICAMENTE/);
+    await response.text();
+  } finally { globalThis.fetch = originalFetch; }
+});
