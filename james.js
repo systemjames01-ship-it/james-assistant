@@ -293,7 +293,7 @@ async function send(t,files=[]){
   const started=performance.now();
   const history=chat.slice(0,-1).slice(-20).map(x=>({role:x.role,text:x.text}));
   const typing=document.createElement("div"); typing.className="msg bot typing"; typing.textContent=JAMES_DIALOGUE.connecting; msgs.appendChild(typing); msgs.scrollTop=msgs.scrollHeight;
-  let bubble=null,fullText="",firstChunkAt=null,responseData={},speechBuffer="";
+  let bubble=null,fullText="",firstChunkAt=null,responseData={},speechBuffer="",serverTiming="";
   try{
     const localReply=attachments.length===0?await localBatteryReply(t):null;
     if(localReply){
@@ -315,6 +315,7 @@ async function send(t,files=[]){
       }
     }
     if(!r) throw Error(lastError?.message||"Falha de conexão.");
+    serverTiming=r.headers.get("Server-Timing")||"";
     const contentType=r.headers.get("content-type")||"";
     if(!r.ok||!contentType.includes("text/event-stream")){
       responseData=await r.json().catch(()=>({}));
@@ -349,7 +350,9 @@ async function send(t,files=[]){
     typing.remove();
     if(!fullText.trim()) throw Error("O fluxo terminou sem conteúdo de texto.");
     chat.push({role:"model",text:fullText});chat=chat.slice(-40);localStorage.setItem(CHAT_KEY,JSON.stringify(chat));
-    $("#latency").textContent="1º trecho "+Math.round(firstChunkAt-started)+"ms · total "+Math.round(performance.now()-started)+"ms";
+    const timingValue=name=>{const match=serverTiming.match(new RegExp("(?:^|,\\s*)"+name+";dur=([0-9.]+)"));return match?Math.round(Number(match[1])):null};
+    const backendParts=[["núcleo",timingValue("provider")],["pesquisa",timingValue("web")],["histórico",timingValue("history")]].filter(([,value])=>value!==null&&value>0).map(([name,value])=>name+" "+value+"ms");
+    $("#latency").textContent="1º trecho "+Math.round(firstChunkAt-started)+"ms"+(backendParts.length?" · "+backendParts.join(" · "):"")+" · total "+Math.round(performance.now()-started)+"ms";
     $("#liveText").textContent="Resposta concluída.";
     renderActions(contextActions(t));
     if(on&&speechBuffer.trim()){extractSpeechChunks(speechBuffer,true).chunks.forEach(queueSpeech);speechBuffer="";}else if(localStorage.getItem("james_speak_replies")==="true"){speak(fullText)}
