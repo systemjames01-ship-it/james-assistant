@@ -347,7 +347,8 @@ async function handleChat(request, env, origin) {
     : "";
   const publicDataContext = await automaticPublicDataContext(message);
   const publicDataNeedsLocation = publicDataContext.includes("nenhuma cidade/região foi identificada");
-  const publicDataFailed = publicDataContext.includes("foi acionada, mas o provedor falhou");\n  const webRequested = body?.webSearch === true || (!publicDataNeedsLocation && (!publicDataContext || publicDataFailed) && WEB_SEARCH_INTENT_RE.test(message));
+  const publicDataFailed = publicDataContext.includes("foi acionada, mas o provedor falhou");
+  const webRequested = body?.webSearch === true || (!publicDataNeedsLocation && (!publicDataContext || publicDataFailed) && WEB_SEARCH_INTENT_RE.test(message));
   let webContext = "";
   let webSources = [];
   let webStatus = "not_requested";
