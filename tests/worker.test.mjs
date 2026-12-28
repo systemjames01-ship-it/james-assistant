@@ -98,7 +98,7 @@ test("mission retries a transient read-only tool failure and records attempts", 
     async quickAction() {
       browserCalls++;
       if (browserCalls <= 2) throw new Error("temporary browser outage");
-      return { text: async () => "Resultados públicos da pesquisa" };
+      return { text: async () => JSON.stringify({ success: true, result: { markdown: "Resultados públicos da pesquisa" } }) };
     }
   };
   const request = new Request("https://worker.test/?action=mission", {
