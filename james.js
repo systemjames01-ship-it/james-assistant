@@ -503,7 +503,7 @@ function openWebcamsPanel(){
         status.textContent=(data.total||cams.length)+" câmera(s) disponíveis nesta consulta. Exibindo "+host.children.length+". A atualização depende de cada operador.";
         more.hidden=nextOffset===null||nextOffset===undefined;
         if(!cams.length&&!append){const empty=document.createElement("p");empty.textContent="Nenhuma câmera encontrada nesse filtro. Experimente outro país ou continente.";host.appendChild(empty)}
-      }catch(error){status.textContent=error.message;more.hidden=true;const help=document.createElement("p");help.textContent="A consulta usa a chave Windy configurada no Worker. Nenhuma câmera foi simulada.";host.appendChild(help)}
+      }catch(error){status.textContent=error.message;more.hidden=true;const help=document.createElement("p");help.textContent="Diagnóstico automático: "+(error.message||"falha na consulta")+". Nenhuma câmera foi simulada.";host.appendChild(help);if(data.nextStep){const next=document.createElement("p");next.className="james-webcam-diagnostic";next.textContent=data.nextStep;host.appendChild(next)}if(data.providerStatus){const code=document.createElement("small");code.textContent="Resposta da fonte: HTTP "+data.providerStatus+(data.providerMessage?" · "+data.providerMessage:"");host.appendChild(code)}}
     };
     more.onclick=()=>{if(nextOffset!==null)runSearch(activeQuery,true)};
     $("#jamesWebcamsLocate").onclick=()=>{
