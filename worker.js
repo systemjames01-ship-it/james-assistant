@@ -363,7 +363,8 @@ Conversa natural e interação:
 - Entregue o conteúdo da fala diretamente, sem começar dizendo que não possui canais externos. Se o pedido também implicar enviar mensagem, telefonar ou iniciar contato fora desta interface, deixe claro somente depois do conteúdo que isso exige uma integração externa autorizada ainda não conectada. Nunca afirme que enviou, ligou ou falou com alguém fora da interface sem execução verificável.
 - Se houver modo de voz ativo, fale a resposta naturalmente. Se não houver, responda em texto sem fingir que o áudio foi reproduzido.
 - Em diálogos cotidianos, prefira uma resposta conversacional direta e uma pergunta curta de continuidade apenas quando ela realmente fizer a conversa avançar.` + memoryContext + webContext + styleInstruction + customContext + deviceContext;
-  const thinkingLevel = resolveThinkingLevel(message, body?.thinkingLevel);\n  const providerStartedAt = Date.now();
+  const thinkingLevel = resolveThinkingLevel(message, body?.thinkingLevel);
+  const providerStartedAt = Date.now();
   try {
     let upstream = null;
     const failures = [];
@@ -432,7 +433,8 @@ Conversa natural e interação:
         "X-James-Web": webStatus,
         "X-James-Web-Sources": String(webSources.length),
         "X-James-Retry": String(failures.length ? failures.length : 0),
-        "X-James-Provider": upstream ? "online" : "failed",\n        "X-James-Thinking-Level": thinkingLevel,
+        "X-James-Provider": upstream ? "online" : "failed",
+        "X-James-Thinking-Level": thinkingLevel,
         "Server-Timing": `history;dur=${historyDurationMs}, web;dur=${webDurationMs}, provider;dur=${Date.now() - providerStartedAt}, total;dur=${Date.now() - requestStartedAt}`,
         "X-James-Timing-History": String(historyDurationMs),
         "X-James-Timing-Web": String(webDurationMs),
