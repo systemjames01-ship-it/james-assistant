@@ -1,5 +1,5 @@
 import { handleHomeSecurity } from "./home-security.js";
-import { getPublicData } from "./public-data.js";
+import { getPublicData, collectPlanetaryMonitoring } from "./public-data.js";
 /* Jâmes Core — text conversation gateway, versioned contract */
 /* Production deploy verification: 2026-12-28 / natural conversation + autonomy core */
 const ORIGIN = "https://systemjames01-ship-it.github.io";
@@ -851,6 +851,43 @@ async function dataApi(request, env, origin, action) {
 }
 
 
+
+async function runPlanetaryMonitoring(env) {
+  if (!env.DB) throw new Error("PLANETARY_DATABASE_NOT_CONFIGURED");
+  const startedAt = new Date().toISOString();
+  const report = await collectPlanetaryMonitoring();
+  const completedAt = new Date().toISOString();
+  const successfulSources = report.sources.filter(item => item.ok).length;
+  const status = successfulSources === report.sources.length ? "ok" : successfulSources ? "partial" : "failed";
+  const statements = report.events.map(item => env.DB.prepare(
+    "INSERT INTO james_planetary_events_v21 (event_key, source, category, title, severity, source_url, source_updated_at, details_json, first_seen_at, last_seen_at, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, datetime('now'), datetime('now'), 'open') ON CONFLICT(event_key) DO UPDATE SET source=excluded.source, category=excluded.category, title=excluded.title, severity=excluded.severity, source_url=excluded.source_url, source_updated_at=excluded.source_updated_at, details_json=excluded.details_json, last_seen_at=datetime('now'), status='open'"
+  ).bind(item.eventKey, item.source, item.category, item.title, item.severity, item.sourceUrl || null, item.sourceUpdatedAt, JSON.stringify(item.details)));
+  statements.push(env.DB.prepare("INSERT INTO james_planetary_runs_v21 (id, started_at, completed_at, status, sources_json, events_seen) VALUES (?, ?, ?, ?, ?, ?)")
+    .bind(crypto.randomUUID(), startedAt, completedAt, status, JSON.stringify(report.sources), report.events.length));
+  if (typeof env.DB.batch === "function") await env.DB.batch(statements);
+  else await Promise.all(statements.map(statement => statement.run()));
+  return { ...report, status, startedAt, completedAt, eventsSeen: report.events.length };
+}
+
+async function planetaryMonitorApi(request, env, origin) {
+  if (!env.DB) return json({ ok: false, errorCode: "PLANETARY_DATABASE_NOT_CONFIGURED" }, 503, origin);
+  const limit = Math.max(1, Math.min(100, Number(new URL(request.url).searchParams.get("limit")) || 30));
+  try {
+    const [events, runs] = await Promise.all([
+      env.DB.prepare("SELECT event_key, source, category, title, severity, source_url, source_updated_at, details_json, first_seen_at, last_seen_at, status FROM james_planetary_events_v21 WHERE status = 'open' ORDER BY CASE severity WHEN 'critical' THEN 0 WHEN 'high' THEN 1 WHEN 'medium' THEN 2 ELSE 3 END, last_seen_at DESC LIMIT ?").bind(limit).all(),
+      env.DB.prepare("SELECT id, started_at, completed_at, status, sources_json, events_seen FROM james_planetary_runs_v21 ORDER BY completed_at DESC LIMIT 1").all()
+    ]);
+    const latestRun = runs.results?.[0] || null;
+    if (latestRun) { try { latestRun.sources = JSON.parse(latestRun.sources_json || "[]"); } catch { latestRun.sources = []; } delete latestRun.sources_json; }
+    return json({ ok: true, monitor: "public_planetary_feeds", intervalMinutes: 15, latestRun,
+      events: (events.results || []).map(item => { try { item.details = JSON.parse(item.details_json || "{}"); } catch { item.details = {}; } delete item.details_json; return item; })
+    }, 200, origin, { "Cache-Control": "no-store" });
+  } catch (error) {
+    console.error("JAMES_PLANETARY_READ_FAILED", error?.message || "unknown");
+    return json({ ok: false, errorCode: "PLANETARY_MIGRATION_REQUIRED" }, 503, origin);
+  }
+}
+
 // Public webcam access: geographic discovery, on-demand image refresh and provider pagination.
 async function handlePublicWebcams(request, env, origin) {
   if (!env.WINDY_WEBCAMS_API_KEY) return json({ ok:false,errorCode:"WEBCAMS_NOT_CONFIGURED",error:"A integração de webcams públicas precisa do segredo WINDY_WEBCAMS_API_KEY no Worker." },503,origin);
@@ -892,10 +929,14 @@ async function handlePublicWebcams(request, env, origin) {
 }
 
 export default {
+  async scheduled(controller, env, ctx) {
+    ctx.waitUntil(runPlanetaryMonitoring(env).catch(error => { console.error("JAMES_PLANETARY_CRON_FAILED", error?.message || "unknown"); }));
+  },
   async fetch(request, env) {
     const origin = request.headers.get("Origin") || ORIGIN;
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors(origin) });
     const action = new URL(request.url).searchParams.get("action");
+    if (action === "planetary-monitor" && request.method === "GET") return planetaryMonitorApi(request, env, origin);
     if ((action === "webcams" || action === "webcams-meta") && request.method === "GET") return handlePublicWebcams(request, env, origin);
     if (action === "diagnose" && request.method === "GET") return json({ ok: true, result: await autonomyDiagnose(env) }, 200, origin);
     if (action === "status" && request.method === "GET") return json({ ok: true, capabilities: autonomyCapabilities(env), status: "ready" }, 200, origin);
