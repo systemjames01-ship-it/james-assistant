@@ -44,16 +44,22 @@ export async function getPublicData(input = {}) {
   }
 
   if (dataset === "earthquakes") {
-    const url = "https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/all_day.geojson";
+    const place = String(input.location || "").trim() ? await geocode(input.location) : null;
+    const url = place
+      ? "https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&starttime=" +
+        encodeURIComponent(new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString()) +
+        "&latitude=" + place.latitude + "&longitude=" + place.longitude +
+        "&maxradiuskm=500&orderby=time&limit=20"
+      : "https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/all_day.geojson";
     const packet = await requestJson(url);
-    const events = (packet.features || []).slice(0, 12).map(item => ({
+    const events = (packet.features || []).slice(0, 20).map(item => ({
       magnitude: item.properties?.mag,
       place: String(item.properties?.place || "Local não informado").slice(0, 180),
       occurredAt: Number.isFinite(item.properties?.time) ? new Date(item.properties.time).toISOString() : null,
       depthKm: Array.isArray(item.geometry?.coordinates) ? item.geometry.coordinates[2] : null,
       url: item.properties?.url || null
     }));
-    return { dataset, source: url, generatedAt: new Date().toISOString(), count: packet.metadata?.count ?? events.length, events };
+    return { dataset, location: place?.name || "Global", radiusKm: place ? 500 : null, source: url, generatedAt: new Date().toISOString(), count: packet.metadata?.count ?? events.length, events };
   }
 
   if (dataset !== "weather" && dataset !== "air_quality") {
