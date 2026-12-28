@@ -103,8 +103,8 @@ const cors = origin => ({
   "Access-Control-Allow-Methods": "GET,POST,OPTIONS",
   "Vary": "Origin"
 });
-const json = (data, status = 200, origin = ORIGIN) => new Response(JSON.stringify(data), {
-  status, headers: { ...cors(origin), "Content-Type": "application/json; charset=utf-8" }
+const json = (data, status = 200, origin = ORIGIN, extraHeaders = {}) => new Response(JSON.stringify(data), {
+  status, headers: { ...cors(origin), "Content-Type": "application/json; charset=utf-8", ...extraHeaders }
 });
 const cleanHistory = history => Array.isArray(history)
   ? history.slice(-MAX_HISTORY_ITEMS).map(item => ({
@@ -852,38 +852,41 @@ async function dataApi(request, env, origin, action) {
 
 
 async function handlePublicWebcams(request, env, origin) {
-  if (!env.WINDY_WEBCAMS_API_KEY) {
-    return json({ ok: false, errorCode: "WEBCAMS_NOT_CONFIGURED", error: "A integração de webcams públicas ainda precisa da chave gratuita da Windy Webcams API no segredo WINDY_WEBCAMS_API_KEY." }, 503, origin);
-  }
-  const url = new URL(request.url);
-  const lat = Number(url.searchParams.get("lat"));
-  const lon = Number(url.searchParams.get("lon"));
-  const radius = Math.max(1, Math.min(250, Number(url.searchParams.get("radius")) || 25));
-  const limit = Math.max(1, Math.min(50, Number(url.searchParams.get("limit")) || 20));
-  if (!Number.isFinite(lat) || lat < -90 || lat > 90 || !Number.isFinite(lon) || lon < -180 || lon > 180) {
-    return json({ ok: false, errorCode: "INVALID_COORDINATES", error: "Informe latitude e longitude válidas." }, 400, origin);
-  }
-  const query = new URLSearchParams({
-    nearby: lat + "," + lon + "," + radius,
-    limit: String(limit),
-    include: "categories,images,location,player,urls",
-    lang: "en"
-  });
-  try {
-    const upstream = await fetch("https://api.windy.com/webcams/api/v3/webcams?" + query.toString(), {
-      headers: { "x-windy-api-key": env.WINDY_WEBCAMS_API_KEY, "Accept": "application/json", "Origin": "https://systemjames01-ship-it.github.io", "Referer": "https://systemjames01-ship-it.github.io/" },
-      signal: AbortSignal.timeout(12000)
-    });
-    const packet = await upstream.json().catch(() => ({}));
-    if (!upstream.ok) {
-      console.error("JAMES_WEBCAMS_PROVIDER_FAILURE", upstream.status, String(packet?.message || "").slice(0, 180));
-      return json({ ok: false, errorCode: "WEBCAMS_PROVIDER_" + upstream.status, error: upstream.status === 401 || upstream.status === 403 ? "A Windy recusou a chave da API. Verifique o segredo WINDY_WEBCAMS_API_KEY." : "A fonte de webcams está temporariamente indisponível." }, 502, origin);
+  if (!env.WINDY_WEBCAMS_API_KEY) return json({ ok:false,errorCode:"WEBCAMS_NOT_CONFIGURED",error:"A integração de webcams públicas precisa do segredo WINDY_WEBCAMS_API_KEY no Worker." },503,origin);
+  const url=new URL(request.url),limit=Math.max(1,Math.min(50,Number(url.searchParams.get("limit"))||30)),offset=Math.max(0,Math.min(1000,Number(url.searchParams.get("offset"))||0));
+  const headers={"x-windy-api-key":env.WINDY_WEBCAMS_API_KEY,"Accept":"application/json"};
+  const fetchWindy=async endpoint=>{
+    const response=await fetch("https://api.windy.com"+endpoint,{headers,signal:AbortSignal.timeout(12000)});
+    const packet=await response.json().catch(()=>({}));
+    if(!response.ok){console.error("JAMES_WEBCAMS_PROVIDER_FAILURE",response.status,String(packet?.message||"").slice(0,180));const error=new Error(response.status===401||response.status===403?"A Windy recusou a chave. Confira WINDY_WEBCAMS_API_KEY.":"A fonte de webcams está temporariamente indisponível.");error.status=response.status;throw error}
+    return packet;
+  };
+  try{
+    if(url.searchParams.get("action")==="webcams-meta"){
+      const [countries,continents]=await Promise.all([fetchWindy("/webcams/api/v3/countries?lang=en"),fetchWindy("/webcams/api/v3/continents?lang=en")]);
+      return json({ok:true,countries:Array.isArray(countries)?countries:[],continents:Array.isArray(continents)?continents:[]},200,origin,{"Cache-Control":"no-store"});
     }
-    const webcams = Array.isArray(packet.webcams) ? packet.webcams.slice(0, limit) : [];
-    return json({ ok: true, source: "Windy Webcams", total: Number(packet.total) || webcams.length, radiusKm: radius, center: { lat, lon }, webcams }, 200, origin, { "Cache-Control": "no-store" });
-  } catch (error) {
-    console.error("JAMES_WEBCAMS_REQUEST_FAILED", error?.message || "unknown");
-    return json({ ok: false, errorCode: "WEBCAMS_NETWORK_ERROR", error: "Não foi possível consultar as webcams agora. Tente novamente." }, 504, origin);
+    const query=new URLSearchParams({limit:String(limit),offset:String(offset),include:"categories,images,location,player,urls",lang:"en"});
+    const scope=url.searchParams.get("scope")||"nearby";
+    if(scope==="nearby"){
+      const lat=Number(url.searchParams.get("lat")),lon=Number(url.searchParams.get("lon")),radius=Math.max(1,Math.min(250,Number(url.searchParams.get("radius"))||25));
+      if(!Number.isFinite(lat)||lat < -90||lat>90||!Number.isFinite(lon)||lon < -180||lon>180)return json({ok:false,errorCode:"INVALID_COORDINATES",error:"Informe latitude e longitude válidas."},400,origin);
+      query.set("nearby",lat+","+lon+","+radius);
+    }else if(scope==="global"){
+      const country=String(url.searchParams.get("country")||"").trim().toUpperCase(),continent=String(url.searchParams.get("continent")||"").trim().toUpperCase(),bbox=String(url.searchParams.get("bbox")||"").trim();
+      if(country&&/^[A-Z0-9.]{2,12}$/.test(country))query.set("countries",country);
+      else if(continent&&/^[A-Z]{2,3}$/.test(continent))query.set("continents",continent);
+      else if(bbox){
+        const p=bbox.split(",").map(Number);
+        if(p.length!==4||p.some(v=>!Number.isFinite(v))||p[0]>90||p[0]<-90||p[2]>90||p[2]<-90||p[1]>180||p[1]<-180||p[3]>180||p[3]<-180||p[0]<=p[2])return json({ok:false,errorCode:"INVALID_BBOX",error:"Área inválida. Use norte, leste, sul, oeste."},400,origin);
+        query.set("bbox",p.join(","));
+      }else return json({ok:false,errorCode:"GLOBAL_FILTER_REQUIRED",error:"Selecione um país, continente ou área do mapa."},400,origin);
+    }else return json({ok:false,errorCode:"INVALID_SCOPE",error:"Escopo de busca inválido."},400,origin);
+    const packet=await fetchWindy("/webcams/api/v3/webcams?"+query.toString()),webcams=Array.isArray(packet.webcams)?packet.webcams:[];
+    return json({ok:true,source:"Windy Webcams",scope,total:Number(packet.total)||webcams.length,offset,limit,nextOffset:offset+webcams.length<(Number(packet.total)||0)?offset+webcams.length:null,webcams},200,origin,{"Cache-Control":"no-store"});
+  }catch(error){
+    console.error("JAMES_WEBCAMS_REQUEST_FAILED",error?.message||"unknown");
+    return json({ok:false,errorCode:error.status?"WEBCAMS_PROVIDER_"+error.status:"WEBCAMS_NETWORK_ERROR",error:error.message||"Não foi possível consultar as webcams agora. Tente novamente."},error.status===401||error.status===403?502:504,origin);
   }
 }
 
@@ -892,7 +895,7 @@ export default {
     const origin = request.headers.get("Origin") || ORIGIN;
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors(origin) });
     const action = new URL(request.url).searchParams.get("action");
-    if (action === "webcams" && request.method === "GET") return handlePublicWebcams(request, env, origin);
+    if ((action === "webcams" || action === "webcams-meta") && request.method === "GET") return handlePublicWebcams(request, env, origin);
     if (action === "diagnose" && request.method === "GET") return json({ ok: true, result: await autonomyDiagnose(env) }, 200, origin);
     if (action === "status" && request.method === "GET") return json({ ok: true, capabilities: autonomyCapabilities(env), status: "ready" }, 200, origin);
     if (action === "autonomy" && request.method === "POST") return autonomyAction(request, env, origin);
