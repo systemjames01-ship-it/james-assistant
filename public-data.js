@@ -131,7 +131,7 @@ export async function getPublicData(input = {}) {
 export async function collectPlanetaryMonitoring() {
   const datasets = ["natural_events", "earthquakes", "space_weather", "local_weather"];
   const results = await Promise.all(datasets.map(async dataset => {
-    try { return { dataset, ok: true, data: await getPublicData({ dataset }) }; }
+    try { return { dataset, ok: true, data: await getPublicData({ dataset: dataset === "local_weather" ? "weather" : dataset, location: dataset === "local_weather" ? "Campo Alegre de Lourdes, Bahia" : undefined }) }; }
     catch (error) { return { dataset, ok: false, error: String(error?.message || "SOURCE_UNAVAILABLE").slice(0, 180) }; }
   }));
   const events = [];
