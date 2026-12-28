@@ -633,7 +633,7 @@ class MainActivity : android.app.Activity() {
             .put("message", if (text.isEmpty()) "Analise os anexos enviados." else text)
             .put("sessionId", sessionId)
             .put("mode", "assistant")
-            .put("thinkingLevel", "adaptive")
+            .put("thinkingLevel", "high")
             .put("deviceContext", deviceContext())
             .put("attachments", outgoingAttachments)
 
