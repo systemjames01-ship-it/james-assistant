@@ -7,6 +7,10 @@ A prioridade é utilidade real no cotidiano: conversa, tarefas, lembretes, notas
 O microfone, a câmera e a localização exigem ação e permissão explícitas. Recursos de segurança são auxiliares e experimentais: Jâmes não substitui serviços de emergência, alarmes certificados ou proteção profissional.
 
 
+## Segurança residencial e automação
+
+Consulte [docs/JAMES_HOME_SECURITY.md](docs/JAMES_HOME_SECURITY.md) para a arquitetura de segurança residencial, inventário autenticado, fila de comandos com aprovação e limites das integrações físicas.
+
 ## Publicação e credenciais
 
 Consulte [docs/DEPLOYMENT_CREDENTIALS.md](docs/DEPLOYMENT_CREDENTIALS.md) para os identificadores fixos do Worker/D1 e o procedimento permanente de reutilização do segredo `CLOUDFLARE_API_TOKEN`. O token é cadastrado uma vez no GitHub Actions e não deve ser recriado a cada publicação.
