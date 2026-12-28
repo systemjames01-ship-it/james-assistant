@@ -518,7 +518,8 @@ function autonomyCapabilities(env) {
       weatherForecast: true,
       airQuality: true,
       earthquakeFeed: true,
-      providers: ["Open-Meteo", "USGS", "NASA EONET"],\n      naturalEvents: true,
+      providers: ["Open-Meteo", "USGS", "NASA EONET"],
+      naturalEvents: true,
       apiKeysRequired: false
     },
     sourceControl: {
@@ -848,7 +849,8 @@ export default {
           "pdf_document_input",
           "public_weather_data",
           "public_air_quality_data",
-          "public_earthquake_feed",\n          "nasa_earth_observation_events",
+          "public_earthquake_feed",
+          "nasa_earth_observation_events",
           ...(env.BROWSER ? ["internet_web_search", "remote_browser"] : []),
           ...(env.GEMINI_API_KEY ? ["image_generation_api"] : []),
           ...(databaseReady ? ["persistent_conversation_memory"] : []),
