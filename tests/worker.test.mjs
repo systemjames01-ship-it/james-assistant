@@ -109,7 +109,7 @@ test("temporary primary-model outage retries through the free-tier fallback mode
       { status: 503, headers: { "Content-Type": "application/json" } }
     );
     return new Response(
-      'data: {"candidates":[{"content":{"parts":[{"text":"Resposta pelo modelo alternativo."}]}}]}\\n\\n',
+      'data: {"candidates":[{"content":{"parts":[{"text":"Resposta pelo modelo alternativo."}]}}]}\n\n',
       { status: 200, headers: { "Content-Type": "text/event-stream" } }
     );
   };
