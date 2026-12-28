@@ -125,6 +125,30 @@ test("temporary primary-model outage retries through the free-tier fallback mode
   } finally { globalThis.fetch = originalFetch; }
 });
 
+test("adaptive thinking uses medium for casual chat and high for complex tasks", async () => {
+  const originalFetch = globalThis.fetch;
+  const levels = [];
+  globalThis.fetch = async (_url, options) => {
+    levels.push(JSON.parse(options.body).generationConfig.thinkingConfig.thinkingLevel);
+    return new Response(
+      'data: {"candidates":[{"content":{"parts":[{"text":"Pronto."}]}}]}\\n\\n',
+      { status: 200, headers: { "Content-Type": "text/event-stream" } }
+    );
+  };
+  try {
+    const casual = await worker.fetch(makeRequest({ message: "Olá, tudo bem?", thinkingLevel: "adaptive" }), { GEMINI_API_KEY: "test-key" });
+    assert.equal(casual.headers.get("X-James-Thinking-Level"), "medium");
+    await casual.text();
+    const complex = await worker.fetch(makeRequest({ message: "Analise a arquitetura do projeto Jâmes e implemente uma estratégia de segurança completa.", thinkingLevel: "adaptive" }), { GEMINI_API_KEY: "test-key" });
+    assert.equal(complex.headers.get("X-James-Thinking-Level"), "high");
+    await complex.text();
+    const legacy = await worker.fetch(makeRequest({ message: "Olá, tudo bem?" }), { GEMINI_API_KEY: "test-key" });
+    assert.equal(legacy.headers.get("X-James-Thinking-Level"), "high");
+    await legacy.text();
+    assert.deepEqual(levels, ["medium", "high", "high"]);
+  } finally { globalThis.fetch = originalFetch; }
+});
+
 test("Jâmes prompt directs goal-oriented recovery without claiming unavailable actions", async () => {
   const originalFetch = globalThis.fetch;
   let systemText = "";

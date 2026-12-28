@@ -633,21 +633,25 @@ class MainActivity : android.app.Activity() {
             .put("message", if (text.isEmpty()) "Analise os anexos enviados." else text)
             .put("sessionId", sessionId)
             .put("mode", "assistant")
+            .put("thinkingLevel", "adaptive")
             .put("deviceContext", deviceContext())
             .put("attachments", outgoingAttachments)
 
         setStatus("UM INSTANTE, SENHOR. ABRINDO CANAL...")
         val replyBubble = addChatMessage("", true)
+        val requestStartedAt = android.os.SystemClock.elapsedRealtime()
         executor.execute {
             val answer = StringBuilder()
             var firstChunk = true
+            var firstTokenElapsed: Long? = null
             try {
                 val reply = requestChat(payload) { piece ->
                     answer.append(piece)
                     runOnUiThread {
                         if (firstChunk) {
                             firstChunk = false
-                            setStatus("CANAL ESTABELECIDO. ANALISANDO, SENHOR...")
+                            firstTokenElapsed = android.os.SystemClock.elapsedRealtime() - requestStartedAt
+                            setStatus("PRIMEIRO TRECHO EM ${firstTokenElapsed}ms · ANALISANDO...")
                         }
                         replyBubble.text = answer.toString()
                         chatScroll.post { chatScroll.fullScroll(View.FOCUS_DOWN) }
@@ -656,7 +660,9 @@ class MainActivity : android.app.Activity() {
                 if (reply.isBlank()) throw IOException("O núcleo não retornou uma resposta.")
                 runOnUiThread {
                     replyBubble.text = reply
-                    setStatus("RESPOSTA CONCLUÍDA, SENHOR")
+                    val totalElapsed = android.os.SystemClock.elapsedRealtime() - requestStartedAt
+                    val firstElapsed = firstTokenElapsed?.let { "${it}ms" } ?: "indisponível"
+                    setStatus("CONCLUÍDA · 1º TRECHO ${firstElapsed} · TOTAL ${totalElapsed}ms")
                 }
             } catch (error: Exception) {
                 runOnUiThread {

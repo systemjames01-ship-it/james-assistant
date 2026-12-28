@@ -293,7 +293,7 @@ async function send(t,files=[]){
   const started=performance.now();
   const history=chat.slice(0,-1).slice(-20).map(x=>({role:x.role,text:x.text}));
   const typing=document.createElement("div"); typing.className="msg bot typing"; typing.textContent=JAMES_DIALOGUE.connecting; msgs.appendChild(typing); msgs.scrollTop=msgs.scrollHeight;
-  let bubble=null,fullText="",firstChunkAt=null,responseData={},speechBuffer="",serverTiming="";
+  let bubble=null,fullText="",firstChunkAt=null,responseData={},speechBuffer="",serverTiming="",serverThinkingLevel="";
   try{
     const localReply=attachments.length===0?await localBatteryReply(t):null;
     if(localReply){
@@ -307,7 +307,7 @@ async function send(t,files=[]){
     // no navegador: isso acrescentava até 4,2 s antes de mostrar o erro/fallback.
     for(let attempt=0;attempt<2;attempt++){
       try{
-        r=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:t,sessionId:session,mode:"text",history,attachments,webSearch:webSearchMode,deviceContext:await collectDeviceContext(t),customInstructions:localStorage.getItem("james_custom_instructions")||"",responseStyle:localStorage.getItem("james_response_style")||"balanced"}),cache:"no-store"});
+        r=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:t,sessionId:session,mode:"text",history,attachments,webSearch:webSearchMode,deviceContext:await collectDeviceContext(t),thinkingLevel:"adaptive",customInstructions:localStorage.getItem("james_custom_instructions")||"",responseStyle:localStorage.getItem("james_response_style")||"balanced"}),cache:"no-store"});
         break;
       }catch(error){
         lastError=error;
@@ -316,6 +316,7 @@ async function send(t,files=[]){
     }
     if(!r) throw Error(lastError?.message||"Falha de conexão.");
     serverTiming=r.headers.get("Server-Timing")||"";
+    serverThinkingLevel=r.headers.get("X-James-Thinking-Level")||"";
     const contentType=r.headers.get("content-type")||"";
     if(!r.ok||!contentType.includes("text/event-stream")){
       responseData=await r.json().catch(()=>({}));
@@ -351,8 +352,8 @@ async function send(t,files=[]){
     if(!fullText.trim()) throw Error("O fluxo terminou sem conteúdo de texto.");
     chat.push({role:"model",text:fullText});chat=chat.slice(-40);localStorage.setItem(CHAT_KEY,JSON.stringify(chat));
     const timingValue=name=>{const match=serverTiming.match(new RegExp("(?:^|,\\s*)"+name+";dur=([0-9.]+)"));return match?Math.round(Number(match[1])):null};
-    const backendParts=[["núcleo",timingValue("provider")],["pesquisa",timingValue("web")],["histórico",timingValue("history")]].filter(([,value])=>value!==null&&value>0).map(([name,value])=>name+" "+value+"ms");
-    $("#latency").textContent="1º trecho "+Math.round(firstChunkAt-started)+"ms"+(backendParts.length?" · "+backendParts.join(" · "):"")+" · total "+Math.round(performance.now()-started)+"ms";
+    const backendParts=[["conexão IA",timingValue("provider")],["pesquisa",timingValue("web")],["histórico",timingValue("history")]].filter(([,value])=>value!==null&&value>0).map(([name,value])=>name+" "+value+"ms");
+    $("#latency").textContent="1º trecho "+Math.round(firstChunkAt-started)+"ms"+(backendParts.length?" · "+backendParts.join(" · "):"")+(serverThinkingLevel?" · raciocínio "+serverThinkingLevel.toUpperCase():"")+" · total "+Math.round(performance.now()-started)+"ms";
     $("#liveText").textContent="Resposta concluída.";
     renderActions(contextActions(t));
     if(on&&speechBuffer.trim()){extractSpeechChunks(speechBuffer,true).chunks.forEach(queueSpeech);speechBuffer="";}else if(localStorage.getItem("james_speak_replies")==="true"){speak(fullText)}

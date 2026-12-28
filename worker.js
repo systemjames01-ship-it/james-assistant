@@ -18,6 +18,15 @@ const WEB_SEARCH_TIMEOUT_MS = 25000;
 const MAX_WEB_CONTEXT_CHARS = 14000;
 const WEB_SEARCH_INTENT_RE = /\b(pesquis|busc|procure|procura|pesquisa|internet|web|naveg|not[ií]cias|atualizad|hoje|agora|pre[cç]o|site|sites|fontes|informa[cç][oõ]es sobre mim|quem sou eu)\b/i;
 
+// Preserva pensamento profundo nas tarefas complexas e reduz espera nas conversas simples.
+function resolveThinkingLevel(message, requested) {
+  if (requested === "high") return "high";
+  if (requested === "medium") return "medium";
+  if (requested !== "adaptive") return "high";
+  const complexIntent = /\b(analis[ae]|avalie|investig|planej|estrateg|arquitet|program|codigo|c[oó]digo|debug|depur|implemente|desenvolv|construa|projeto|sistema|integrac|automatiz|seguran[cç]a|risco|compar|calcule|calcular|matematic|juridic|contrato|relat[oó]rio|diagnost|otimiz|completo|detalhad|passo a passo|multi.?etapa|j[aâ]mes|jarvis|stark|dispositivo|aparelho|hardware|miss[aã]o|autonom|decis[aã]o)\b/i;
+  return complexIntent.test(String(message || "")) ? "high" : "medium";
+}
+
 async function browserMarkdown(env, url) {
   if (!env.BROWSER?.quickAction) throw new Error("BROWSER_RUN_NOT_CONFIGURED");
   let timeoutId;
@@ -354,6 +363,7 @@ Conversa natural e interação:
 - Entregue o conteúdo da fala diretamente, sem começar dizendo que não possui canais externos. Se o pedido também implicar enviar mensagem, telefonar ou iniciar contato fora desta interface, deixe claro somente depois do conteúdo que isso exige uma integração externa autorizada ainda não conectada. Nunca afirme que enviou, ligou ou falou com alguém fora da interface sem execução verificável.
 - Se houver modo de voz ativo, fale a resposta naturalmente. Se não houver, responda em texto sem fingir que o áudio foi reproduzido.
 - Em diálogos cotidianos, prefira uma resposta conversacional direta e uma pergunta curta de continuidade apenas quando ela realmente fizer a conversa avançar.` + memoryContext + webContext + styleInstruction + customContext + deviceContext;
+  const thinkingLevel = resolveThinkingLevel(message, body?.thinkingLevel);
   const providerStartedAt = Date.now();
   try {
     let upstream = null;
@@ -368,7 +378,7 @@ Conversa natural e interação:
             body: JSON.stringify({
               systemInstruction: { parts: [{ text: system }] },
               contents,
-              generationConfig: { thinkingConfig: { thinkingLevel: "high" } }
+              generationConfig: { thinkingConfig: { thinkingLevel } }
             }),
             signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS)
           });
@@ -424,6 +434,7 @@ Conversa natural e interação:
         "X-James-Web-Sources": String(webSources.length),
         "X-James-Retry": String(failures.length ? failures.length : 0),
         "X-James-Provider": upstream ? "online" : "failed",
+        "X-James-Thinking-Level": thinkingLevel,
         "Server-Timing": `history;dur=${historyDurationMs}, web;dur=${webDurationMs}, provider;dur=${Date.now() - providerStartedAt}, total;dur=${Date.now() - requestStartedAt}`,
         "X-James-Timing-History": String(historyDurationMs),
         "X-James-Timing-Web": String(webDurationMs),
