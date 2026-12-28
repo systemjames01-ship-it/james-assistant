@@ -263,3 +263,26 @@ body{background:radial-gradient(ellipse at 52% 38%,#0a2c42 0,#041523 34%,#02070d
 .image-preview-meta small{color:#6397a5;font-size:7px}
 .image-preview-remove{position:absolute;right:4px;top:4px;width:19px;height:19px;border:1px solid #28677b;background:#061925;color:#a5f6ff;font-size:14px;line-height:1;cursor:pointer}
 @media(max-width:430px){.image-preview-item{max-width:100%;flex:1 1 145px}.image-preview-meta b{max-width:105px}}
+
+/* Public webcam discovery */
+.james-webcams-panel{position:fixed;z-index:9999;inset:12px;display:none;overflow:auto;padding:18px;background:rgba(3,12,22,.98);border:1px solid rgba(76,220,255,.35);border-radius:18px;box-shadow:0 20px 80px #000c;color:#e8fbff}
+.james-webcams-panel.open{display:block}
+.james-webcams-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.james-webcams-head span{font-size:10px;letter-spacing:2px;color:#69dff5}
+.james-webcams-head h2{font-size:20px;margin:6px 0}
+.james-webcams-head p,.james-webcams-panel footer{font-size:12px;color:#9ab7c4}
+.james-webcams-head button{background:transparent;color:#dff;border:1px solid #356477;border-radius:10px;font-size:24px;width:40px;height:40px}
+.james-webcams-controls,.james-webcams-manual{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+.james-webcams-controls button,.james-webcams-manual button{background:#0d5268;color:#efffff;border:1px solid #2aa9c5;border-radius:9px;padding:11px;font-size:11px;font-weight:700}
+.james-webcams-controls label{display:flex;align-items:center;gap:8px;font-size:10px;color:#a8d2df}
+.james-webcams-controls select,.james-webcams-manual input{background:#071a27;color:#eaffff;border:1px solid #28546a;border-radius:8px;padding:10px;min-width:0}
+.james-webcams-manual input{flex:1}
+#jamesWebcamsStatus{font-size:12px;color:#9bd9e8;min-height:20px}
+.james-webcams-results{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+.james-webcam-card{display:flex;flex-direction:column;gap:7px;min-width:0;padding:10px;background:#081a28;border:1px solid #1b5268;border-radius:12px}
+.james-webcam-card b{font-size:13px}.james-webcam-card small{font-size:10px;color:#a4c5d0}
+.james-webcam-card img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:8px;background:#020a10}
+.james-webcam-card .james-webcam-state{color:#7de4b2}
+.james-webcam-card a{color:#7beaff;font-size:11px;font-weight:700;text-decoration:none;padding-top:5px}
+.james-webcams-panel footer{margin-top:18px}
+@media(min-width:700px){.james-webcams-panel{inset:5vh 8vw;padding:24px}}
