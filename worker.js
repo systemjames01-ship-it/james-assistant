@@ -219,6 +219,7 @@ function safeDeviceContext(value) {
       charging: typeof device.charging === "boolean" ? device.charging : null,
       online: typeof device.online === "boolean" ? device.online : null,
       networkConnected: typeof device.networkConnected === "boolean" ? device.networkConnected : null,
+      networkConnected: typeof device.networkConnected === "boolean" ? device.networkConnected : null,
       networkType: cleanText(device.networkType, 40), effectiveConnectionType: cleanText(device.effectiveConnectionType, 40),
       downlinkMbps: Number.isFinite(device.downlinkMbps) ? Math.max(0, Math.min(10000, device.downlinkMbps)) : null,
       rttMs: Number.isFinite(device.rttMs) ? Math.max(0, Math.min(60000, device.rttMs)) : null,
