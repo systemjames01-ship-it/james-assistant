@@ -29,6 +29,20 @@ async function geocode(place) {
 
 export async function getPublicData(input = {}) {
   const dataset = String(input.dataset || "").trim().toLowerCase();
+  if (dataset === "natural_events") {
+    const url = "https://eonet.gsfc.nasa.gov/api/v3/events?status=open&limit=20";
+    const packet = await requestJson(url);
+    const events = (packet.events || []).slice(0, 20).map(item => ({
+      id: String(item.id || "").slice(0, 80),
+      title: String(item.title || "Evento sem título").slice(0, 180),
+      category: (item.categories || []).map(category => String(category.title || "")).filter(Boolean).slice(0, 5),
+      updatedAt: item.geometry?.at(-1)?.date || null,
+      coordinates: item.geometry?.at(-1)?.coordinates || null,
+      sources: (item.sources || []).map(source => ({ id: source.id, url: source.url })).slice(0, 5)
+    }));
+    return { dataset, provider: "NASA EONET", source: url, generatedAt: new Date().toISOString(), count: packet.count ?? events.length, events };
+  }
+
   if (dataset === "earthquakes") {
     const url = "https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/all_day.geojson";
     const packet = await requestJson(url);
