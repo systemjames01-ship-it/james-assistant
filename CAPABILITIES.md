@@ -38,7 +38,7 @@ Atualizado em 28/12/2026. Este documento diferencia recursos presentes, recursos
 
 ## Autonomia de missões (publicada em 28/12/2026)
 
-O Worker possui um executor de missões com allowlist explícita: diagnóstico, pesquisa pelo Browser conectado, criação de tarefas D1 e consulta a dados públicos estruturados (Open-Meteo, USGS e NASA EONET). O planejamento usa o modelo configurado com raciocínio `high`, registra a missão e checkpoints por sessão e apresenta os resultados reais das ferramentas no painel de controle. O chat também está recebendo seleção automática de dados públicos em linguagem natural nesta etapa de implementação.
+O Worker possui um executor de missões com allowlist explícita: diagnóstico, pesquisa pelo Browser conectado, criação de tarefas D1 e consulta a dados públicos estruturados (Open-Meteo, USGS, NASA EONET e NOAA SWPC). O planejamento usa o modelo configurado com raciocínio `high`, registra a missão e checkpoints por sessão e apresenta os resultados reais das ferramentas no painel de controle. O chat também está recebendo seleção automática de dados públicos em linguagem natural nesta etapa de implementação.
 
 Limites atuais: não existe shell remoto, execução geral de código, controle geral do Android/TV/câmeras, acesso a contas privadas sem OAuth nem gateway genérico para URLs arbitrárias. A especificação de segurança e os critérios de aceite estão em [docs/AUTONOMY_AND_RESILIENCE.md](docs/AUTONOMY_AND_RESILIENCE.md).
 
