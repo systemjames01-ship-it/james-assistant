@@ -265,6 +265,7 @@ function inferPublicDataRequest(message) {
   let dataset = null;
   if (/\b(qualidade do ar|poluicao|poluentes|pm2\.?5|particulas finas)\b/.test(normalized)) dataset = "air_quality";
   else if (/\b(terremoto|terremotos|sismo|sismos|abalo sismico)\b/.test(normalized)) dataset = "earthquakes";
+  else if (/\b(atividade solar|tempestade solar|tempestades solares|clima espacial|meteorologia espacial|indice kp|indice geomagnetico|aurora boreal|aurora austral|erupcao solar|eje[cç][aã]o de massa coronal)\b/.test(normalized)) dataset = "space_weather";
   else if (/\b(eventos naturais|queimadas?|incendios? florestais?|furacoes?|inundacoes?|erupcoes vulcanicas|vulcoes ativos)\b/.test(normalized)) dataset = "natural_events";
   else if (/\b(previsao(?: do tempo)?|clima|temperatura|vai chover|chuva|condicoes meteorologicas)\b/.test(normalized) || /\btempo\s+(?:em|no|na|para|hoje|amanha|agora)\b/.test(normalized)) dataset = "weather";
   if (!dataset) return null;
@@ -605,7 +606,7 @@ async function planMission(env, objective) {
   const prompt = [
     "Planeje uma tarefa usando SOMENTE as ferramentas disponíveis nesta lista: " + availableTools.join(", ") + ".",
     "Retorne exclusivamente JSON válido no formato {steps:[{tool:string,input:object}]} sem markdown.",
-    "Esquemas: web_search (input.query string), create_task (input.title string, input.details string), diagnose (input vazio), public_data (input.dataset weather|air_quality|earthquakes|natural_events, input.location string quando necessário).",
+    "Esquemas: web_search (input.query string), create_task (input.title string, input.details string), diagnose (input vazio), public_data (input.dataset weather|air_quality|earthquakes|natural_events|space_weather, input.location string quando necessário).",
     "Não invente ferramentas, não peça acesso a sistemas externos, não inclua intrusão, exploração, roubo de credenciais ou ações contra terceiros.",
     "No máximo " + MAX_MISSION_STEPS + " etapas. Se a tarefa não puder ser executada com essas ferramentas, retorne steps vazio.",
     "Objetivo do proprietário: " + objective
@@ -645,7 +646,7 @@ async function executeMissionStep(step, env, sessionId) {
   if (step.tool === "public_data") {
     const dataset = String(step.input.dataset || "").trim().toLowerCase();
     const location = String(step.input.location || "").trim().slice(0, 120);
-    if (!["weather", "air_quality", "earthquakes", "natural_events"].includes(dataset)) return { ok: false, tool: step.tool, error: "UNSUPPORTED_PUBLIC_DATASET" };
+    if (!["weather", "air_quality", "earthquakes", "natural_events", "space_weather"].includes(dataset)) return { ok: false, tool: step.tool, error: "UNSUPPORTED_PUBLIC_DATASET" };
     if (["weather", "air_quality"].includes(dataset) && !location) return { ok: false, tool: step.tool, error: "LOCATION_REQUIRED" };
     const result = await getPublicData({ dataset, location });
     return { ok: true, tool: step.tool, result };
@@ -896,6 +897,7 @@ export default {
           "public_air_quality_data",
           "public_earthquake_feed",
           "nasa_earth_observation_events",
+          "noaa_space_weather_feed",
           ...(env.BROWSER ? ["internet_web_search", "remote_browser"] : []),
           ...(env.GEMINI_API_KEY ? ["image_generation_api"] : []),
           ...(databaseReady ? ["persistent_conversation_memory"] : []),
