@@ -805,6 +805,25 @@ class MainActivity : android.app.Activity() {
         val capabilities = network?.let { connectivity.getNetworkCapabilities(it) }
         val connected = capabilities?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true &&
             capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+        val sensorManager = getSystemService(Context.SENSOR_SERVICE) as android.hardware.SensorManager
+        val sensors = JSONArray()
+        sensorManager.getSensorList(android.hardware.Sensor.TYPE_ALL)
+            .distinctBy { it.type }.sortedBy { it.type }.take(24)
+            .forEach { sensors.put(it.type.toString() + ":" + it.name.take(72)) }
+        val cameraAvailable = packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY)
+        val flashAvailable = packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_FLASH)
+        val bluetoothManager = getSystemService(Context.BLUETOOTH_SERVICE) as? BluetoothManager
+        val bluetoothSupported = bluetoothManager?.adapter != null
+        val bluetoothEnabled = try { bluetoothManager?.adapter?.isEnabled == true } catch (_: SecurityException) { false }
+        val locationEnabled = try {
+            (getSystemService(Context.LOCATION_SERVICE) as LocationManager).isLocationEnabled
+        } catch (_: Exception) { false }
+        val vibratorAvailable = if (Build.VERSION.SDK_INT >= 31) {
+            getSystemService(android.os.VibratorManager::class.java)?.defaultVibrator?.hasVibrator() == true
+        } else {
+            @Suppress("DEPRECATION")
+            (getSystemService(Context.VIBRATOR_SERVICE) as? android.os.Vibrator)?.hasVibrator() == true
+        }
         return JSONObject()
             .put("manufacturer", Build.MANUFACTURER)
             .put("model", Build.MODEL)
@@ -813,6 +832,18 @@ class MainActivity : android.app.Activity() {
             .put("batteryPercent", if (batteryPercent in 0..100) batteryPercent else JSONObject.NULL)
             .put("charging", charging)
             .put("networkConnected", connected)
+            .put("cameraAvailable", cameraAvailable)
+            .put("cameraPermissionGranted", checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED)
+            .put("flashAvailable", flashAvailable)
+            .put("vibratorAvailable", vibratorAvailable)
+            .put("bluetoothSupported", bluetoothSupported)
+            .put("bluetoothEnabled", bluetoothEnabled)
+            .put("locationEnabled", locationEnabled)
+            .put("locationPermissionGranted", checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
+                checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED)
+            .put("notificationPermissionGranted", Build.VERSION.SDK_INT < 33 ||
+                checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED)
+            .put("sensors", sensors)
     }
 
     private fun startVoiceInput() {
