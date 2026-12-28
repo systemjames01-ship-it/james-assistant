@@ -272,7 +272,8 @@ function inferPublicDataRequest(message) {
   const matches = [...String(message).matchAll(/\b(?:em|no|na|para)\s+([^?.!]+)/gi)];
   let location = matches.length ? matches[matches.length - 1][1].trim() : "";
   location = location.replace(/\s+(?:hoje|amanha|agora|neste momento|nos proximos dias|para os proximos dias|por favor)$/i, "").trim();
-  const normalizedLocation = location.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();\n  if (/^(aqui|minha cidade|minha localizacao|minha regiao|perto de mim|onde estou)$/.test(normalizedLocation)) location = "";
+  const normalizedLocation = location.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  if (/^(aqui|minha cidade|minha localizacao|minha regiao|perto de mim|onde estou)$/.test(normalizedLocation)) location = "";
   return { dataset, location };
 }
 
