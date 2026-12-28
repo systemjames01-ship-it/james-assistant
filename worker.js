@@ -518,7 +518,7 @@ function autonomyCapabilities(env) {
       weatherForecast: true,
       airQuality: true,
       earthquakeFeed: true,
-      providers: ["Open-Meteo", "USGS"],
+      providers: ["Open-Meteo", "USGS", "NASA EONET"],\n      naturalEvents: true,
       apiKeysRequired: false
     },
     sourceControl: {
@@ -559,7 +559,7 @@ async function planMission(env, objective) {
   const prompt = [
     "Planeje uma tarefa usando SOMENTE as ferramentas disponíveis nesta lista: " + availableTools.join(", ") + ".",
     "Retorne exclusivamente JSON válido no formato {steps:[{tool:string,input:object}]} sem markdown.",
-    "Esquemas: web_search (input.query string), create_task (input.title string, input.details string), diagnose (input vazio), public_data (input.dataset weather|air_quality|earthquakes, input.location string quando necessário).",
+    "Esquemas: web_search (input.query string), create_task (input.title string, input.details string), diagnose (input vazio), public_data (input.dataset weather|air_quality|earthquakes|natural_events, input.location string quando necessário).",
     "Não invente ferramentas, não peça acesso a sistemas externos, não inclua intrusão, exploração, roubo de credenciais ou ações contra terceiros.",
     "No máximo " + MAX_MISSION_STEPS + " etapas. Se a tarefa não puder ser executada com essas ferramentas, retorne steps vazio.",
     "Objetivo do proprietário: " + objective
@@ -599,8 +599,8 @@ async function executeMissionStep(step, env, sessionId) {
   if (step.tool === "public_data") {
     const dataset = String(step.input.dataset || "").trim().toLowerCase();
     const location = String(step.input.location || "").trim().slice(0, 120);
-    if (!["weather", "air_quality", "earthquakes"].includes(dataset)) return { ok: false, tool: step.tool, error: "UNSUPPORTED_PUBLIC_DATASET" };
-    if (dataset !== "earthquakes" && !location) return { ok: false, tool: step.tool, error: "LOCATION_REQUIRED" };
+    if (!["weather", "air_quality", "earthquakes", "natural_events"].includes(dataset)) return { ok: false, tool: step.tool, error: "UNSUPPORTED_PUBLIC_DATASET" };
+    if (["weather", "air_quality"].includes(dataset) && !location) return { ok: false, tool: step.tool, error: "LOCATION_REQUIRED" };
     const result = await getPublicData({ dataset, location });
     return { ok: true, tool: step.tool, result };
   }
@@ -848,7 +848,7 @@ export default {
           "pdf_document_input",
           "public_weather_data",
           "public_air_quality_data",
-          "public_earthquake_feed",
+          "public_earthquake_feed",\n          "nasa_earth_observation_events",
           ...(env.BROWSER ? ["internet_web_search", "remote_browser"] : []),
           ...(env.GEMINI_API_KEY ? ["image_generation_api"] : []),
           ...(databaseReady ? ["persistent_conversation_memory"] : []),
