@@ -514,6 +514,13 @@ function autonomyCapabilities(env) {
       remoteBrowser: Boolean(env.BROWSER),
       webSearch: Boolean(env.BROWSER)
     },
+    publicData: {
+      weatherForecast: true,
+      airQuality: true,
+      earthquakeFeed: true,
+      providers: ["Open-Meteo", "USGS"],
+      apiKeysRequired: false
+    },
     sourceControl: {
       githubWriter: Boolean(env.GITHUB_API_TOKEN)
     }
@@ -589,6 +596,14 @@ async function planMission(env, objective) {
 }
 
 async function executeMissionStep(step, env, sessionId) {
+  if (step.tool === "public_data") {
+    const dataset = String(step.input.dataset || "").trim().toLowerCase();
+    const location = String(step.input.location || "").trim().slice(0, 120);
+    if (!["weather", "air_quality", "earthquakes"].includes(dataset)) return { ok: false, tool: step.tool, error: "UNSUPPORTED_PUBLIC_DATASET" };
+    if (dataset !== "earthquakes" && !location) return { ok: false, tool: step.tool, error: "LOCATION_REQUIRED" };
+    const result = await getPublicData({ dataset, location });
+    return { ok: true, tool: step.tool, result };
+  }
   if (step.tool === "diagnose") return { ok: true, tool: step.tool, result: await autonomyDiagnose(env) };
   if (step.tool === "web_search") {
     const query = String(step.input.query || "").trim().slice(0, 400);
@@ -831,6 +846,9 @@ export default {
           "browser_conversation_context",
           "image_vision_input",
           "pdf_document_input",
+          "public_weather_data",
+          "public_air_quality_data",
+          "public_earthquake_feed",
           ...(env.BROWSER ? ["internet_web_search", "remote_browser"] : []),
           ...(env.GEMINI_API_KEY ? ["image_generation_api"] : []),
           ...(databaseReady ? ["persistent_conversation_memory"] : []),
