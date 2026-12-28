@@ -125,7 +125,7 @@ test("temporary primary-model outage retries through the free-tier fallback mode
   } finally { globalThis.fetch = originalFetch; }
 });
 
-test("adaptive thinking uses medium for casual chat and high for complex tasks", async () => {
+test("all messages retain high reasoning regardless of requested client level", async () => {
   const originalFetch = globalThis.fetch;
   const levels = [];
   globalThis.fetch = async (_url, options) => {
@@ -136,19 +136,19 @@ test("adaptive thinking uses medium for casual chat and high for complex tasks",
     );
   };
   try {
-    const casual = await worker.fetch(makeRequest({ message: "Olá, tudo bem?", thinkingLevel: "adaptive" }), { GEMINI_API_KEY: "test-key" });
-    assert.equal(casual.headers.get("X-James-Thinking-Level"), "medium");
-    await casual.text();
-    const complex = await worker.fetch(makeRequest({ message: "Analise a arquitetura do projeto Jâmes e implemente uma estratégia de segurança completa.", thinkingLevel: "adaptive" }), { GEMINI_API_KEY: "test-key" });
-    assert.equal(complex.headers.get("X-James-Thinking-Level"), "high");
-    await complex.text();
-    const legacy = await worker.fetch(makeRequest({ message: "Olá, tudo bem?" }), { GEMINI_API_KEY: "test-key" });
-    assert.equal(legacy.headers.get("X-James-Thinking-Level"), "high");
-    await legacy.text();
-    assert.deepEqual(levels, ["medium", "high", "high"]);
+    for (const request of [
+      { message: "Olá, tudo bem?", thinkingLevel: "adaptive" },
+      { message: "Analise a arquitetura do projeto Jâmes.", thinkingLevel: "medium" },
+      { message: "Converse comigo.", thinkingLevel: "high" },
+      { message: "Mensagem simples sem nível informado." }
+    ]) {
+      const response = await worker.fetch(makeRequest(request), { GEMINI_API_KEY: "test-key" });
+      assert.equal(response.headers.get("X-James-Thinking-Level"), "high");
+      await response.text();
+    }
+    assert.deepEqual(levels, ["high", "high", "high", "high"]);
   } finally { globalThis.fetch = originalFetch; }
 });
-
 test("Jâmes prompt directs goal-oriented recovery without claiming unavailable actions", async () => {
   const originalFetch = globalThis.fetch;
   let systemText = "";
