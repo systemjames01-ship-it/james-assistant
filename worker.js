@@ -218,6 +218,7 @@ function safeDeviceContext(value) {
       batteryPercent: Number.isFinite(device.batteryPercent) ? Math.min(100, Math.max(0, Math.round(device.batteryPercent))) : null,
       charging: typeof device.charging === "boolean" ? device.charging : null,
       online: typeof device.online === "boolean" ? device.online : null,
+      networkConnected: typeof device.networkConnected === "boolean" ? device.networkConnected : null,
       networkType: cleanText(device.networkType, 40), effectiveConnectionType: cleanText(device.effectiveConnectionType, 40),
       downlinkMbps: Number.isFinite(device.downlinkMbps) ? Math.max(0, Math.min(10000, device.downlinkMbps)) : null,
       rttMs: Number.isFinite(device.rttMs) ? Math.max(0, Math.min(60000, device.rttMs)) : null,
@@ -240,8 +241,10 @@ function safeDeviceContext(value) {
       notificationPermissionGranted: typeof device.notificationPermissionGranted === "boolean" ? device.notificationPermissionGranted : null,
       notificationPermissionState: cleanText(device.notificationPermissionState, 30),
       mediaDevicesApiAvailable: typeof device.mediaDevicesApiAvailable === "boolean" ? device.mediaDevicesApiAvailable : null,
-      sensors: device.sensors && typeof device.sensors === "object" && !Array.isArray(device.sensors)
-        ? Object.fromEntries(Object.entries(device.sensors).slice(0, 12).map(([key, val]) => [cleanText(key, 40), typeof val === "boolean" ? val : cleanText(val, 80)])) : {},
+      sensors: Array.isArray(device.sensors)
+        ? device.sensors.filter(item => typeof item === "string").slice(0, 24).map(item => cleanText(item, 100))
+        : device.sensors && typeof device.sensors === "object"
+          ? Object.fromEntries(Object.entries(device.sensors).slice(0, 12).map(([key, val]) => [cleanText(key, 40), typeof val === "boolean" ? val : cleanText(val, 80)])) : {},
       display: device.display && typeof device.display === "object" ? Object.fromEntries(Object.entries(device.display).slice(0, 12).map(([key, val]) => [cleanText(key, 40), Number.isFinite(val) ? Math.max(0, Math.min(10000, val)) : null])) : {},
       hardwareConcurrency: Number.isInteger(device.hardwareConcurrency) ? Math.min(128, Math.max(1, device.hardwareConcurrency)) : null,
       deviceMemoryGb: Number.isFinite(device.deviceMemoryGb) ? Math.min(128, Math.max(0, device.deviceMemoryGb)) : null,
