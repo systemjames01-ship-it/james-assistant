@@ -1,3 +1,4 @@
+import { handleHomeSecurity } from "./home-security.js";
 /* Jâmes Core — text conversation gateway, versioned contract */
 /* Production deploy verification: 2026-12-28 / natural conversation + autonomy core */
 const ORIGIN = "https://systemjames01-ship-it.github.io";
@@ -79,7 +80,7 @@ async function webSearch(env, query) {
 
 const cors = origin => ({
   "Access-Control-Allow-Origin": origin === ORIGIN ? ORIGIN : ORIGIN,
-  "Access-Control-Allow-Headers": "Content-Type",
+  "Access-Control-Allow-Headers": "Content-Type, Authorization",
   "Access-Control-Allow-Methods": "GET,POST,OPTIONS",
   "Vary": "Origin"
 });
@@ -677,6 +678,12 @@ export default {
     if (action === "status" && request.method === "GET") return json({ ok: true, capabilities: autonomyCapabilities(env), status: "ready" }, 200, origin);
     if (action === "autonomy" && request.method === "POST") return autonomyAction(request, env, origin);
     if (action === "mission" && request.method === "POST") return handleMission(request, env, origin);
+    if (action === "home" && (request.method === "GET" || request.method === "POST")) {
+      const result = await handleHomeSecurity(request, env);
+      const headers = new Headers(result.headers);
+      for (const [key, value] of Object.entries(cors(origin))) headers.set(key, value);
+      return new Response(result.body, { status: result.status, headers });
+    }
     if (action === "generate-image" && request.method === "POST") return handleImageGeneration(request, env, origin);
     if (action && ["history", "tasks", "memories", "clear"].includes(action)) {
       if (request.method !== "GET" && request.method !== "POST") return json({ ok: false, errorCode: "METHOD_NOT_ALLOWED" }, 405, origin);
