@@ -30,13 +30,22 @@
    const row=document.createElement("article");row.className="home-site-row";
    const name=document.createElement("b");name.textContent=site.name;
    const meta=document.createElement("small");meta.textContent=(site.site_type||"residence")+" · "+site.id;
-   row.append(name,meta);list.append(row);
+   row.append(name,meta);
+   (site.devices||[]).forEach(device=>{
+    const item=document.createElement("small");
+    item.textContent=device.name+" · "+device.device_type+" · "+(device.trust_state||"pending_pairing");
+    row.append(item);
+   });
+   list.append(row);
    const option=document.createElement("option");option.value=site.id;option.textContent=site.name;siteSelect.append(option);
   });
  }
  async function refresh(){
   const data=await call();
-  sites=data.sites||[];
+  sites=await Promise.all((data.sites||[]).map(async site=>{
+   try{const details=await call("GET",null,site.id);return {...site,devices:details.devices||[]}}
+   catch{return {...site,devices:[]}}
+  }));
   renderSites();
   setStatus(sites.length+" local(is) carregado(s). Inventário protegido e conectado.","success");
  }
