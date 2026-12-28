@@ -51,3 +51,19 @@ body.james-rest-mode .messages{background:rgba(3,14,22,.55)}
 .james-nasa-satellite-head{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;color:#bcefff;font-size:11px;letter-spacing:.08em;margin-bottom:10px}
 .james-nasa-satellite img{display:block;width:100%;min-height:140px;object-fit:contain;background:#06111b;border-radius:8px}
 .james-nasa-satellite p,.james-nasa-satellite>a{color:#9ab8c8;font-size:11px;line-height:1.5}
+
+
+/* Visão Planetária — histórico persistente de fontes públicas */
+.james-planetary-monitor{margin:14px 0;padding:13px;border:1px solid rgba(83,220,255,.3);border-radius:12px;background:rgba(2,15,27,.78);color:#c8f5ff}
+.james-planetary-monitor-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.james-planetary-monitor-head b{font-size:10px;letter-spacing:.08em}
+.james-planetary-monitor-head button{border:1px solid #286579;background:#082536;color:#bcefff;border-radius:7px;padding:8px 10px;font-size:9px}
+#jamesPlanetaryStatus,.james-planetary-monitor>small{display:block;color:#91b5c4;font-size:10px;line-height:1.5;margin:9px 0}
+.james-planetary-events{display:grid;gap:7px;max-height:330px;overflow:auto}
+.james-planetary-event{display:grid;gap:5px;padding:10px;border:1px solid #214453;border-left:3px solid #4a8798;border-radius:7px;background:#041722}
+.james-planetary-event.severity-medium{border-left-color:#55c7e8}
+.james-planetary-event.severity-high{border-left-color:#e3ad57}
+.james-planetary-event.severity-critical{border-left-color:#ed6c72}
+.james-planetary-event small{font-size:8px;color:#80a7b7}
+.james-planetary-event b{font-size:11px;color:#e0faff;line-height:1.4}
+.james-planetary-event a{font-size:9px;color:#70dff2;text-decoration:none}
