@@ -43,7 +43,9 @@ export async function handleHomeSecurity(request, env) {
         const site = await env.DB.prepare("SELECT * FROM james_sites_v21 WHERE id = ?").bind(siteId).first();
         if (!site) return response({ ok: false, errorCode: "SITE_NOT_FOUND" }, 404);
         const devices = await env.DB.prepare("SELECT * FROM james_devices_v21 WHERE site_id = ? ORDER BY name").bind(siteId).all();
-        return response({ ok: true, site, devices: devices.results || [], physicalControl: false });
+        const incidents = await env.DB.prepare("SELECT * FROM james_security_incidents_v21 WHERE site_id = ? AND status != 'resolved' ORDER BY CASE severity WHEN 'critical' THEN 0 ELSE 1 END, created_at DESC LIMIT 100").bind(siteId).all();
+        const events = await env.DB.prepare("SELECT e.* FROM james_device_events_v21 e JOIN james_devices_v21 d ON d.id = e.device_id WHERE d.site_id = ? ORDER BY e.observed_at DESC LIMIT 100").bind(siteId).all();
+        return response({ ok: true, site, devices: devices.results || [], incidents: incidents.results || [], events: events.results || [], physicalControl: false });
       }
       const sites = await env.DB.prepare("SELECT * FROM james_sites_v21 ORDER BY created_at DESC LIMIT 100").all();
       return response({ ok: true, sites: sites.results || [], physicalControl: false });
@@ -80,11 +82,18 @@ export async function handleHomeSecurity(request, env) {
       const eventType = clip(body.eventType, 80);
       const severity = EVENT_SEVERITIES.has(body.severity) ? body.severity : "info";
       if (!deviceId || !eventType) return response({ ok: false, errorCode: "INVALID_EVENT" }, 400);
-      const device = await env.DB.prepare("SELECT id FROM james_devices_v21 WHERE id = ?").bind(deviceId).first();
+      const device = await env.DB.prepare("SELECT id, site_id, name FROM james_devices_v21 WHERE id = ?").bind(deviceId).first();
       if (!device) return response({ ok: false, errorCode: "DEVICE_NOT_FOUND" }, 404);
-      const payload = body.payload && typeof body.payload === "object" ? JSON.stringify(body.payload).slice(0, 4000) : "{}";
+      const payloadObject = body.payload && typeof body.payload === "object" ? body.payload : {};
+      const payload = JSON.stringify(payloadObject).slice(0, 4000);
       const result = await env.DB.prepare("INSERT INTO james_device_events_v21 (device_id, event_type, severity, payload_json) VALUES (?, ?, ?, ?)").bind(deviceId, eventType, severity, payload).run();
-      return response({ ok: true, eventId: result.meta?.last_row_id ?? null, recorded: true }, 201);
+      let incidentId = null;
+      if (severity === "warning" || severity === "critical") {
+        const summary = clip(body.summary, 240) || (device.name + ": " + eventType);
+        const incident = await env.DB.prepare("INSERT INTO james_security_incidents_v21 (site_id, device_id, event_id, severity, incident_type, summary, details_json) VALUES (?, ?, ?, ?, ?, ?, ?)").bind(device.site_id, deviceId, result.meta?.last_row_id ?? null, severity, eventType, summary, payload).run();
+        incidentId = incident.meta?.last_row_id ?? null;
+      }
+      return response({ ok: true, eventId: result.meta?.last_row_id ?? null, incidentId, alertCreated: Boolean(incidentId), recorded: true }, 201);
     }
 
     if (operation === "requestCommand") {
@@ -102,6 +111,14 @@ export async function handleHomeSecurity(request, env) {
         if (String(error?.message || "").includes("UNIQUE")) return response({ ok: false, errorCode: "DUPLICATE_COMMAND" }, 409);
         throw error;
       }
+    }
+
+    if (operation === "acknowledgeIncident" || operation === "resolveIncident") {
+      const incidentId = Number(body.incidentId);
+      if (!Number.isSafeInteger(incidentId) || incidentId < 1) return response({ ok: false, errorCode: "INVALID_INCIDENT_ID" }, 400);
+      const next = operation === "acknowledgeIncident" ? "acknowledged" : "resolved";
+      const result = await env.DB.prepare("UPDATE james_security_incidents_v21 SET status = ?, acknowledged_at = datetime('now'), acknowledged_by = 'owner' WHERE id = ? AND status != 'resolved'").bind(next, incidentId).run();
+      return response({ ok: true, status: next, changed: Number(result.meta?.changes || 0) });
     }
 
     if (operation === "approveCommand" || operation === "rejectCommand") {
