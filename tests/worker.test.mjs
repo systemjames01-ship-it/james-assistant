@@ -69,6 +69,26 @@ test("natural language space weather request injects NOAA data into the model co
   } finally { globalThis.fetch = originalFetch; }
 });
 
+test("assistant system prompt includes concise emergency and civilian safety reasoning", async () => {
+  const originalFetch = globalThis.fetch;
+  let systemText = "";
+  globalThis.fetch = async (_url, options) => {
+    systemText = JSON.parse(options.body).systemInstruction.parts[0].text;
+    return new Response('data: {"candidates":[{"content":{"parts":[{"text":"Entendido."}]}}]}\\n\\n', {
+      status: 200, headers: { "Content-Type": "text/event-stream" }
+    });
+  };
+  try {
+    const response = await worker.fetch(makeRequest({ message: "Estou em uma situação de perigo." }), { GEMINI_API_KEY: "test-key" });
+    assert.equal(response.status, 200);
+    assert.match(systemText, /Reconheça sinais de perigo imediato/);
+    assert.match(systemText, /proteção de civis/);
+    assert.match(systemText, /Não forneça táticas de combate/);
+    assert.match(systemText, /no máximo três ações prioritárias/);
+    await response.text();
+  } finally { globalThis.fetch = originalFetch; }
+});
+
 test("health detects empty but migrated D1 tables", async () => {
   const db = {
     prepare(sql) {
