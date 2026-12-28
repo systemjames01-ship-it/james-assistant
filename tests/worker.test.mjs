@@ -78,6 +78,44 @@ test("mission endpoint plans and executes only allowlisted steps, persisting che
   } finally { globalThis.fetch = originalFetch; }
 });
 
+test("mission retries a transient read-only tool failure and records attempts", async () => {
+  const originalFetch = globalThis.fetch;
+  const statements = [];
+  let browserCalls = 0;
+  const db = {
+    prepare(sql) {
+      return { bind(...values) {
+        statements.push({ sql, values });
+        if (sql.includes("INSERT INTO james_missions_v21")) return { run: async () => ({ meta: { last_row_id: 88 } }) };
+        return { run: async () => ({ meta: { changes: 1 } }) };
+      }};
+    }
+  };
+  globalThis.fetch = async () => new Response(JSON.stringify({
+    candidates: [{ content: { parts: [{ text: JSON.stringify({ steps: [{ tool: "web_search", input: { query: "status do serviço" } }] }) }] } }]
+  }), { status: 200, headers: { "Content-Type": "application/json" } });
+  const BROWSER = {
+    async quickAction() {
+      browserCalls++;
+      if (browserCalls <= 2) throw new Error("temporary browser outage");
+      return { text: async () => "Resultados públicos da pesquisa" };
+    }
+  };
+  const request = new Request("https://worker.test/?action=mission", {
+    method: "POST", headers: { Origin: origin, "Content-Type": "application/json" },
+    body: JSON.stringify({ sessionId: "james_mission_2", objective: "Pesquisar status do serviço" })
+  });
+  try {
+    const response = await worker.fetch(request, { GEMINI_API_KEY: "test-key", DB: db, BROWSER });
+    const body = await response.json();
+    assert.equal(response.status, 200);
+    assert.equal(body.status, "completed");
+    assert.equal(body.results[0].ok, true);
+    assert.equal(body.results[0].attempts, 2);
+    assert.equal(browserCalls, 4);
+  } finally { globalThis.fetch = originalFetch; }
+});
+
 test("mission endpoint rejects invalid sessions and does not call the model", async () => {
   const originalFetch = globalThis.fetch;
   let called = false;
