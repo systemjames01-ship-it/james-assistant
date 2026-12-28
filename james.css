@@ -296,66 +296,443 @@ body{background:radial-gradient(ellipse at 52% 38%,#0a2c42 0,#041523 34%,#02070d
 @media(max-width:430px){.james-webcams-global{grid-template-columns:1fr}}
 
 
-/* Jâmes Command Deck — observação regional em layout de central holográfica */
-.james-webcams-panel{inset:8px;padding:clamp(10px,1.4vw,20px);background:radial-gradient(ellipse at 48% 12%,rgba(14,86,117,.25),transparent 48%),linear-gradient(145deg,#020b14 0%,#041522 48%,#01070d 100%);border:1px solid rgba(92,224,255,.48);box-shadow:0 0 0 1px #1b6a8040 inset,0 24px 90px #000e,0 0 60px #00c8ff16}
-.james-webcams-head{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:5px 4px 13px;border-bottom:1px solid #24627766}
-.james-webcams-head>div:first-child>span{font-size:8px;letter-spacing:.24em;color:#6cdcf2}
-.james-webcams-head h2{margin:5px 0;font-size:clamp(17px,2vw,25px);letter-spacing:.12em;color:#e2fbff;text-shadow:0 0 20px #27cfff55}
-.james-webcams-head p{margin:0;font-size:10px;color:#8cb9c8}
-.james-command-stamp{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:9px 5px 12px;color:#8eddec;border-bottom:1px solid #20536655}
-.james-command-stamp b{font-size:9px;letter-spacing:.2em;color:#aaf5ff}
-.james-command-stamp span{font-size:9px;letter-spacing:.12em;color:#d2f8ff}
-.james-command-stamp small{margin-left:auto;font-size:8px;letter-spacing:.12em;color:#648d9c}
-.james-command-layout{display:grid;grid-template-columns:minmax(185px,.78fr) minmax(0,2.1fr) minmax(210px,.9fr);gap:12px;align-items:start;padding-top:12px}
-.james-command-rail,.james-command-stage{display:grid;gap:12px;min-width:0}
-.james-command-rail{padding:10px;border:1px solid #1d536766;border-radius:10px;background:linear-gradient(160deg,#061a28e8,#020b14ed);box-shadow:inset 0 0 24px #00bde90a}
-.james-command-stage{padding:10px;border:1px solid #2b718655;border-radius:11px;background:linear-gradient(160deg,#041522f5,#01080ff5);box-shadow:0 0 34px #00bfe510,inset 0 0 35px #00bfe908}
-.james-command-layout .james-local-visual-monitor,.james-command-layout .james-planetary-monitor,.james-command-layout .james-nasa-satellite{margin:0;min-width:0}
-.james-command-layout .james-local-goes-frame{height:clamp(290px,42vw,560px);margin:12px 0 15px;border-color:#54d8f288;box-shadow:0 0 30px #00bce528}
-.james-command-layout .james-local-goes-frame iframe{width:100%;height:100%;border:0}
-.james-command-layout .james-local-visual-frame{height:clamp(220px,27vw,360px);overflow:hidden;border:1px solid #3bb5d466;border-radius:9px;background:#020b13}
-.james-command-layout .james-local-visual-frame iframe{width:100%;height:100%;border:0}
-.james-command-module-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 2px 10px}
-.james-command-module-head b,.james-command-module-head small{display:block}
-.james-command-module-head b{font-size:10px;letter-spacing:.12em;color:#c6f7ff}
-.james-command-module-head small{margin-top:5px;font-size:8px;line-height:1.4;color:#6e9ead}
-.james-command-module-head>span{padding:6px 8px;border:1px solid #2c8397;border-radius:5px;color:#a7efff;font-size:8px;white-space:nowrap}
-.james-command-camera-wall{padding:11px;border:1px solid #28647a88;border-radius:9px;background:#020d17}
-.james-command-camera-frame{height:clamp(370px,55vw,680px);overflow:auto;border:1px solid #28586b;border-radius:7px;background:#f4f7fa}
-.james-command-camera-frame iframe{display:block;width:100%;height:100%;min-height:680px;border:0;background:#f4f7fa}
-.james-command-camera-wall>p{font-size:9px;line-height:1.5;color:#769eac}
-.james-command-camera-wall>a{display:inline-block;padding:8px 10px;border:1px solid #317e91;border-radius:6px;color:#a5efff;text-decoration:none;font-size:9px;letter-spacing:.08em}
-.james-command-layout .james-webcams-controls{display:grid;grid-template-columns:1fr;gap:8px;margin:0}
-.james-command-layout .james-webcams-controls button,.james-command-layout .james-webcams-controls label{width:100%}
-.james-command-layout .james-webcams-results{display:grid;grid-template-columns:1fr;gap:9px;max-height:60vh;overflow:auto}
-.james-command-layout .james-webcam-card{min-width:0;padding:9px;border:1px solid #24596b;border-radius:7px;background:linear-gradient(145deg,#071e2c,#020c15)}
-.james-command-layout .james-webcam-card img{display:block;width:100%;max-height:170px;object-fit:cover;margin:8px 0;border-radius:5px;background:#02080e}
-.james-command-layout .james-webcam-card b{display:block;font-size:10px;color:#d8f8ff}
-.james-command-layout .james-webcam-card small{display:block;margin-top:4px;font-size:8px;color:#78a9b8}
-.james-command-layout .james-webcam-card a{display:inline-block;margin-top:7px;color:#a6edff;font-size:9px}
-.james-command-layout .james-webcams-global{display:grid;grid-template-columns:1fr;gap:8px}
-.james-command-layout .james-webcams-advanced{font-size:9px}
-.james-command-layout #jamesWebcamsStatus{font-size:9px;line-height:1.5;color:#a5dbe8}
-.james-command-layout .james-planetary-event{padding:8px}
-.james-command-layout .james-planetary-event b{font-size:9px}
-.james-command-layout .james-planetary-event small{font-size:8px}
-.james-command-layout .james-planetary-monitor-head b{font-size:9px}
-.james-command-layout .james-planetary-monitor>small{font-size:8px}
-.james-command-layout .james-local-visual-monitor>p{font-size:9px;line-height:1.5;color:#8db4c1}
-.james-command-layout .james-local-visual-monitor>small{font-size:8px;line-height:1.5;color:#91c9d8}
-@media(max-width:1000px){.james-command-layout{grid-template-columns:minmax(0,1fr) minmax(0,2fr)}.james-command-right{grid-column:1/-1;grid-template-columns:repeat(2,minmax(0,1fr))}.james-command-layout .james-webcams-results{grid-template-columns:repeat(2,minmax(0,1fr));max-height:none}}
-@media(max-width:650px){.james-webcams-panel{inset:4px;padding:9px;border-radius:12px}.james-command-layout{grid-template-columns:minmax(0,1fr);gap:9px}.james-command-stage{order:1}.james-command-left{order:2}.james-command-right{order:3;grid-column:auto;grid-template-columns:minmax(0,1fr)}.james-command-stamp{gap:7px}.james-command-stamp small{margin-left:0;width:100%}.james-command-layout .james-local-goes-frame{height:340px}.james-command-layout .james-local-visual-frame{height:300px}.james-command-camera-frame{height:520px}.james-command-layout .james-webcams-results{grid-template-columns:1fr;max-height:none}}
+/* JÂMES — webcam command deck
+   Regras consolidadas e responsivas; sem iframe de diretório antigo. */
+.james-webcams-panel {
+  inset: 8px;
+  padding: clamp(10px, 1.4vw, 20px);
+  background:
+    radial-gradient(ellipse at 48% 12%, rgba(14, 86, 117, .25), transparent 48%),
+    linear-gradient(145deg, #020b14 0%, #041522 48%, #01070d 100%);
+  border: 1px solid rgba(92, 224, 255, .48);
+  box-shadow: 0 0 0 1px #1b6a8040 inset, 0 24px 90px #000e, 0 0 60px #00c8ff16;
+}
 
-/* JÂMES — central webcam wall: feeds returned by provider, never fabricated */
-.james-command-camera-wall{display:grid;gap:12px}
-.james-camera-wall-intro{display:flex;align-items:center;gap:14px;min-height:112px;padding:16px;border:1px solid #1b647b;border-radius:9px;background:radial-gradient(circle at 12% 50%,#0d536b55,transparent 38%),linear-gradient(130deg,#061b2a,#020a13)}
-.james-camera-wall-orbit{display:grid;place-items:center;flex:0 0 66px;height:66px;border:1px solid #64eaff;border-radius:50%;color:#c7fbff;font-size:35px;text-shadow:0 0 16px #4ceaff;box-shadow:0 0 22px #25dfff44,inset 0 0 18px #25dfff22}
-.james-camera-wall-intro b{font-size:11px;letter-spacing:.14em;color:#d7faff}
-.james-camera-wall-intro p{margin:7px 0 0;font-size:10px;line-height:1.6;color:#8cb7c4}
-.james-camera-wall-links{display:flex;flex-wrap:wrap;gap:8px}
-.james-camera-wall-links a{padding:8px 10px;border:1px solid #317e91;border-radius:6px;color:#a5efff;text-decoration:none;font-size:9px;letter-spacing:.06em}
-.james-command-layout #jamesWebcamsStatus{padding:9px 11px;border:1px solid #16485a;border-radius:7px;background:#03121c}
-.james-command-layout .james-webcams-results{grid-template-columns:repeat(2,minmax(0,1fr));max-height:none;overflow:visible}
-.james-command-layout .james-webcam-card img{max-height:none;aspect-ratio:16/9;object-fit:cover}
-.james-command-layout #jamesWebcamsMore{width:100%;margin:0}
-@media(max-width:760px){.james-command-layout{grid-template-columns:minmax(0,1fr)}.james-command-left,.james-command-right{grid-template-columns:minmax(0,1fr)}.james-command-layout .james-webcams-results{grid-template-columns:minmax(0,1fr)}.james-camera-wall-intro{align-items:flex-start}.james-camera-wall-orbit{flex-basis:48px;height:48px;font-size:26px}}
+.james-webcams-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 5px 4px 13px;
+  border-bottom: 1px solid #24627766;
+}
+
+.james-webcams-head > div:first-child > span {
+  color: #6cdcf2;
+  font-size: 8px;
+  letter-spacing: .24em;
+}
+
+.james-webcams-head h2 {
+  margin: 5px 0;
+  color: #e2fbff;
+  font-size: clamp(17px, 2vw, 25px);
+  letter-spacing: .12em;
+  text-shadow: 0 0 20px #27cfff55;
+}
+
+.james-webcams-head p {
+  margin: 0;
+  color: #8cb9c8;
+  font-size: 10px;
+}
+
+.james-command-stamp {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  padding: 9px 5px 12px;
+  color: #8eddec;
+  border-bottom: 1px solid #20536655;
+}
+
+.james-command-stamp b {
+  color: #aaf5ff;
+  font-size: 9px;
+  letter-spacing: .2em;
+}
+
+.james-command-stamp span {
+  color: #d2f8ff;
+  font-size: 9px;
+  letter-spacing: .12em;
+}
+
+.james-command-stamp small {
+  margin-left: auto;
+  color: #648d9c;
+  font-size: 8px;
+  letter-spacing: .12em;
+}
+
+.james-command-layout {
+  display: grid;
+  grid-template-columns: minmax(185px, .78fr) minmax(0, 2.1fr) minmax(210px, .9fr);
+  align-items: start;
+  gap: 12px;
+  padding-top: 12px;
+}
+
+.james-command-rail,
+.james-command-stage {
+  display: grid;
+  min-width: 0;
+  gap: 12px;
+}
+
+.james-command-rail {
+  padding: 10px;
+  border: 1px solid #1d536766;
+  border-radius: 10px;
+  background: linear-gradient(160deg, #061a28e8, #020b14ed);
+  box-shadow: inset 0 0 24px #00bde90a;
+}
+
+.james-command-stage {
+  padding: 10px;
+  border: 1px solid #2b718655;
+  border-radius: 11px;
+  background: linear-gradient(160deg, #041522f5, #01080ff5);
+  box-shadow: 0 0 34px #00bfe510, inset 0 0 35px #00bfe908;
+}
+
+.james-command-layout .james-local-visual-monitor,
+.james-command-layout .james-planetary-monitor,
+.james-command-layout .james-nasa-satellite {
+  min-width: 0;
+  margin: 0;
+}
+
+.james-command-layout .james-local-goes-frame {
+  height: clamp(290px, 42vw, 560px);
+  margin: 12px 0 15px;
+  border-color: #54d8f288;
+  box-shadow: 0 0 30px #00bce528;
+}
+
+.james-command-layout .james-local-goes-frame iframe,
+.james-command-layout .james-local-visual-frame iframe {
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.james-command-layout .james-local-visual-frame {
+  height: clamp(220px, 27vw, 360px);
+  overflow: hidden;
+  border: 1px solid #3bb5d466;
+  border-radius: 9px;
+  background: #020b13;
+}
+
+.james-command-module-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 2px 10px;
+}
+
+.james-command-module-head b,
+.james-command-module-head small {
+  display: block;
+}
+
+.james-command-module-head b {
+  color: #c6f7ff;
+  font-size: 10px;
+  letter-spacing: .12em;
+}
+
+.james-command-module-head small {
+  margin-top: 5px;
+  color: #6e9ead;
+  font-size: 8px;
+  line-height: 1.4;
+}
+
+.james-command-module-head > span {
+  padding: 6px 8px;
+  color: #a7efff;
+  border: 1px solid #2c8397;
+  border-radius: 5px;
+  font-size: 8px;
+  white-space: nowrap;
+}
+
+.james-command-camera-wall {
+  display: grid;
+  min-width: 0;
+  gap: 12px;
+  padding: 11px;
+  border: 1px solid #28647a88;
+  border-radius: 9px;
+  background: #020d17;
+}
+
+.james-camera-wall-intro {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 112px;
+  padding: 16px;
+  border: 1px solid #1b647b;
+  border-radius: 9px;
+  background:
+    radial-gradient(circle at 12% 50%, #0d536b55, transparent 38%),
+    linear-gradient(130deg, #061b2a, #020a13);
+}
+
+.james-camera-wall-orbit {
+  display: grid;
+  flex: 0 0 66px;
+  place-items: center;
+  width: 66px;
+  height: 66px;
+  color: #c7fbff;
+  border: 1px solid #64eaff;
+  border-radius: 50%;
+  box-shadow: 0 0 22px #25dfff44, inset 0 0 18px #25dfff22;
+  font-size: 35px;
+  text-shadow: 0 0 16px #4ceaff;
+}
+
+.james-camera-wall-intro b {
+  color: #d7faff;
+  font-size: 11px;
+  letter-spacing: .14em;
+}
+
+.james-camera-wall-intro p {
+  margin: 7px 0 0;
+  color: #8cb7c4;
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+.james-camera-wall-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.james-camera-wall-links a {
+  padding: 8px 10px;
+  color: #a5efff;
+  border: 1px solid #317e91;
+  border-radius: 6px;
+  font-size: 9px;
+  letter-spacing: .06em;
+  text-decoration: none;
+}
+
+.james-camera-wall-links a:hover,
+.james-camera-wall-links a:focus-visible {
+  border-color: #70edff;
+  outline: 2px solid #46dff455;
+  outline-offset: 2px;
+}
+
+.james-command-layout #jamesWebcamsStatus {
+  min-height: 20px;
+  padding: 9px 11px;
+  color: #a5dbe8;
+  border: 1px solid #16485a;
+  border-radius: 7px;
+  background: #03121c;
+  font-size: 9px;
+  line-height: 1.5;
+}
+
+.james-command-layout .james-webcams-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  margin: 0;
+}
+
+.james-command-layout .james-webcams-controls button,
+.james-command-layout .james-webcams-controls label {
+  width: 100%;
+  min-width: 0;
+}
+
+.james-command-layout .james-webcams-global {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+
+.james-command-layout .james-webcams-advanced {
+  font-size: 9px;
+}
+
+.james-command-layout .james-webcams-results {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+  max-height: none;
+  overflow: visible;
+}
+
+.james-command-layout .james-webcam-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 7px;
+  padding: 9px;
+  border: 1px solid #24596b;
+  border-radius: 7px;
+  background: linear-gradient(145deg, #071e2c, #020c15);
+}
+
+.james-command-layout .james-webcam-card img {
+  display: block;
+  width: 100%;
+  max-height: none;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  margin: 8px 0;
+  border-radius: 5px;
+  background: #02080e;
+}
+
+.james-command-layout .james-webcam-card b {
+  display: block;
+  color: #d8f8ff;
+  font-size: 10px;
+  overflow-wrap: anywhere;
+}
+
+.james-command-layout .james-webcam-card small {
+  display: block;
+  margin-top: 4px;
+  color: #78a9b8;
+  font-size: 8px;
+}
+
+.james-command-layout .james-webcam-card a {
+  display: inline-block;
+  margin-top: 7px;
+  color: #a6edff;
+  font-size: 9px;
+  overflow-wrap: anywhere;
+}
+
+.james-command-layout .james-webcam-card .james-webcam-state {
+  color: #7de4b2;
+}
+
+.james-command-layout #jamesWebcamsMore {
+  width: 100%;
+  margin: 0;
+}
+
+.james-command-layout .james-planetary-event {
+  padding: 8px;
+}
+
+.james-command-layout .james-planetary-event b,
+.james-command-layout .james-planetary-monitor-head b {
+  font-size: 9px;
+}
+
+.james-command-layout .james-planetary-event small,
+.james-command-layout .james-planetary-monitor > small {
+  font-size: 8px;
+}
+
+.james-command-layout .james-local-visual-monitor > p {
+  color: #8db4c1;
+  font-size: 9px;
+  line-height: 1.5;
+}
+
+.james-command-layout .james-local-visual-monitor > small {
+  color: #91c9d8;
+  font-size: 8px;
+  line-height: 1.5;
+}
+
+@media (max-width: 1000px) {
+  .james-command-layout {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  }
+
+  .james-command-right {
+    grid-column: 1 / -1;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 760px) {
+  .james-webcams-panel {
+    inset: 4px;
+    padding: 9px;
+    border-radius: 12px;
+  }
+
+  .james-command-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 9px;
+  }
+
+  .james-command-stage {
+    order: 1;
+  }
+
+  .james-command-left {
+    order: 2;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .james-command-right {
+    order: 3;
+    grid-column: auto;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .james-command-stamp {
+    gap: 7px;
+  }
+
+  .james-command-stamp small {
+    width: 100%;
+    margin-left: 0;
+  }
+
+  .james-command-layout .james-local-goes-frame {
+    height: 340px;
+  }
+
+  .james-command-layout .james-local-visual-frame {
+    height: 300px;
+  }
+
+  .james-command-layout .james-webcams-results {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .james-camera-wall-intro {
+    align-items: flex-start;
+  }
+
+  .james-camera-wall-orbit {
+    flex-basis: 48px;
+    width: 48px;
+    height: 48px;
+    font-size: 26px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .james-webcams-panel *,
+  .james-webcams-panel *::before,
+  .james-webcams-panel *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
