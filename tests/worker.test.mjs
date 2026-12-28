@@ -1025,15 +1025,28 @@ test("planetary monitoring adapter normalizes NASA, USGS and NOAA public events"
     }), { status: 200 });
     if (target.includes("noaa-planetary-k-index")) return new Response(JSON.stringify([["time_tag","Kp"],["2026-12-28 10:00:00","3"]]), { status: 200 });
     if (target.includes("alerts.json")) return new Response(JSON.stringify([{ issue_datetime: "2026-12-28 10:00:00", product_id: "ALERT", message: "G3 geomagnetic storm" }]), { status: 200 });
+    if (target.includes("geocoding-api.open-meteo.com")) return new Response(JSON.stringify({
+      results: [{ name: "Campo Alegre de Lourdes", admin1: "Bahia", country: "Brasil", latitude: -9.5165, longitude: -43.0105, timezone: "America/Bahia" }]
+    }), { status: 200 });
+    if (target.includes("api.open-meteo.com")) return new Response(JSON.stringify({
+      timezone: "America/Bahia",
+      current: { time: "2026-12-28T17:00", temperature_2m: 34, precipitation: 0, wind_speed_10m: 18 },
+      daily: { time: ["2026-12-28"], temperature_2m_max: [37] },
+      current_units: { temperature_2m: "°C", precipitation: "mm", wind_speed_10m: "km/h" },
+      daily_units: { temperature_2m_max: "°C" }
+    }), { status: 200 });
     throw new Error("Unexpected URL: " + target);
   };
   try {
     const result = await collectPlanetaryMonitoring();
     assert.equal(result.sources.every(item => item.ok), true);
-    assert.equal(result.events.length, 3);
+    assert.equal(result.events.length, 4);
     assert.equal(result.events.find(item => item.source === "USGS").severity, "high");
     assert.equal(result.events.find(item => item.source === "NOAA SWPC").severity, "high");
     assert.ok(result.events.some(item => item.eventKey === "nasa:EONET_77"));
+    const localWeather = result.events.find(item => item.source === "Open-Meteo · Campo Alegre de Lourdes");
+    assert.equal(localWeather.details.current.temperature_2m, 34);
+    assert.match(localWeather.eventKey, /2026-12-28T17/);
   } finally { globalThis.fetch = originalFetch; }
 });
 

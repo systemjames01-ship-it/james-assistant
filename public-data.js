@@ -129,9 +129,9 @@ export async function getPublicData(input = {}) {
 
 // Scheduled public planetary monitoring. These are source feeds, not continuous video.
 export async function collectPlanetaryMonitoring() {
-  const datasets = ["natural_events", "earthquakes", "space_weather"];
+  const datasets = ["natural_events", "earthquakes", "space_weather", "local_weather"];
   const results = await Promise.all(datasets.map(async dataset => {
-    try { return { dataset, ok: true, data: await getPublicData({ dataset }) }; }
+    try { return { dataset, ok: true, data: await getPublicData({ dataset: dataset === "local_weather" ? "weather" : dataset, location: dataset === "local_weather" ? "Campo Alegre de Lourdes, Bahia" : undefined }) }; }
     catch (error) { return { dataset, ok: false, error: String(error?.message || "SOURCE_UNAVAILABLE").slice(0, 180) }; }
   }));
   const events = [];
@@ -153,6 +153,22 @@ export async function collectPlanetaryMonitoring() {
           category: "earthquake", title: (Number.isFinite(magnitude) ? "Terremoto M" + magnitude.toFixed(1) + " — " : "Terremoto — ") + item.place,
           severity, sourceUrl: item.url || data.source, sourceUpdatedAt: item.occurredAt || null, details: item });
       }
+    } else if (result.dataset === "local_weather") {
+      const current = data.current || {};
+      const hourKey = String(current.time || data.generatedAt).slice(0, 13);
+      const temperature = Number.isFinite(Number(current.temperature_2m)) ? Number(current.temperature_2m) : null;
+      const precipitation = Number.isFinite(Number(current.precipitation)) ? Number(current.precipitation) : null;
+      const wind = Number.isFinite(Number(current.wind_speed_10m)) ? Number(current.wind_speed_10m) : null;
+      events.push({
+        eventKey: "local-weather:campo-alegre-de-lourdes:" + hourKey,
+        source: "Open-Meteo · Campo Alegre de Lourdes", category: "local_weather",
+        title: "Campo Alegre de Lourdes · " + (temperature === null ? "temperatura indisponível" : temperature + " °C") +
+          " · chuva " + (precipitation === null ? "—" : precipitation + " mm") +
+          " · vento " + (wind === null ? "—" : wind + " km/h"),
+        severity: "info", sourceUrl: data.source, sourceUpdatedAt: current.time || data.generatedAt,
+        details: { location: data.location, timezone: data.timezone, current, daily: data.daily || null,
+          units: data.units || {}, note: "Dados meteorológicos de modelo para a sede municipal; não são uma medição de estação instalada no local." }
+      });
     } else if (result.dataset === "space_weather") {
       for (const item of data.recentAlerts || []) {
         const match = String(item.message || "").match(/G([1-5])/i), level = match ? Number(match[1]) : 0;
