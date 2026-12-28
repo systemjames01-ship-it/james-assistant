@@ -20,7 +20,7 @@ Atualizado em 28/12/2026. Este documento diferencia recursos presentes, recursos
 
 ## Dependente de configuração e verificação de produção
 - Pesquisa web: requer binding Browser no Cloudflare Worker.
-- Dados públicos estruturados: adaptadores sem chave para previsão meteorológica e qualidade do ar (Open-Meteo), feed global de terremotos das últimas 24 horas (USGS) e eventos naturais observados por satélites (NASA EONET); localização textual é geocodificada pelo serviço público. Esses dados são informativos e dependem da disponibilidade dos provedores.
+- Dados públicos estruturados: adaptadores sem chave para previsão meteorológica e qualidade do ar (Open-Meteo), feed global ou busca por região em raio de 500 km de terremotos das últimas 24 horas (USGS) e eventos naturais observados por satélites (NASA EONET); localização textual é geocodificada pelo serviço público. Esses dados são informativos e dependem da disponibilidade dos provedores.
 - Histórico, tarefas e memórias sincronizados: requer binding D1 e migrações aplicadas.
 - Geração de imagens: requer chave Gemini no Worker e acesso efetivo ao modelo de imagem.
 - Publicação de atualizações do Worker: requer credenciais Cloudflare no GitHub Actions.
@@ -36,9 +36,11 @@ Atualizado em 28/12/2026. Este documento diferencia recursos presentes, recursos
 - Compartilhamento de conversas e exportação avançada de documentos.
 - Execução de código, acesso remoto a dispositivos e controle de sistemas operacionais.
 
-## Próxima capacidade arquitetural: autonomia resiliente
+## Autonomia de missões (publicada em 28/12/2026)
 
-**Implementação inicial em branch, ainda não publicada em produção:** o Worker agora inclui um executor de missões limitado a ferramentas explicitamente permitidas (`diagnose`, pesquisa pelo Browser conectado e criação de tarefas D1), planejamento com fallback entre modelos configurados, registro persistente por sessão e checkpoints por etapa. O painel de controle recebe uma caixa para enviar um objetivo e acompanhar o resultado. A capacidade só ficará ativa após testes aprovados, migração D1 aplicada e deploy verificado. Ainda não há shell remoto, controle geral do Android/TV/câmeras nem gateway genérico de ferramentas. A especificação completa e os critérios de aceite estão em [docs/AUTONOMY_AND_RESILIENCE.md](docs/AUTONOMY_AND_RESILIENCE.md).
+O Worker possui um executor de missões com allowlist explícita: diagnóstico, pesquisa pelo Browser conectado, criação de tarefas D1 e consulta a dados públicos estruturados (Open-Meteo, USGS e NASA EONET). O planejamento usa o modelo configurado com raciocínio `high`, registra a missão e checkpoints por sessão e apresenta os resultados reais das ferramentas no painel de controle. O chat também está recebendo seleção automática de dados públicos em linguagem natural nesta etapa de implementação.
+
+Limites atuais: não existe shell remoto, execução geral de código, controle geral do Android/TV/câmeras, acesso a contas privadas sem OAuth nem gateway genérico para URLs arbitrárias. A especificação de segurança e os critérios de aceite estão em [docs/AUTONOMY_AND_RESILIENCE.md](docs/AUTONOMY_AND_RESILIENCE.md).
 
 ## Arquitetura-alvo por etapas
 1. Consolidar Núcleo, Chat e Configurações; garantir histórico e anexos.
