@@ -1010,3 +1010,46 @@ test("USGS earthquake adapter geocodes a city and requests a 500 km local radius
     assert.match(urls[1], /latitude=-12.97/);
   } finally { globalThis.fetch = originalFetch; }
 });
+
+
+test("planetary monitoring adapter normalizes NASA, USGS and NOAA public events", async () => {
+  const { collectPlanetaryMonitoring } = await import("../public-data.js");
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async url => {
+    const target = String(url);
+    if (target.includes("eonet.gsfc.nasa.gov")) return new Response(JSON.stringify({
+      count: 1, events: [{ id: "EONET_77", title: "Wildfire", categories: [{ title: "Wildfires" }], geometry: [{ date: "2026-12-28T10:00:00Z" }], sources: [{ url: "https://example.org/nasa" }] }]
+    }), { status: 200 });
+    if (target.includes("earthquakes/feed")) return new Response(JSON.stringify({
+      metadata: { count: 1 }, features: [{ properties: { mag: 5.2, place: "Example", time: 1798452000000, url: "https://example.org/usgs" }, geometry: { coordinates: [1, 2, 10] } }]
+    }), { status: 200 });
+    if (target.includes("noaa-planetary-k-index")) return new Response(JSON.stringify([["time_tag","Kp"],["2026-12-28 10:00:00","3"]]), { status: 200 });
+    if (target.includes("alerts.json")) return new Response(JSON.stringify([{ issue_datetime: "2026-12-28 10:00:00", product_id: "ALERT", message: "G3 geomagnetic storm" }]), { status: 200 });
+    throw new Error("Unexpected URL: " + target);
+  };
+  try {
+    const result = await collectPlanetaryMonitoring();
+    assert.equal(result.sources.every(item => item.ok), true);
+    assert.equal(result.events.length, 3);
+    assert.equal(result.events.find(item => item.source === "USGS").severity, "high");
+    assert.equal(result.events.find(item => item.source === "NOAA SWPC").severity, "high");
+    assert.ok(result.events.some(item => item.eventKey === "nasa:EONET_77"));
+  } finally { globalThis.fetch = originalFetch; }
+});
+
+test("planetary monitor endpoint reads persisted events and latest scheduled cycle", async () => {
+  const db = {
+    prepare(sql) {
+      return { bind() { return { all: async () => sql.includes("james_planetary_events_v21")
+        ? { results: [{ event_key: "usgs:x", source: "USGS", category: "earthquake", title: "Terremoto", severity: "medium", details_json: '{"magnitude":4.2}' }] }
+        : { results: [{ id: "run-1", started_at: "2026-12-28T10:00:00Z", completed_at: "2026-12-28T10:01:00Z", status: "ok", sources_json: '[{"name":"earthquakes","ok":true}]', events_seen: 1 }] }
+      }; }};
+    }
+  };
+  const response = await worker.fetch(new Request("https://worker.test/?action=planetary-monitor"), { DB: db });
+  const body = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(body.intervalMinutes, 15);
+  assert.equal(body.latestRun.status, "ok");
+  assert.equal(body.events[0].details.magnitude, 4.2);
+});
