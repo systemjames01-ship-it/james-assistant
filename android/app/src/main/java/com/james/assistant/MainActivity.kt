@@ -637,29 +637,26 @@ class MainActivity : android.app.Activity() {
             .put("deviceContext", deviceContext())
             .put("attachments", outgoingAttachments)
 
+        setStatus("UM INSTANTE, SENHOR. ABRINDO CANAL...")
+        val replyBubble = addChatMessage("", true)
         executor.execute {
-            var replyBubble: TextView? = null
             val answer = StringBuilder()
             try {
-                runOnUiThread {
-                    replyBubble = addChatMessage("", true)
-                    setStatus("CANAL ESTABELECIDO. ANALISANDO, SENHOR...")
-                }
                 val reply = requestChat(payload) { piece ->
                     answer.append(piece)
                     runOnUiThread {
-                        replyBubble?.text = answer.toString()
+                        replyBubble.text = answer.toString()
                         chatScroll.post { chatScroll.fullScroll(View.FOCUS_DOWN) }
                     }
                 }
                 if (reply.isBlank()) throw IOException("O núcleo não retornou uma resposta.")
                 runOnUiThread {
-                    replyBubble?.text = reply
+                    replyBubble.text = reply
                     setStatus("RESPOSTA CONCLUÍDA, SENHOR")
                 }
             } catch (error: Exception) {
                 runOnUiThread {
-                    replyBubble?.let { chatMessages.removeView(it) }
+                    chatMessages.removeView(replyBubble)
                     addChatMessage("Não consegui concluir a solicitação. " + (error.message ?: "Falha de conexão."), true, true)
                     setStatus("LINK INDISPONÍVEL · RECUPERAÇÃO NECESSÁRIA")
                 }
@@ -1155,8 +1152,7 @@ class MainActivity : android.app.Activity() {
         }
     }
 
-    private fun addChatMessage(text: String, fromJames: Boolean, isError: Boolean = false) {
-        if (!::chatMessages.isInitialized) return
+    private fun addChatMessage(text: String, fromJames: Boolean, isError: Boolean = false): TextView {
         val bubble = TextView(this).apply {
             this.text = text
             textSize = 13f
@@ -1169,12 +1165,13 @@ class MainActivity : android.app.Activity() {
         params.bottomMargin = dp(9)
         if (fromJames && !isError) {
             bubble.setOnLongClickListener {
-                exportChatText(text)
+                exportChatText(bubble.text?.toString().orEmpty())
                 true
             }
         }
         chatMessages.addView(bubble, params)
         chatScroll.post { chatScroll.fullScroll(View.FOCUS_DOWN) }
+        return bubble
     }
 
     private fun exportChatText(text: String) {
