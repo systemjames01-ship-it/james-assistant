@@ -527,3 +527,61 @@ test("autonomy endpoint does not claim unsupported self-repair", async () => {
   assert.equal(body.errorCode, "REPAIR_NOT_IMPLEMENTED");
   assert.match(body.message, /ainda não executa autorreparo/i);
 });
+
+
+test("home security registry rejects unauthenticated access and missing owner secret", async () => {
+  const request = new Request("https://worker.test/?action=home", { headers: { Origin: origin } });
+  const missing = await worker.fetch(request, { DB: {} });
+  assert.equal(missing.status, 503);
+  assert.equal((await missing.json()).errorCode, "OWNER_AUTH_NOT_CONFIGURED");
+  const unauthorized = await worker.fetch(request, { DB: {}, JAMES_OWNER_API_KEY: "a".repeat(40) });
+  assert.equal(unauthorized.status, 401);
+  assert.equal((await unauthorized.json()).errorCode, "OWNER_AUTH_REQUIRED");
+});
+
+test("home security registry creates a site only with owner authentication", async () => {
+  const ownerKey = "test-owner-key-that-is-long-enough-123456";
+  let inserted = null;
+  const db = {
+    prepare(sql) {
+      return { bind(...values) {
+        return { run: async () => { inserted = { sql, values }; return { meta: { changes: 1 } }; } };
+      }};
+    }
+  };
+  const request = new Request("https://worker.test/?action=home", {
+    method: "POST",
+    headers: { Origin: origin, Authorization: "Bearer " + ownerKey, "Content-Type": "application/json" },
+    body: JSON.stringify({ operation: "createSite", name: "Casa principal", siteType: "residence" })
+  });
+  const response = await worker.fetch(request, { DB: db, JAMES_OWNER_API_KEY: ownerKey });
+  const body = await response.json();
+  assert.equal(response.status, 201);
+  assert.equal(body.status, "created");
+  assert.match(inserted.sql, /INSERT INTO james_sites_v21/);
+  assert.equal(inserted.values[1], "Casa principal");
+});
+
+test("home security command requests are queued for approval and never executed by registry", async () => {
+  const ownerKey = "test-owner-key-that-is-long-enough-123456";
+  const db = {
+    prepare(sql) {
+      return { bind(...values) {
+        return {
+          first: async () => ({ id: values[0] }),
+          run: async () => ({ meta: { last_row_id: 91, changes: 1 } })
+        };
+      }};
+    }
+  };
+  const request = new Request("https://worker.test/?action=home", {
+    method: "POST",
+    headers: { Authorization: "Bearer " + ownerKey, "Content-Type": "application/json" },
+    body: JSON.stringify({ operation: "requestCommand", deviceId: "device-1", commandType: "lock.lock" })
+  });
+  const response = await worker.fetch(request, { DB: db, JAMES_OWNER_API_KEY: ownerKey });
+  const body = await response.json();
+  assert.equal(response.status, 202);
+  assert.equal(body.status, "pending_approval");
+  assert.equal(body.executed, false);
+});
