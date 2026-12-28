@@ -20,6 +20,7 @@ Atualizado em 28/12/2026. Este documento diferencia recursos presentes, recursos
 
 ## Dependente de configuração e verificação de produção
 - Pesquisa web: requer binding Browser no Cloudflare Worker.
+- Dados públicos estruturados: adaptadores sem chave para previsão meteorológica e qualidade do ar (Open-Meteo), feed global de terremotos das últimas 24 horas (USGS) e eventos naturais observados por satélites (NASA EONET); localização textual é geocodificada pelo serviço público. Esses dados são informativos e dependem da disponibilidade dos provedores.
 - Histórico, tarefas e memórias sincronizados: requer binding D1 e migrações aplicadas.
 - Geração de imagens: requer chave Gemini no Worker e acesso efetivo ao modelo de imagem.
 - Publicação de atualizações do Worker: requer credenciais Cloudflare no GitHub Actions.

@@ -1,4 +1,5 @@
 import { handleHomeSecurity } from "./home-security.js";
+import { getPublicData } from "./public-data.js";
 /* Jâmes Core — text conversation gateway, versioned contract */
 /* Production deploy verification: 2026-12-28 / natural conversation + autonomy core */
 const ORIGIN = "https://systemjames01-ship-it.github.io";
@@ -513,6 +514,14 @@ function autonomyCapabilities(env) {
       remoteBrowser: Boolean(env.BROWSER),
       webSearch: Boolean(env.BROWSER)
     },
+    publicData: {
+      weatherForecast: true,
+      airQuality: true,
+      earthquakeFeed: true,
+      providers: ["Open-Meteo", "USGS", "NASA EONET"],
+      naturalEvents: true,
+      apiKeysRequired: false
+    },
     sourceControl: {
       githubWriter: Boolean(env.GITHUB_API_TOKEN)
     }
@@ -537,7 +546,7 @@ async function autonomyDiagnose(env) {
 }
 
 const MAX_MISSION_STEPS = 4;
-const MISSION_TOOLS = new Set(["web_search", "create_task", "diagnose"]);
+const MISSION_TOOLS = new Set(["web_search", "create_task", "diagnose", "public_data"]);
 
 async function persistMission(db, missionId, sessionId, status, plan, results, error = null) {
   await db.prepare(
@@ -547,11 +556,11 @@ async function persistMission(db, missionId, sessionId, status, plan, results, e
 
 async function planMission(env, objective) {
   if (!env.GEMINI_API_KEY) throw new Error("NO_API_KEY");
-  const availableTools = ["diagnose", ...(env.BROWSER?.quickAction ? ["web_search"] : []), ...(env.DB ? ["create_task"] : [])];
+  const availableTools = ["diagnose", "public_data", ...(env.BROWSER?.quickAction ? ["web_search"] : []), ...(env.DB ? ["create_task"] : [])];
   const prompt = [
     "Planeje uma tarefa usando SOMENTE as ferramentas disponíveis nesta lista: " + availableTools.join(", ") + ".",
     "Retorne exclusivamente JSON válido no formato {steps:[{tool:string,input:object}]} sem markdown.",
-    "Esquemas: web_search (input.query string), create_task (input.title string, input.details string), diagnose (input vazio).",
+    "Esquemas: web_search (input.query string), create_task (input.title string, input.details string), diagnose (input vazio), public_data (input.dataset weather|air_quality|earthquakes|natural_events, input.location string quando necessário).",
     "Não invente ferramentas, não peça acesso a sistemas externos, não inclua intrusão, exploração, roubo de credenciais ou ações contra terceiros.",
     "No máximo " + MAX_MISSION_STEPS + " etapas. Se a tarefa não puder ser executada com essas ferramentas, retorne steps vazio.",
     "Objetivo do proprietário: " + objective
@@ -588,6 +597,14 @@ async function planMission(env, objective) {
 }
 
 async function executeMissionStep(step, env, sessionId) {
+  if (step.tool === "public_data") {
+    const dataset = String(step.input.dataset || "").trim().toLowerCase();
+    const location = String(step.input.location || "").trim().slice(0, 120);
+    if (!["weather", "air_quality", "earthquakes", "natural_events"].includes(dataset)) return { ok: false, tool: step.tool, error: "UNSUPPORTED_PUBLIC_DATASET" };
+    if (["weather", "air_quality"].includes(dataset) && !location) return { ok: false, tool: step.tool, error: "LOCATION_REQUIRED" };
+    const result = await getPublicData({ dataset, location });
+    return { ok: true, tool: step.tool, result };
+  }
   if (step.tool === "diagnose") return { ok: true, tool: step.tool, result: await autonomyDiagnose(env) };
   if (step.tool === "web_search") {
     const query = String(step.input.query || "").trim().slice(0, 400);
@@ -830,6 +847,10 @@ export default {
           "browser_conversation_context",
           "image_vision_input",
           "pdf_document_input",
+          "public_weather_data",
+          "public_air_quality_data",
+          "public_earthquake_feed",
+          "nasa_earth_observation_events",
           ...(env.BROWSER ? ["internet_web_search", "remote_browser"] : []),
           ...(env.GEMINI_API_KEY ? ["image_generation_api"] : []),
           ...(databaseReady ? ["persistent_conversation_memory"] : []),

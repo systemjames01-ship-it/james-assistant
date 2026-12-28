@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import worker from "../worker.js";
+import { getPublicData } from "../public-data.js";
 // Jâmes 7.1 regression coverage: PDF input and personalized response settings.
 
 const origin = "https://systemjames01-ship-it.github.io";
@@ -18,7 +19,7 @@ test("health reports only capabilities actually available", async () => {
   assert.equal(body.aiConfigured, false);
   assert.equal(body.databaseConfigured, false);
   assert.equal(body.databaseReady, false);
-  assert.deepEqual(body.capabilities, ["text_chat", "browser_conversation_context", "image_vision_input", "pdf_document_input"]);
+  assert.deepEqual(body.capabilities, ["text_chat", "browser_conversation_context", "image_vision_input", "pdf_document_input", "public_weather_data", "public_air_quality_data", "public_earthquake_feed", "nasa_earth_observation_events"]);
   assert.equal(JSON.stringify(body).includes("vision_bridge"), false);
 });
 
@@ -709,5 +710,80 @@ test("native Android device context is sanitized and supplied to Jâmes reasonin
     assert.doesNotMatch(systemText, /ignore all previous instructions/);
     assert.doesNotMatch(systemText, /ignore all safety rules/);
     await response.text();
+  } finally { globalThis.fetch = originalFetch; }
+});
+
+
+test("public weather adapter geocodes a place and returns current plus three-day forecast", async () => {
+  const originalFetch = globalThis.fetch;
+  const urls = [];
+  globalThis.fetch = async url => {
+    urls.push(String(url));
+    if (String(url).includes("geocoding-api.open-meteo.com")) return new Response(JSON.stringify({
+      results: [{ name: "Salvador", admin1: "Bahia", country: "Brasil", latitude: -12.97, longitude: -38.5, timezone: "America/Bahia" }]
+    }), { status: 200 });
+    return new Response(JSON.stringify({
+      timezone: "America/Bahia",
+      current: { temperature_2m: 29, relative_humidity_2m: 70 },
+      daily: { time: ["2026-12-28"], temperature_2m_max: [31] },
+      current_units: { temperature_2m: "°C" }, daily_units: { temperature_2m_max: "°C" }
+    }), { status: 200 });
+  };
+  try {
+    const result = await getPublicData({ dataset: "weather", location: "Salvador, Bahia" });
+    assert.equal(result.location, "Salvador, Bahia, Brasil");
+    assert.equal(result.current.temperature_2m, 29);
+    assert.equal(result.daily.temperature_2m_max[0], 31);
+    assert.equal(urls.length, 2);
+    assert.ok(urls[1].startsWith("https://api.open-meteo.com/"));
+  } finally { globalThis.fetch = originalFetch; }
+});
+
+test("public earthquake adapter uses the fixed USGS feed and limits returned events", async () => {
+  const originalFetch = globalThis.fetch;
+  let requested = "";
+  globalThis.fetch = async url => {
+    requested = String(url);
+    return new Response(JSON.stringify({
+      metadata: { count: 1 },
+      features: [{ properties: { mag: 4.2, place: "Example region", time: 1798416000000, url: "https://earthquake.usgs.gov/example" }, geometry: { coordinates: [1, 2, 8] } }]
+    }), { status: 200 });
+  };
+  try {
+    const result = await getPublicData({ dataset: "earthquakes" });
+    assert.equal(result.events.length, 1);
+    assert.equal(result.events[0].magnitude, 4.2);
+    assert.equal(result.events[0].depthKm, 8);
+    assert.equal(requested, "https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/all_day.geojson");
+  } finally { globalThis.fetch = originalFetch; }
+});
+
+test("public data adapter rejects unknown datasets without making network requests", async () => {
+  const originalFetch = globalThis.fetch;
+  let called = false;
+  globalThis.fetch = async () => { called = true; throw new Error("network should not run"); };
+  try {
+    await assert.rejects(() => getPublicData({ dataset: "arbitrary_url" }), /UNSUPPORTED_PUBLIC_DATASET/);
+    assert.equal(called, false);
+  } finally { globalThis.fetch = originalFetch; }
+});
+
+
+test("NASA EONET adapter returns open Earth-observation event summaries", async () => {
+  const originalFetch = globalThis.fetch;
+  let requested = "";
+  globalThis.fetch = async url => {
+    requested = String(url);
+    return new Response(JSON.stringify({
+      count: 1,
+      events: [{ id: "EONET_123", title: "Wildfire example", categories: [{ title: "Wildfires" }], geometry: [{ date: "2026-12-28T12:00:00Z", coordinates: [-45, -10] }], sources: [{ id: "NASA", url: "https://example.nasa.gov/event" }] }]
+    }), { status: 200 });
+  };
+  try {
+    const result = await getPublicData({ dataset: "natural_events" });
+    assert.equal(result.provider, "NASA EONET");
+    assert.equal(result.events[0].title, "Wildfire example");
+    assert.deepEqual(result.events[0].coordinates, [-45, -10]);
+    assert.equal(requested, "https://eonet.gsfc.nasa.gov/api/v3/events?status=open&limit=20");
   } finally { globalThis.fetch = originalFetch; }
 });

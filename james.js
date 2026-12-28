@@ -176,7 +176,7 @@ function ensureAutonomyPanel(){
       const response=await fetch(API+"?action=mission",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({sessionId:session,objective}),cache:"no-store"});
       const data=await response.json().catch(()=>({}));
       if(!response.ok)throw new Error(data.message||data.errorCode||"A missão não pôde ser concluída.");
-      output.textContent="Missão "+data.missionId+" · "+data.status+" · "+(data.results||[]).length+" etapa(s) verificadas.";
+      output.textContent="Missão "+data.missionId+" · "+data.status+" · "+(data.results||[]).length+" etapa(s) verificadas.\n"+(data.results||[]).map(item=>item.tool+"\n"+JSON.stringify(item.result??item.error,null,2)).join("\n\n");
     }catch(error){output.textContent="Missão não concluída: "+error.message}
     finally{button.disabled=false;button.textContent="PLANEJAR E EXECUTAR"}
   };
