@@ -109,7 +109,7 @@ test("temporary primary-model outage retries through the free-tier fallback mode
       { status: 503, headers: { "Content-Type": "application/json" } }
     );
     return new Response(
-      'data: {"candidates":[{"content":{"parts":[{"text":"Resposta pelo modelo alternativo."}]}}]}\n\n',
+      'data: {"candidates":[{"content":{"parts":[{"text":"Resposta pelo modelo alternativo."}]}}]}\\n\\n',
       { status: 200, headers: { "Content-Type": "text/event-stream" } }
     );
   };
@@ -625,7 +625,7 @@ test("native Android device context is sanitized and supplied to Jâmes reasonin
   globalThis.fetch = async (_url, options) => {
     sentBody = JSON.parse(options.body);
     return new Response(
-      'data: {"candidates":[{"content":{"parts":[{"text":"Entendi o estado do seu aparelho."}]}}]}\\n\\n',
+      'data: {"candidates":[{"content":{"parts":[{"text":"Entendi o estado do seu aparelho."}]}}]}\n\n',
       { status: 200, headers: { "Content-Type": "text/event-stream" } }
     );
   };
