@@ -1040,10 +1040,10 @@ test("planetary monitoring adapter normalizes NASA, USGS and NOAA public events"
 test("planetary monitor endpoint reads persisted events and latest scheduled cycle", async () => {
   const db = {
     prepare(sql) {
-      return { bind() { return { all: async () => sql.includes("james_planetary_events_v21")
+      const all = async () => sql.includes("james_planetary_events_v21")
         ? { results: [{ event_key: "usgs:x", source: "USGS", category: "earthquake", title: "Terremoto", severity: "medium", details_json: '{"magnitude":4.2}' }] }
-        : { results: [{ id: "run-1", started_at: "2026-12-28T10:00:00Z", completed_at: "2026-12-28T10:01:00Z", status: "ok", sources_json: '[{"name":"earthquakes","ok":true}]', events_seen: 1 }] }
-      }; }};
+        : { results: [{ id: "run-1", started_at: "2026-12-28T10:00:00Z", completed_at: "2026-12-28T10:01:00Z", status: "ok", sources_json: '[{"name":"earthquakes","ok":true}]', events_seen: 1 }] };
+      return { all, bind() { return { all }; } };
     }
   };
   const response = await worker.fetch(new Request("https://worker.test/?action=planetary-monitor"), { DB: db });
