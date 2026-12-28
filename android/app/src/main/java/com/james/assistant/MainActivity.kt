@@ -619,8 +619,16 @@ class MainActivity : android.app.Activity() {
         if (::attachmentStatus.isInitialized) attachmentStatus.text = "Nenhum anexo selecionado."
         addChatMessage(if (text.isEmpty()) "Analise os anexos enviados." else text, false)
         prompt.setText("")
+
+        // Telemetria da bateria é local: não espera rede, Worker, D1 ou modelo de IA.
+        val localReply = if (outgoingAttachments.length() == 0) localBatteryReply(text) else null
+        if (localReply != null) {
+            addChatMessage(localReply, true)
+            setStatus("TELEMETRIA CONFIRMADA, SENHOR")
+            return
+        }
+
         sending = true
-        setStatus("ANALISANDO SOLICITAÇÃO...")
         val payload = JSONObject()
             .put("message", if (text.isEmpty()) "Analise os anexos enviados." else text)
             .put("sessionId", sessionId)
@@ -628,23 +636,54 @@ class MainActivity : android.app.Activity() {
             .put("deviceContext", deviceContext())
             .put("attachments", outgoingAttachments)
 
+        setStatus("UM INSTANTE, SENHOR. ABRINDO CANAL...")
+        val replyBubble = addChatMessage("", true)
         executor.execute {
+            val answer = StringBuilder()
+            var firstChunk = true
             try {
-                val reply = requestChat(payload)
+                val reply = requestChat(payload) { piece ->
+                    answer.append(piece)
+                    runOnUiThread {
+                        if (firstChunk) {
+                            firstChunk = false
+                            setStatus("CANAL ESTABELECIDO. ANALISANDO, SENHOR...")
+                        }
+                        replyBubble.text = answer.toString()
+                        chatScroll.post { chatScroll.fullScroll(View.FOCUS_DOWN) }
+                    }
+                }
                 if (reply.isBlank()) throw IOException("O núcleo não retornou uma resposta.")
                 runOnUiThread {
-                    addChatMessage(reply, true)
-                    setStatus("RESPOSTA RECEBIDA · IA")
+                    replyBubble.text = reply
+                    setStatus("RESPOSTA CONCLUÍDA, SENHOR")
                 }
             } catch (error: Exception) {
                 runOnUiThread {
+                    chatMessages.removeView(replyBubble)
                     addChatMessage("Não consegui concluir a solicitação. " + (error.message ?: "Falha de conexão."), true, true)
-                    setStatus("SOLICITAÇÃO NÃO CONCLUÍDA")
+                    setStatus("LINK INDISPONÍVEL · RECUPERAÇÃO NECESSÁRIA")
                 }
             } finally {
                 runOnUiThread { sending = false }
             }
         }
+    }
+
+    private fun localBatteryReply(message: String): String? {
+        val normalized = java.text.Normalizer.normalize(message.lowercase(Locale("pt", "BR")), java.text.Normalizer.Form.NFD)
+            .replace("\\p{Mn}+".toRegex(), "")
+        val asksBattery = Regex("\\b(bateria|carga)\\b").containsMatchIn(normalized) &&
+            Regex("\\b(qual|quanto|porcentagem|percentual|nivel|resta|estado|atual|agora)\\b").containsMatchIn(normalized)
+        if (!asksBattery) return null
+        val manager = getSystemService(Context.BATTERY_SERVICE) as BatteryManager
+        val percent = manager.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
+        if (percent !in 0..100) return null
+        val batteryIntent = registerReceiver(null, android.content.IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+        val state = batteryIntent?.getIntExtra(BatteryManager.EXTRA_STATUS, -1) ?: -1
+        val charging = state == BatteryManager.BATTERY_STATUS_CHARGING || state == BatteryManager.BATTERY_STATUS_FULL
+        return "Senhor, a bateria deste aparelho está em ${percent}%." +
+            if (charging) " O aparelho está conectado à energia." else " O aparelho não está carregando."
     }
 
     private fun loadTasksInto(panel: LinearLayout) {
@@ -741,22 +780,21 @@ class MainActivity : android.app.Activity() {
     }
 
     /** Consome o contrato SSE do Worker; o cliente nativo não deve decodificá-lo como JSON único. */
-    private fun requestChat(body: JSONObject): String {
+    private fun requestChat(body: JSONObject, onChunk: (String) -> Unit): String {
         val connection = URL(WORKER_URL + "/").openConnection() as HttpURLConnection
         connection.requestMethod = "POST"
-        connection.connectTimeout = 20000
-        connection.readTimeout = 120000
+        connection.connectTimeout = 10000
+        connection.readTimeout = 60000
         connection.setRequestProperty("Accept", "text/event-stream")
         connection.setRequestProperty("Origin", APP_ORIGIN)
         connection.setRequestProperty("Content-Type", "application/json; charset=utf-8")
-        connection.setRequestProperty("User-Agent", "JamesAndroid/3.2.0")
+        connection.setRequestProperty("User-Agent", "JamesAndroid/3.3.0")
         try {
             connection.doOutput = true
             connection.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
             val status = connection.responseCode
-            val responseText = (if (status in 200..299) connection.inputStream else connection.errorStream)
-                ?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
             if (status !in 200..299) {
+                val responseText = connection.errorStream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
                 val packet = try { JSONObject(responseText) } catch (_: Exception) { JSONObject() }
                 throw IOException(packet.optString("reply").ifBlank {
                     packet.optString("error").ifBlank { packet.optString("errorCode", "O Worker respondeu HTTP " + status + ".") }
@@ -766,17 +804,23 @@ class MainActivity : android.app.Activity() {
                 throw IOException("O Worker não retornou o fluxo de conversa esperado.")
             }
             val answer = StringBuilder()
-            responseText.replace("\r\n", "\n").split("\n\n").forEach { event ->
-                val data = event.lineSequence().filter { it.startsWith("data:") }
-                    .map { it.substring(5).trim() }.joinToString("\n")
-                if (data.isBlank() || data == "[DONE]") return@forEach
-                val packet = try { JSONObject(data) } catch (_: Exception) { return@forEach }
-                val providerError = packet.optJSONObject("error")
-                if (providerError != null) throw IOException(providerError.optString("message", "O provedor recusou a solicitação."))
-                val parts = packet.optJSONArray("candidates")?.optJSONObject(0)
-                    ?.optJSONObject("content")?.optJSONArray("parts") ?: return@forEach
-                for (index in 0 until parts.length()) {
-                    answer.append(parts.optJSONObject(index)?.optString("text").orEmpty())
+            connection.inputStream.bufferedReader(Charsets.UTF_8).useLines { lines ->
+                lines.forEach { line ->
+                    if (!line.startsWith("data:")) return@forEach
+                    val data = line.substring(5).trim()
+                    if (data.isBlank() || data == "[DONE]") return@forEach
+                    val packet = try { JSONObject(data) } catch (_: Exception) { return@forEach }
+                    val providerError = packet.optJSONObject("error")
+                    if (providerError != null) throw IOException(providerError.optString("message", "O provedor recusou a solicitação."))
+                    val parts = packet.optJSONArray("candidates")?.optJSONObject(0)
+                        ?.optJSONObject("content")?.optJSONArray("parts") ?: return@forEach
+                    for (index in 0 until parts.length()) {
+                        val piece = parts.optJSONObject(index)?.optString("text").orEmpty()
+                        if (piece.isNotEmpty()) {
+                            answer.append(piece)
+                            onChunk(piece)
+                        }
+                    }
                 }
             }
             if (answer.isBlank()) throw IOException("O fluxo terminou sem uma resposta de texto.")
@@ -1112,8 +1156,7 @@ class MainActivity : android.app.Activity() {
         }
     }
 
-    private fun addChatMessage(text: String, fromJames: Boolean, isError: Boolean = false) {
-        if (!::chatMessages.isInitialized) return
+    private fun addChatMessage(text: String, fromJames: Boolean, isError: Boolean = false): TextView {
         val bubble = TextView(this).apply {
             this.text = text
             textSize = 13f
@@ -1126,12 +1169,13 @@ class MainActivity : android.app.Activity() {
         params.bottomMargin = dp(9)
         if (fromJames && !isError) {
             bubble.setOnLongClickListener {
-                exportChatText(text)
+                exportChatText(bubble.text?.toString().orEmpty())
                 true
             }
         }
         chatMessages.addView(bubble, params)
         chatScroll.post { chatScroll.fullScroll(View.FOCUS_DOWN) }
+        return bubble
     }
 
     private fun exportChatText(text: String) {

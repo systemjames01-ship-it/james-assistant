@@ -196,6 +196,26 @@ async function proactivePulse(){
   }catch{}
 }
 function fileToDataUrl(file){return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve({name:file.name,dataUrl:String(reader.result)});reader.onerror=()=>reject(new Error("Não foi possível ler a imagem."));reader.readAsDataURL(file)})}
+const JAMES_DIALOGUE = Object.freeze({
+  connecting: "Um instante, senhor. Estou estabelecendo o canal de comunicação.",
+  analyzing: "Canal estabelecido. Analisando sua solicitação, senhor.",
+  responding: "Transmitindo resposta em tempo real."
+});
+async function localBatteryReply(message){
+  const normalized=String(message||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+  const asksBattery=/\b(bateria|carga)\b/.test(normalized) &&
+    /\b(qual|quanto|porcentagem|percentual|nivel|resta|estado|atual|agora)\b/.test(normalized);
+  if(!asksBattery || typeof navigator.getBattery!=="function")return null;
+  try{
+    const battery=await Promise.race([
+      navigator.getBattery(),
+      new Promise((_,reject)=>setTimeout(()=>reject(new Error("battery-timeout")),450))
+    ]);
+    const percent=Math.round(battery.level*100);
+    if(!Number.isFinite(percent)||percent<0||percent>100)return null;
+    return "Senhor, a bateria deste aparelho está em "+percent+"%."+(battery.charging?" O aparelho está conectado à energia.":" O aparelho não está carregando.");
+  }catch{return null}
+}
 async function send(t,files=[]){
   t=String(t||"").trim(); if((!t&&!files.length)||busy)return;
   if(imageMode){await generateImage(t,files);return}
@@ -219,9 +239,16 @@ async function send(t,files=[]){
   setState("CORE / PROCESSING"); $("#liveText").textContent="Jâmes está preparando a resposta…";
   const started=performance.now();
   const history=chat.slice(0,-1).slice(-20).map(x=>({role:x.role,text:x.text}));
-  const typing=document.createElement("div"); typing.className="msg bot typing"; typing.textContent="Jâmes está conectando…"; msgs.appendChild(typing); msgs.scrollTop=msgs.scrollHeight;
+  const typing=document.createElement("div"); typing.className="msg bot typing"; typing.textContent=JAMES_DIALOGUE.connecting; msgs.appendChild(typing); msgs.scrollTop=msgs.scrollHeight;
   let bubble=null,fullText="",firstChunkAt=null,responseData={},speechBuffer="";
   try{
+    const localReply=attachments.length===0?await localBatteryReply(t):null;
+    if(localReply){
+      typing.remove();add(localReply,"bot");
+      $("#latency").textContent="RESPOSTA LOCAL · "+Math.round(performance.now()-started)+"ms";
+      $("#liveText").textContent="Telemetria local consultada.";
+      return;
+    }
     let r=null, lastError=null;
     // O Worker já faz failover entre modelos. Não repetir respostas HTTP 429/5xx
     // no navegador: isso acrescentava até 4,2 s antes de mostrar o erro/fallback.
@@ -241,7 +268,7 @@ async function send(t,files=[]){
       throw Error(responseData.reply||responseData.error||"Falha no núcleo (HTTP "+r.status+").");
     }
     if(!r.body) throw Error("O navegador não disponibilizou o fluxo de resposta.");
-    typing.textContent="Jâmes está respondendo…";
+    typing.textContent=JAMES_DIALOGUE.analyzing;
     const reader=r.body.getReader(),decoder=new TextDecoder();
     let buffer="";
     const consumeEvent=raw=>{
@@ -251,7 +278,7 @@ async function send(t,files=[]){
       const parts=packet?.candidates?.[0]?.content?.parts||[];
       const piece=parts.map(part=>part?.text||"").join("");
       if(!piece)return;
-      if(firstChunkAt===null){firstChunkAt=performance.now();$("#latency").textContent="1º trecho "+Math.round(firstChunkAt-started)+"ms";$("#liveText").textContent="Jâmes está respondendo em tempo real."}
+      if(firstChunkAt===null){firstChunkAt=performance.now();$("#latency").textContent="1º trecho "+Math.round(firstChunkAt-started)+"ms";$("#liveText").textContent=JAMES_DIALOGUE.responding}
       fullText+=piece;
       if(voiceMode){speechBuffer+=piece;const speech=extractSpeechChunks(speechBuffer);speechBuffer=speech.rest;speech.chunks.forEach(queueSpeech)}
       if(!bubble){typing.remove();bubble=document.createElement("div");bubble.className="msg bot";msgs.appendChild(bubble)}
