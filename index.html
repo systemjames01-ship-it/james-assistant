@@ -207,6 +207,18 @@
         <p id="safetyLocationStatus" class="data-status">A localização só será consultada após seu toque e autorização do navegador.</p>
         <p class="safety-limit">Limite atual: o Jâmes não identifica ameaças, não chama autoridades automaticamente e não garante proteção. O monitor de câmera Android é experimental e detecta apenas mudanças visuais simples.</p>
       </article>
+      <article class="control-card wide-card" id="homeSecurityPanel">
+        <div class="home-security-head"><h3>SEGURANÇA RESIDENCIAL / INVENTÁRIO PRIVADO</h3><button type="button" data-home-refresh>ATUALIZAR</button></div>
+        <p class="home-security-note">Cadastro protegido de casas, prédios, câmeras, sensores e dispositivos. A chave fica apenas na memória desta página e é descartada ao fechar ou desconectar. Cadastro não significa monitoramento ativo.</p>
+        <div class="home-auth-row"><input id="homeOwnerKey" type="password" autocomplete="off" spellcheck="false" placeholder="Chave privada do proprietário (Worker)" aria-label="Chave privada do proprietário"><button id="homeSecurityConnect" type="button">CONECTAR ACESSO</button><button id="homeSecurityDisconnect" type="button" hidden>DESCONECTAR</button></div>
+        <p id="homeSecurityStatus" role="status" aria-live="polite">Aguardando autenticação do proprietário. O serviço permanece bloqueado até configurar JAMES_OWNER_API_KEY no Worker.</p>
+        <div id="homeSecuritySites"><p class="home-empty">Nenhum local carregado.</p></div>
+        <div class="home-security-columns">
+          <section class="home-security-section"><h4>CADASTRAR LOCAL</h4><div class="home-form-row"><input id="homeSiteName" maxlength="100" placeholder="Ex.: Casa principal"><select id="homeSiteType"><option value="residence">Residência</option><option value="building">Prédio</option><option value="office">Escritório</option><option value="other">Outro</option></select><button id="homeCreateSite" type="button">ADICIONAR LOCAL</button></div></section>
+          <section class="home-security-section"><h4>REGISTRAR DISPOSITIVO</h4><div class="home-form-row"><select id="homeDeviceSite" aria-label="Local do dispositivo"><option value="">Cadastre um local primeiro</option></select><input id="homeDeviceName" maxlength="100" placeholder="Nome do dispositivo"><select id="homeDeviceType"><option value="camera">Câmera</option><option value="motion_sensor">Sensor de movimento</option><option value="door_sensor">Sensor de porta</option><option value="window_sensor">Sensor de janela</option><option value="smoke_sensor">Detector de fumaça</option><option value="water_sensor">Sensor de água</option><option value="alarm">Alarme</option><option value="lock">Fechadura</option><option value="light">Iluminação</option><option value="thermostat">Termostato</option><option value="tv">TV</option><option value="power_meter">Medidor de energia</option><option value="bridge">Central/bridge</option><option value="other">Outro</option></select><button id="homeCreateDevice" type="button">REGISTRAR DISPOSITIVO</button></div></section>
+        </div>
+        <p class="home-security-note">Estado atual: inventário e fila de aprovação. Transmissão de vídeo, pareamento, monitoramento contínuo e execução física ainda não estão habilitados. Fechaduras e alarmes devem manter operação local independente.</p>
+      </article>
       <article class="control-card wide-card autonomy-card"><div class="card-top"><h3>DIAGNÓSTICO DO SISTEMA</h3><span id="autonomyState">READY</span></div><div class="autonomy-grid"><div><b id="autoLink">LINK</b><small>CONNECTION</small></div><div><b id="autoRetry">AUTO</b><small>RECOVERY</small></div><div><b id="autoFailover">3</b><small>AI ROUTES</small></div><div><b id="autoMemory">D1/LOCAL</b><small>MEMORY</small></div></div><p class="autonomy-note" id="autonomyNote">Verificações de conexão e tentativas de repetição durante solicitações; sem autorreparo de dispositivos.</p></article><article class="control-card wide-card data-manager">
         <div class="card-top"><h3>TAREFAS DA SESSÃO</h3><span>06 / D1</span></div>
         <form id="taskForm" class="data-form"><input id="taskTitle" maxlength="160" placeholder="Nova tarefa para Jâmes"><button>CRIAR TAREFA</button></form>
@@ -234,9 +246,11 @@
 </main>
 <link rel="stylesheet" href="james-suite.css?v=10.0">
 <link rel="stylesheet" href="james-desktop.css?v=10.0">
+<link rel="stylesheet" href="home-security-ui.css?v=1.0">
 <script src="james.js?v=10.1"></script>
 
 <script src="james-desktop.js?v=11.0"></script>
+<script src="home-security-ui.js?v=1.0"></script>
 <script src="james-world.js?v=11.0"></script>
 <!-- Jâmes 8.0 / Painel único orbital em torno do reator ARC -->
 </body>
