@@ -19,7 +19,8 @@ Atualizado em 28/12/2026. Este documento diferencia recursos presentes, recursos
 - No Android nativo, ditado de mensagem por serviço de reconhecimento do sistema; o chat consome o fluxo SSE do Worker.
 
 ## Dependente de configuração e verificação de produção
-- Pesquisa web: requer binding Browser no Cloudflare Worker.\n- Dados públicos estruturados: adaptadores sem chave para previsão meteorológica e qualidade do ar (Open-Meteo) e feed global de terremotos das últimas 24 horas (USGS); localização textual é geocodificada pelo serviço público. Esses dados são informativos e dependem da disponibilidade dos provedores.
+- Pesquisa web: requer binding Browser no Cloudflare Worker.
+- Dados públicos estruturados: adaptadores sem chave para previsão meteorológica e qualidade do ar (Open-Meteo) e feed global de terremotos das últimas 24 horas (USGS); localização textual é geocodificada pelo serviço público. Esses dados são informativos e dependem da disponibilidade dos provedores.
 - Histórico, tarefas e memórias sincronizados: requer binding D1 e migrações aplicadas.
 - Geração de imagens: requer chave Gemini no Worker e acesso efetivo ao modelo de imagem.
 - Publicação de atualizações do Worker: requer credenciais Cloudflare no GitHub Actions.
