@@ -26,7 +26,9 @@ async function browserMarkdown(env, url) {
     result = await Promise.race([
       env.BROWSER.quickAction("markdown", {
         url,
-        gotoOptions: { waitUntil: "networkidle2" }
+        // A pesquisa precisa do conteúdo principal, não de todos os anúncios,
+        // pixels e conexões de analytics encerrarem.
+        gotoOptions: { waitUntil: "domcontentloaded" }
       }),
       new Promise((_, reject) => {
         timeoutId = setTimeout(() => reject(new Error("BROWSER_TIMEOUT")), WEB_SEARCH_TIMEOUT_MS);
