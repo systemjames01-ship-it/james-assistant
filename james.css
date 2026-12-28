@@ -286,3 +286,11 @@ body{background:radial-gradient(ellipse at 52% 38%,#0a2c42 0,#041523 34%,#02070d
 .james-webcam-card a{color:#7beaff;font-size:11px;font-weight:700;text-decoration:none;padding-top:5px}
 .james-webcams-panel footer{margin-top:18px}
 @media(min-width:700px){.james-webcams-panel{inset:5vh 8vw;padding:24px}}
+
+.james-webcams-global{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;align-items:end;margin:14px 0}
+.james-webcams-global label{display:grid;gap:6px;color:#a8d2df;font-size:10px}
+.james-webcams-global select{min-width:0;width:100%;padding:11px;background:#071a27;color:#eaffff;border:1px solid #28546a;border-radius:8px}
+.james-webcams-global button,.james-webcams-panel>#jamesWebcamsMore{grid-column:1/-1;background:#0d5268;color:#efffff;border:1px solid #2aa9c5;border-radius:9px;padding:12px;font-size:11px;font-weight:700}
+.james-webcams-panel>#jamesWebcamsMore{width:100%;margin:14px 0}
+.james-webcams-panel>#jamesWebcamsMore[hidden]{display:none}
+@media(max-width:430px){.james-webcams-global{grid-template-columns:1fr}}
