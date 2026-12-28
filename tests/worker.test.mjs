@@ -27,7 +27,7 @@ test("health detects empty but migrated D1 tables", async () => {
     prepare(sql) {
       return {
         bind(name) {
-          return { first: async () => ["james_conversation_messages_v21", "james_tasks_v21", "james_memories_v21"].includes(name) ? { name } : null };
+          return { first: async () => ["james_conversation_messages_v21", "james_tasks_v21", "james_memories_v21", "james_missions_v21"].includes(name) ? { name } : null };
         }
       };
     }
@@ -37,6 +37,8 @@ test("health detects empty but migrated D1 tables", async () => {
   assert.equal(body.databaseReady, true);
   assert.equal(body.tasksReady, true);
   assert.equal(body.memoriesReady, true);
+  assert.equal(body.missionsReady, true);
+  assert.ok(body.capabilities.includes("bounded_mission_execution"));
   assert.ok(body.capabilities.includes("persistent_tasks"));
   assert.ok(body.capabilities.includes("explicit_owner_memory"));
 });
@@ -178,6 +180,7 @@ test("POST streams Gemini response and stores completed assistant turn in D1", a
   };
   globalThis.fetch = async (_url, options) => {
     const sent = JSON.parse(options.body);
+    assert.equal(sent.generationConfig.thinkingConfig.thinkingLevel, "high");
     assert.equal(sent.contents[0].parts[0].text, "Meu nome de projeto é Jâmes.");
     assert.equal(sent.contents.at(-1).parts[0].text, "Qual é o projeto?");
     return new Response(
