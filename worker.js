@@ -852,6 +852,65 @@ async function dataApi(request, env, origin, action) {
 
 
 
+
+async function handleSatelliteAnalysis(request, env, origin) {
+  if (!env.GEMINI_API_KEY) return json({ ok: false, errorCode: "AI_NOT_CONFIGURED" }, 503, origin);
+  if (!env.DB) return json({ ok: false, errorCode: "PLANETARY_DATABASE_NOT_CONFIGURED" }, 503, origin);
+  let body;
+  try { body = await request.json(); } catch { return json({ ok: false, errorCode: "INVALID_JSON" }, 400, origin); }
+  const date = String(body.date || "").trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(date)) || date > new Date().toISOString().slice(0, 10) ||
+      Date.now() - Date.parse(date + "T00:00:00Z") > 30 * 86400000) {
+    return json({ ok: false, errorCode: "INVALID_SATELLITE_DATE", error: "Escolha uma data entre hoje e os últimos 30 dias." }, 400, origin);
+  }
+  try {
+    const ip = request.headers.get("CF-Connecting-IP") || "unknown-client";
+    const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(ip));
+    const clientHash = [...new Uint8Array(digest)].map(value => value.toString(16).padStart(2, "0")).join("");
+    const allowance = await env.DB.prepare(
+      "INSERT INTO james_planetary_analysis_limits_v21 (client_hash, window_started_at, request_count) VALUES (?, datetime('now'), 1) ON CONFLICT(client_hash) DO UPDATE SET request_count = CASE WHEN window_started_at <= datetime('now', '-1 hour') THEN 1 ELSE request_count + 1 END, window_started_at = CASE WHEN window_started_at <= datetime('now', '-1 hour') THEN datetime('now') ELSE window_started_at END WHERE window_started_at <= datetime('now', '-1 hour') OR request_count < 3 RETURNING request_count"
+    ).bind(clientHash).first();
+    if (!allowance) return json({ ok: false, errorCode: "SATELLITE_ANALYSIS_RATE_LIMIT", error: "Limite de três análises por hora atingido neste acesso. Tente novamente mais tarde." }, 429, origin);
+
+    const params = new URLSearchParams({ SERVICE: "WMS", REQUEST: "GetMap", VERSION: "1.1.1",
+      LAYERS: "MODIS_Terra_CorrectedReflectance_TrueColor", STYLES: "", SRS: "EPSG:4326",
+      BBOX: "-180,-90,180,90", WIDTH: "1200", HEIGHT: "600", FORMAT: "image/jpeg", TIME: date });
+    const imageResponse = await fetch("https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi?" + params.toString(),
+      { headers: { Accept: "image/jpeg" }, signal: AbortSignal.timeout(20000) });
+    if (!imageResponse.ok) throw new Error("NASA_GIBS_HTTP_" + imageResponse.status);
+    const mimeType = imageResponse.headers.get("content-type") || "";
+    if (!mimeType.includes("image/")) throw new Error("NASA_GIBS_IMAGE_UNAVAILABLE");
+    const bytes = new Uint8Array(await imageResponse.arrayBuffer());
+    if (!bytes.length || bytes.length > 4 * 1024 * 1024) throw new Error("NASA_GIBS_IMAGE_SIZE_INVALID");
+    let binary = "";
+    for (let offset = 0; offset < bytes.length; offset += 0x8000) binary += String.fromCharCode(...bytes.subarray(offset, offset + 0x8000));
+    const imageData = btoa(binary);
+    const prompt = "Analise esta imagem global de observação da Terra do sensor MODIS Terra, data do produto " + date + ". Descreva apenas padrões visíveis: cobertura de nuvens, grandes massas de fumaça ou poeira quando claramente distinguíveis, áreas de vegetação/solo/água e limitações de resolução. Não afirme que identificou incêndio, desastre, dano, pessoa, cidade ou evento específico sem evidência visual suficiente. Diferencie observação de hipótese, explique quando nuvens ou resolução impedem conclusão e recomende confirmar eventos em fontes oficiais. Responda em português do Brasil, em tópicos curtos.";
+    let analysis = "", usedModel = "";
+    for (const model of MODEL_CHAIN) {
+      try {
+        const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent", {
+          method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY },
+          body: JSON.stringify({ contents: [{ role: "user", parts: [
+            { text: prompt }, { inlineData: { mimeType: "image/jpeg", data: imageData } }
+          ] }], generationConfig: { maxOutputTokens: 1200, thinkingConfig: { thinkingLevel: "medium" } } }),
+          signal: AbortSignal.timeout(45000)
+        });
+        const packet = await response.json().catch(() => ({}));
+        if (!response.ok) continue;
+        analysis = (packet?.candidates?.[0]?.content?.parts || []).map(part => typeof part.text === "string" ? part.text : "").join("").trim();
+        if (analysis) { usedModel = model; break; }
+      } catch {}
+    }
+    if (!analysis) throw new Error("SATELLITE_AI_ANALYSIS_FAILED");
+    return json({ ok: true, date, source: "NASA GIBS · MODIS Terra", model: usedModel, analysis,
+      note: "Análise visual assistida por IA, não um alerta oficial nem confirmação de desastre. A imagem não é vídeo ao vivo e pode conter nuvens ou lacunas." }, 200, origin);
+  } catch (error) {
+    console.error("JAMES_SATELLITE_ANALYSIS_FAILED", error?.message || "unknown");
+    return json({ ok: false, errorCode: "SATELLITE_ANALYSIS_FAILED", error: "Não foi possível obter ou analisar a imagem NASA nesta tentativa." }, 502, origin);
+  }
+}
+
 async function runPlanetaryMonitoring(env) {
   if (!env.DB) throw new Error("PLANETARY_DATABASE_NOT_CONFIGURED");
   const startedAt = new Date().toISOString();
@@ -937,6 +996,7 @@ export default {
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors(origin) });
     const action = new URL(request.url).searchParams.get("action");
     if (action === "planetary-monitor" && request.method === "GET") return planetaryMonitorApi(request, env, origin);
+    if (action === "analyze-satellite" && request.method === "POST") return handleSatelliteAnalysis(request, env, origin);
     if ((action === "webcams" || action === "webcams-meta") && request.method === "GET") return handlePublicWebcams(request, env, origin);
     if (action === "diagnose" && request.method === "GET") return json({ ok: true, result: await autonomyDiagnose(env) }, 200, origin);
     if (action === "status" && request.method === "GET") return json({ ok: true, capabilities: autonomyCapabilities(env), status: "ready" }, 200, origin);
