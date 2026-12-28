@@ -105,7 +105,7 @@ test("temporary primary-model outage retries through the free-tier fallback mode
   const urls = [];
   globalThis.fetch = async url => {
     urls.push(String(url));
-    if (urls.length === 1) return new Response(
+    if (urls.length <= 2) return new Response(
       JSON.stringify({ error: { status: "UNAVAILABLE" } }),
       { status: 503, headers: { "Content-Type": "application/json" } }
     );
@@ -119,9 +119,9 @@ test("temporary primary-model outage retries through the free-tier fallback mode
     assert.equal(response.status, 200);
     assert.match(response.headers.get("Server-Timing") || "", /provider;dur=\d+/);
     assert.match(response.headers.get("Server-Timing") || "", /total;dur=\d+/);
-    assert.equal(urls.length, 2);
+    assert.equal(urls.length, 3);
     assert.ok(urls[0].includes("gemini-3.8-flash"));
-    assert.ok(urls[1].includes("gemini-3.5-flash-lite"));
+    assert.ok(urls[1].includes("gemini-3.8-flash"));\n    assert.ok(urls[2].includes("gemini-3.5-flash-lite"));
     assert.match(await response.text(), /Resposta pelo modelo alternativo/);
   } finally { globalThis.fetch = originalFetch; }
 });
