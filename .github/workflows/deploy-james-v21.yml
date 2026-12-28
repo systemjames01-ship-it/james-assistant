@@ -109,7 +109,7 @@ jobs:
           // Gemini SSE may split a word across separate events (for example "J" + "ÂMES ONLINE").
           // Parse each event and join text parts before asserting the complete response.
           const generatedText = stream
-            .split(/\\r?\\n/)
+            .split(/\r?\n/)
             .filter(line => line.startsWith("data:"))
             .map(line => line.slice(5).trim())
             .filter(data => data && data !== "[DONE]")
