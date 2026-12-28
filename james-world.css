@@ -91,9 +91,9 @@ body.james-rest-mode .messages{background:rgba(3,14,22,.55)}
 
 /* Navegação organizada e acesso rápido de emergência */
 .james-webcams-head-actions{display:flex;align-items:center;gap:8px;flex-shrink:0}
-.james-emergency-shortcut,#jamesEmergencyQuick{border:1px solid rgba(255,105,105,.72);background:linear-gradient(145deg,#641b27,#260b13);color:#fff2f2;font:800 11px/1.2 inherit;letter-spacing:.08em;border-radius:9px;padding:11px 14px;cursor:pointer;box-shadow:0 0 18px rgba(255,55,75,.16)}
+.james-emergency-shortcut,#jamesEmergencyQuick{border:1px solid rgba(255,105,105,.72);background:linear-gradient(145deg,#641b27,#260b13);color:#fff2f2;font-family:inherit;font-size:11px;font-weight:800;line-height:1.2;letter-spacing:.08em;border-radius:9px;padding:11px 14px;cursor:pointer;box-shadow:0 0 18px rgba(255,55,75,.16)}
 .james-emergency-shortcut:focus-visible,#jamesEmergencyQuick:focus-visible{outline:3px solid #fff;outline-offset:3px}
-#jamesEmergencyQuick{position:fixed;z-index:80;right:12px;bottom:max(14px,env(safe-area-inset-bottom));display:flex;align-items:center;gap:8px;padding:13px 15px;border-radius:999px;box-shadow:0 8px 28px #0009,0 0 22px rgba(255,55,75,.2)}
+#jamesEmergencyQuick{position:fixed;z-index:80;right:12px;bottom:max(82px,calc(env(safe-area-inset-bottom) + 70px));display:flex;align-items:center;gap:8px;padding:13px 15px;border-radius:999px;box-shadow:0 8px 28px #0009,0 0 22px rgba(255,55,75,.2)}
 #jamesEmergencyQuick span{display:grid;place-items:center;width:19px;height:19px;border-radius:50%;background:#fff;color:#8b1626;font-size:14px}
 .james-webcams-advanced{margin:10px 0;padding:10px;border:1px solid rgba(83,220,255,.2);border-radius:9px;background:rgba(2,15,27,.55)}
 .james-webcams-advanced summary{color:#a9eafa;font-size:10px;font-weight:700;letter-spacing:.08em;cursor:pointer;padding:4px}
@@ -102,4 +102,4 @@ body.james-rest-mode .messages{background:rgba(3,14,22,.55)}
 .james-webcams-global>button{grid-column:1/-1;min-height:42px}
 .james-webcams-global label{display:grid;gap:6px;min-width:0}
 .james-webcams-global select{width:100%;min-height:42px}
-@media(max-width:520px){#jamesEmergencyQuick{right:9px;bottom:max(9px,env(safe-area-inset-bottom));padding:12px 14px;font-size:10px}.james-webcams-global{grid-template-columns:1fr}.james-webcams-global>button{grid-column:auto}.james-webcams-head-actions{gap:5px}.james-emergency-shortcut{padding:10px 9px;font-size:9px}}
+@media(max-width:520px){#jamesEmergencyQuick{right:9px;bottom:max(82px,calc(env(safe-area-inset-bottom) + 70px));padding:12px 14px;font-size:10px}.james-webcams-global{grid-template-columns:1fr}.james-webcams-global>button{grid-column:auto}.james-webcams-head-actions{gap:5px}.james-emergency-shortcut{padding:10px 9px;font-size:9px}}
