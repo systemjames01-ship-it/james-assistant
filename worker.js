@@ -266,13 +266,13 @@ function inferPublicDataRequest(message) {
   if (/\b(qualidade do ar|poluicao|poluentes|pm2\.?5|particulas finas)\b/.test(normalized)) dataset = "air_quality";
   else if (/\b(terremoto|terremotos|sismo|sismos|abalo sismico)\b/.test(normalized)) dataset = "earthquakes";
   else if (/\b(eventos naturais|queimadas?|incendios? florestais?|furacoes?|inundacoes?|erupcoes vulcanicas|vulcoes ativos)\b/.test(normalized)) dataset = "natural_events";
-  else if (/\b(tempo|previsao|clima|temperatura|vai chover|chuva)\b/.test(normalized)) dataset = "weather";
+  else if (/\b(previsao(?: do tempo)?|clima|temperatura|vai chover|chuva|condicoes meteorologicas)\b/.test(normalized) || /\btempo\s+(?:em|no|na|para|hoje|amanha|agora)\b/.test(normalized)) dataset = "weather";
   if (!dataset) return null;
 
   const matches = [...String(message).matchAll(/\b(?:em|no|na|para)\s+([^?.!]+)/gi)];
   let location = matches.length ? matches[matches.length - 1][1].trim() : "";
   location = location.replace(/\s+(?:hoje|amanha|agora|neste momento|nos proximos dias|para os proximos dias|por favor)$/i, "").trim();
-  if (/^(aqui|minha cidade|minha localizacao|perto de mim|onde estou)$/i.test(location)) location = "";
+  const normalizedLocation = location.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();\n  if (/^(aqui|minha cidade|minha localizacao|minha regiao|perto de mim|onde estou)$/.test(normalizedLocation)) location = "";
   return { dataset, location };
 }
 
