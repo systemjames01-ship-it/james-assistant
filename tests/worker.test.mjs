@@ -27,7 +27,7 @@ test("health detects empty but migrated D1 tables", async () => {
     prepare(sql) {
       return {
         bind(name) {
-          return { first: async () => ["james_conversation_messages_v21", "james_tasks_v21", "james_memories_v21", "james_missions_v21"].includes(name) ? { name } : null };
+          return { first: async () => ["james_conversation_messages_v21", "james_tasks_v21", "james_memories_v21", "james_missions_v21", "james_sites_v21", "james_devices_v21", "james_device_events_v21", "james_device_commands_v21"].includes(name) ? { name } : null };
         }
       };
     }
@@ -38,7 +38,10 @@ test("health detects empty but migrated D1 tables", async () => {
   assert.equal(body.tasksReady, true);
   assert.equal(body.memoriesReady, true);
   assert.equal(body.missionsReady, true);
+  assert.equal(body.deviceRegistryReady, true);
   assert.ok(body.capabilities.includes("bounded_mission_execution"));
+  assert.ok(body.capabilities.includes("home_site_inventory"));
+  assert.ok(body.capabilities.includes("approval_gated_device_command_queue"));
   assert.ok(body.capabilities.includes("persistent_tasks"));
   assert.ok(body.capabilities.includes("explicit_owner_memory"));
 });
