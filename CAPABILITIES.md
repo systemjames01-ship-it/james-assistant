@@ -1,6 +1,6 @@
 # Jâmes — Matriz de capacidades
 
-Atualizado em 24/12/2026. Este documento diferencia recursos presentes, recursos condicionados a serviços externos e integrações ainda não implementadas.
+Atualizado em 28/12/2026. Este documento diferencia recursos presentes, recursos condicionados a serviços externos e integrações ainda não implementadas.
 
 ## Disponível na aplicação
 - Conversa textual com resposta em fluxo e contexto de conversa.
@@ -24,7 +24,7 @@ Atualizado em 24/12/2026. Este documento diferencia recursos presentes, recursos
 - Geração de imagens: requer chave Gemini no Worker e acesso efetivo ao modelo de imagem.
 - Publicação de atualizações do Worker: requer credenciais Cloudflare no GitHub Actions.
 
-## Ainda não conectado — não apresentar como ativo
+## Fundação de segurança residencial em preparação\n- O backend passa a preparar um inventário estruturado de locais, dispositivos, eventos de segurança e fila de comandos com aprovação obrigatória. Essa base de dados não significa que câmeras, alarmes ou dispositivos residenciais estejam conectados.\n- Nenhum comando será executado por essa fila até existir pareamento autenticado, autorização explícita por dispositivo, adaptador de protocolo validado e trilha de auditoria.\n- Integração real com câmeras/NVR, alarmes, fechaduras, iluminação, sensores e automação residencial permanece pendente de levantamento dos equipamentos e testes no local.\n\n## Ainda não conectado — não apresentar como ativo
 - Execução isolada de Python e análise de dados com ambiente computacional.
 - Conectores de serviços externos (e-mail, calendário, armazenamento, documentos e mensageria).
 - Integrações externas de agenda, contatos e automações que executem ações fora do aparelho.

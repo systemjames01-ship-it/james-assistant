@@ -688,6 +688,7 @@ export default {
       let tasksReady = false;
       let memoriesReady = false;
       let missionsReady = false;
+      let deviceRegistryReady = false;
       if (databaseConfigured) {
         const tableExists = async name => {
           const row = await env.DB.prepare(
@@ -703,6 +704,16 @@ export default {
         catch { memoriesReady = false; }
         try { missionsReady = await tableExists("james_missions_v21"); }
         catch { missionsReady = false; }
+        try {
+          const requiredDeviceTables = [
+            "james_sites_v21",
+            "james_devices_v21",
+            "james_device_events_v21",
+            "james_device_commands_v21"
+          ];
+          const deviceTableChecks = await Promise.all(requiredDeviceTables.map(tableExists));
+          deviceRegistryReady = deviceTableChecks.every(Boolean);
+        } catch { deviceRegistryReady = false; }
       }
       return json({
         status: "online",
@@ -715,6 +726,7 @@ export default {
         tasksReady,
         memoriesReady,
         missionsReady,
+        deviceRegistryReady,
         capabilities: [
           "text_chat",
           "browser_conversation_context",
@@ -725,7 +737,8 @@ export default {
           ...(databaseReady ? ["persistent_conversation_memory"] : []),
           ...(tasksReady ? ["persistent_tasks"] : []),
           ...(memoriesReady ? ["explicit_owner_memory"] : []),
-          ...(missionsReady ? ["bounded_mission_execution"] : [])
+          ...(missionsReady ? ["bounded_mission_execution"] : []),
+          ...(deviceRegistryReady ? ["home_site_inventory", "device_registry", "security_event_journal", "approval_gated_device_command_queue"] : [])
         ]
       }, 200, origin);
     }
