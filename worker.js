@@ -883,7 +883,7 @@ async function handlePublicWebcams(request, env, origin) {
       }else return json({ok:false,errorCode:"GLOBAL_FILTER_REQUIRED",error:"Selecione um país, continente ou área do mapa."},400,origin);
     }else return json({ok:false,errorCode:"INVALID_SCOPE",error:"Escopo de busca inválido."},400,origin);
     const packet=await fetchWindy("/webcams/api/v3/webcams?"+query.toString()),webcams=Array.isArray(packet.webcams)?packet.webcams:[];
-    return json({ok:true,source:"Windy Webcams",scope,total:Number(packet.total)||webcams.length,offset,limit,nextOffset:offset+webcams.length<(Number(packet.total)||0)?offset+webcams.length:null,webcams},200,origin,{"Cache-Control":"no-store"});
+    return json({ok:true,source:"Windy Webcams",scope,total:Number(packet.total)||webcams.length,offset,limit,nextOffset:offset+webcams.length<(Number(packet.total)||0)&&offset+webcams.length<1000?offset+webcams.length:null,webcams},200,origin,{"Cache-Control":"no-store"});
   }catch(error){
     console.error("JAMES_WEBCAMS_REQUEST_FAILED",error?.message||"unknown");
     return json({ok:false,errorCode:error.status?"WEBCAMS_PROVIDER_"+error.status:"WEBCAMS_NETWORK_ERROR",error:error.message||"Não foi possível consultar as webcams agora. Tente novamente."},error.status===401||error.status===403?502:504,origin);
