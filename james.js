@@ -196,11 +196,6 @@ async function proactivePulse(){
   }catch{}
 }
 function fileToDataUrl(file){return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve({name:file.name,dataUrl:String(reader.result)});reader.onerror=()=>reject(new Error("Não foi possível ler a imagem."));reader.readAsDataURL(file)})}
-const JAMES_DIALOGUE = Object.freeze({
-  connecting: "Um instante, senhor. Estou estabelecendo o canal de comunicação.",
-  analyzing: "Canal estabelecido. Analisando sua solicitação, senhor.",
-  responding: "Transmitindo resposta em tempo real."
-});
 async function collectDeviceContext(message){
   const normalized=String(message||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
   const asksDevice=/\b(aparelho|dispositivo|celular|telefone|smartphone|hardware|configuracoes do sistema|informacoes do sistema|dados do aparelho)\b/.test(normalized) ||
@@ -292,7 +287,7 @@ async function send(t,files=[]){
   setState("CORE / PROCESSING"); $("#liveText").textContent="Jâmes está preparando a resposta…";
   const started=performance.now();
   const history=chat.slice(0,-1).slice(-20).map(x=>({role:x.role,text:x.text}));
-  const typing=document.createElement("div"); typing.className="msg bot typing"; typing.textContent=JAMES_DIALOGUE.connecting; msgs.appendChild(typing); msgs.scrollTop=msgs.scrollHeight;
+  const typing=document.createElement("div"); typing.className="msg bot typing"; typing.setAttribute("aria-label","Jâmes está respondendo"); msgs.appendChild(typing); msgs.scrollTop=msgs.scrollHeight;
   let bubble=null,fullText="",firstChunkAt=null,responseData={},speechBuffer="",serverTiming="",serverThinkingLevel="";
   try{
     const localReply=attachments.length===0?await localBatteryReply(t):null;
@@ -323,7 +318,6 @@ async function send(t,files=[]){
       throw Error(responseData.reply||responseData.error||"Falha no núcleo (HTTP "+r.status+").");
     }
     if(!r.body) throw Error("O navegador não disponibilizou o fluxo de resposta.");
-    typing.textContent=JAMES_DIALOGUE.analyzing;
     const reader=r.body.getReader(),decoder=new TextDecoder();
     let buffer="";
     const consumeEvent=raw=>{
@@ -333,7 +327,7 @@ async function send(t,files=[]){
       const parts=packet?.candidates?.[0]?.content?.parts||[];
       const piece=parts.map(part=>part?.text||"").join("");
       if(!piece)return;
-      if(firstChunkAt===null){firstChunkAt=performance.now();$("#latency").textContent="1º trecho "+Math.round(firstChunkAt-started)+"ms";$("#liveText").textContent=JAMES_DIALOGUE.responding}
+      if(firstChunkAt===null){firstChunkAt=performance.now();$("#latency").textContent="1º trecho "+Math.round(firstChunkAt-started)+"ms";$("#liveText").textContent="Resposta em andamento."}
       fullText+=piece;
       if(voiceMode){speechBuffer+=piece;const speech=extractSpeechChunks(speechBuffer);speechBuffer=speech.rest;speech.chunks.forEach(queueSpeech)}
       if(!bubble){typing.remove();bubble=document.createElement("div");bubble.className="msg bot";msgs.appendChild(bubble)}
