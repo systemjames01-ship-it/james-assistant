@@ -19,7 +19,7 @@ test("health reports only capabilities actually available", async () => {
   assert.equal(body.aiConfigured, false);
   assert.equal(body.databaseConfigured, false);
   assert.equal(body.databaseReady, false);
-  assert.deepEqual(body.capabilities, ["text_chat", "browser_conversation_context", "image_vision_input", "pdf_document_input"]);
+  assert.deepEqual(body.capabilities, ["text_chat", "browser_conversation_context", "image_vision_input", "pdf_document_input", "public_weather_data", "public_air_quality_data", "public_earthquake_feed"]);
   assert.equal(JSON.stringify(body).includes("vision_bridge"), false);
 });
 
