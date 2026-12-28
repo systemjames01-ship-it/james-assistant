@@ -578,7 +578,8 @@ function openWebcamsPanel(){
         const query=new URLSearchParams({...activeQuery,limit:"50",offset:String(append?nextOffset||0:0)}),response=await fetch(API+"?action=webcams&"+query.toString(),{cache:"no-store"}),data=await response.json().catch(()=>({}));
         if(!response.ok||!data.ok)throw new Error(data.error||data.errorCode||"A consulta não foi concluída.");
         const cams=Array.isArray(data.webcams)?data.webcams:[];cams.forEach(render);nextOffset=data.nextOffset;if(cams.length&&!panel._webcamRefreshTimer)panel._webcamRefreshTimer=setInterval(()=>{if(panel.classList.contains("open")&&activeQuery)runSearch(activeQuery);},8*60*1000);
-        status.textContent=(data.total||cams.length)+" câmera(s) retornadas pelo provedor. Exibindo "+cams.length+" nesta página. A atualização depende de cada operador.";\n        const wallCount=$("#jamesCameraWallCount");if(wallCount)wallCount.textContent=cams.length+" FONTE(S) NESTA PÁGINA";
+        status.textContent=(data.total||cams.length)+" câmera(s) retornadas pelo provedor. Exibindo "+cams.length+" nesta página. A atualização depende de cada operador.";
+        const wallCount=$("#jamesCameraWallCount");if(wallCount)wallCount.textContent=cams.length+" FONTE(S) NESTA PÁGINA";
         const localStatus=$("#jamesCampoAlegreVisualStatus");if(localStatus&&activeQuery?.scope==="nearby")localStatus.textContent=cams.length?cams.length+" câmera(s) pública(s) retornadas pela Windy no raio selecionado. Confirme a localização e o estado de cada fonte.":"Nenhuma webcam pública foi retornada pela Windy neste raio. O feed GOES-19 continua disponível em escala regional.";
         more.hidden=nextOffset===null||nextOffset===undefined;
         if(!cams.length&&!append){const empty=document.createElement("p");empty.textContent="Nenhuma câmera encontrada nesse filtro. Experimente outro país ou continente.";host.appendChild(empty)}
