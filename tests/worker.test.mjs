@@ -136,6 +136,11 @@ test("Jâmes prompt directs goal-oriented recovery without claiming unavailable 
     assert.match(systemText, /trabalhe orientado ao objetivo/);
     assert.match(systemText, /Não abandone uma tarefa na primeira falha recuperável/);
     assert.match(systemText, /Nunca finja ter acessado um sistema/);
+    assert.match(systemText, /Conversa natural e interação/);
+    assert.match(systemText, /produza imediatamente uma apresentação pessoal natural/);
+    assert.match(systemText, /Não pergunte o tom/);
+    assert.match(systemText, /sem começar dizendo que não possui canais externos/);
+    assert.match(systemText, /sem fingir que o áudio foi reproduzido/);
     await response.text();
   } finally { globalThis.fetch = originalFetch; }
 });
