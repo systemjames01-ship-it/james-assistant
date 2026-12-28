@@ -148,6 +148,37 @@ test("Jâmes prompt directs goal-oriented recovery without claiming unavailable 
   } finally { globalThis.fetch = originalFetch; }
 });
 
+test("device telemetry is sanitized and injected for accurate device reports", async () => {
+  const originalFetch = globalThis.fetch;
+  let systemText = "";
+  globalThis.fetch = async (_url, options) => {
+    systemText = JSON.parse(options.body).systemInstruction.parts[0].text;
+    return new Response(
+      'data: {"candidates":[{"content":{"parts":[{"text":"Relatório do aparelho disponível."}]}}]}\\n\\n',
+      { status: 200, headers: { "Content-Type": "text/event-stream" } }
+    );
+  };
+  try {
+    const response = await worker.fetch(makeRequest({
+      message: "Quero todas as informações deste aparelho.",
+      deviceContext: {
+        platform: "android", timezone: "America/Bahia", localNow: "2026-12-28T12:00:00Z",
+        device: { manufacturer: "Samsung", model: "SM-A135M", androidVersion: "14", batteryPercent: 72,
+          charging: false, online: true, networkConnected: true, cameraAvailable: true, cameraPermissionState: "prompt",
+          microphonePermissionState: "granted", hardwareConcurrency: 8,
+          display: { width: 720, height: 1600 }, sensors: ["1:Accelerometer", "4:Gyroscope"] }
+      }
+    }), { GEMINI_API_KEY: "test-key" });
+    assert.equal(response.status, 200);
+    assert.match(systemText, /SM-A135M/);
+    assert.match(systemText, /batteryPercent/);
+    assert.match(systemText, /cameraPermissionState/);
+    assert.match(systemText, /Não estão acessíveis por esta integração|não estão acessíveis por esta integração/);
+    assert.doesNotMatch(systemText, /GPS coordinates|latitude/);
+    await response.text();
+  } finally { globalThis.fetch = originalFetch; }
+});
+
 test("Jâmes identity uses contextual respect instead of mechanical honorific insertion", async () => {
   const originalFetch = globalThis.fetch;
   let systemText = "";

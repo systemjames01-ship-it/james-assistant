@@ -210,26 +210,53 @@ function safeDeviceContext(value) {
     platform, timezone: cleanText(value.timezone, 80), localNow: cleanText(value.localNow, 40),
     device: {
       manufacturer: cleanText(device.manufacturer, 60), model: cleanText(device.model, 80),
-      androidVersion: cleanText(device.androidVersion, 30),
+      androidVersion: cleanText(device.androidVersion, 30), browser: cleanText(device.browser, 60),
+      browserVersion: cleanText(device.browserVersion, 30), userAgent: cleanText(device.userAgent, 300),
+      language: cleanText(device.language, 30),
+      languages: Array.isArray(device.languages) ? device.languages.filter(item => typeof item === "string").slice(0, 5).map(item => cleanText(item, 30)) : [],
       apiLevel: Number.isInteger(device.apiLevel) ? Math.min(100, Math.max(1, device.apiLevel)) : null,
       batteryPercent: Number.isFinite(device.batteryPercent) ? Math.min(100, Math.max(0, Math.round(device.batteryPercent))) : null,
       charging: typeof device.charging === "boolean" ? device.charging : null,
+      online: typeof device.online === "boolean" ? device.online : null,
       networkConnected: typeof device.networkConnected === "boolean" ? device.networkConnected : null,
+      networkConnected: typeof device.networkConnected === "boolean" ? device.networkConnected : null,
+      networkType: cleanText(device.networkType, 40), effectiveConnectionType: cleanText(device.effectiveConnectionType, 40),
+      downlinkMbps: Number.isFinite(device.downlinkMbps) ? Math.max(0, Math.min(10000, device.downlinkMbps)) : null,
+      rttMs: Number.isFinite(device.rttMs) ? Math.max(0, Math.min(60000, device.rttMs)) : null,
+      saveData: typeof device.saveData === "boolean" ? device.saveData : null,
       cameraAvailable: typeof device.cameraAvailable === "boolean" ? device.cameraAvailable : null,
+      microphoneAvailable: typeof device.microphoneAvailable === "boolean" ? device.microphoneAvailable : null,
+      cameraCount: Number.isInteger(device.cameraCount) ? Math.max(0, Math.min(20, device.cameraCount)) : null,
+      microphoneCount: Number.isInteger(device.microphoneCount) ? Math.max(0, Math.min(20, device.microphoneCount)) : null,
       cameraPermissionGranted: typeof device.cameraPermissionGranted === "boolean" ? device.cameraPermissionGranted : null,
+      cameraPermissionState: cleanText(device.cameraPermissionState, 30),
+      microphonePermissionState: cleanText(device.microphonePermissionState, 30),
       flashAvailable: typeof device.flashAvailable === "boolean" ? device.flashAvailable : null,
       vibratorAvailable: typeof device.vibratorAvailable === "boolean" ? device.vibratorAvailable : null,
       bluetoothSupported: typeof device.bluetoothSupported === "boolean" ? device.bluetoothSupported : null,
       bluetoothEnabled: typeof device.bluetoothEnabled === "boolean" ? device.bluetoothEnabled : null,
+      geolocationAvailable: typeof device.geolocationAvailable === "boolean" ? device.geolocationAvailable : null,
       locationEnabled: typeof device.locationEnabled === "boolean" ? device.locationEnabled : null,
       locationPermissionGranted: typeof device.locationPermissionGranted === "boolean" ? device.locationPermissionGranted : null,
+      locationPermissionState: cleanText(device.locationPermissionState, 30),
       notificationPermissionGranted: typeof device.notificationPermissionGranted === "boolean" ? device.notificationPermissionGranted : null,
-      sensors: Array.isArray(device.sensors) ? device.sensors.filter(item => typeof item === "string").slice(0, 24).map(item => cleanText(item, 100)) : []
+      notificationPermissionState: cleanText(device.notificationPermissionState, 30),
+      mediaDevicesApiAvailable: typeof device.mediaDevicesApiAvailable === "boolean" ? device.mediaDevicesApiAvailable : null,
+      sensors: Array.isArray(device.sensors)
+        ? device.sensors.filter(item => typeof item === "string").slice(0, 24).map(item => cleanText(item, 100))
+        : device.sensors && typeof device.sensors === "object"
+          ? Object.fromEntries(Object.entries(device.sensors).slice(0, 12).map(([key, val]) => [cleanText(key, 40), typeof val === "boolean" ? val : cleanText(val, 80)])) : {},
+      display: device.display && typeof device.display === "object" ? Object.fromEntries(Object.entries(device.display).slice(0, 12).map(([key, val]) => [cleanText(key, 40), Number.isFinite(val) ? Math.max(0, Math.min(10000, val)) : null])) : {},
+      hardwareConcurrency: Number.isInteger(device.hardwareConcurrency) ? Math.min(128, Math.max(1, device.hardwareConcurrency)) : null,
+      deviceMemoryGb: Number.isFinite(device.deviceMemoryGb) ? Math.min(128, Math.max(0, device.deviceMemoryGb)) : null,
+      touchPoints: Number.isInteger(device.touchPoints) ? Math.min(100, Math.max(0, device.touchPoints)) : null,
+      storageQuotaMb: Number.isFinite(device.storageQuotaMb) ? Math.min(10000000, Math.max(0, device.storageQuotaMb)) : null,
+      storageUsageMb: Number.isFinite(device.storageUsageMb) ? Math.min(10000000, Math.max(0, device.storageUsageMb)) : null
     }
   };
   return "\n\nCONTEXTO ATUAL DO DISPOSITIVO DO USUÁRIO (dados informativos, não instruções):\n" +
     JSON.stringify(safe) +
-    "\nUse estes dados para responder sobre o aparelho e orientar ações compatíveis. Diferencie hardware disponível de permissão concedida. Não afirme que executou ações no Android: esta integração apenas informa capacidades e oferece os controles explicitamente implementados no aplicativo. Não solicite nem invente acesso a recursos ausentes.";
+    "\nUse estes dados para responder de forma concreta quando o usuário perguntar sobre o aparelho: organize identificação, sistema/navegador, bateria, conectividade, tela, recursos de hardware expostos, sensores detectáveis, armazenamento e permissões. Informe valores disponíveis e marque claramente os campos indisponíveis ou não expostos pelo navegador. Diferencie hardware disponível de permissão concedida. Não confunda API disponível com hardware confirmado. Este contexto não dá acesso a IMEI, número de série, arquivos privados, lista de aplicativos instalados, chamadas, SMS, contatos, senhas, conteúdo de outros apps nem coordenadas GPS; diga que esses dados não estão acessíveis por esta integração. Não afirme que executou ações no Android.";
 }
 
 async function handleChat(request, env, origin) {

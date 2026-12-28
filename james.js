@@ -201,6 +201,59 @@ const JAMES_DIALOGUE = Object.freeze({
   analyzing: "Canal estabelecido. Analisando sua solicitação, senhor.",
   responding: "Transmitindo resposta em tempo real."
 });
+async function collectDeviceContext(message){
+  const normalized=String(message||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+  const asksDevice=/\b(aparelho|dispositivo|celular|telefone|smartphone|hardware|configuracoes do sistema|informacoes do sistema|dados do aparelho)\b/.test(normalized) ||
+    (/\b(todas|todo|completo|completa)\b/.test(normalized) && /\b(informacoes|dados)\b/.test(normalized));
+  if(!asksDevice)return null;
+  const ua=String(navigator.userAgent||"");
+  const model=ua.match(/\b(SM-[A-Z0-9]+)\b/i)?.[1]?.toUpperCase()||"";
+  const androidVersion=ua.match(/Android\s([0-9.]+)/i)?.[1]||"";
+  const browser=/EdgA?\//.test(ua)?"Microsoft Edge":/SamsungBrowser\//.test(ua)?"Samsung Internet":/Chrome\//.test(ua)?"Google Chrome":/Firefox\//.test(ua)?"Firefox":/Safari\//.test(ua)?"Safari":"Navegador não identificado";
+  const versionMatch=ua.match(/(?:EdgA?|SamsungBrowser|Chrome|Firefox|Version)\/([0-9.]+)/);
+  const permission=async name=>{try{return (await navigator.permissions?.query({name}))?.state||"indisponível"}catch{return "não consultável"}};
+  const batteryPromise=(async()=>{try{if(!navigator.getBattery)return null;const b=await navigator.getBattery();return {percent:Math.round(b.level*100),charging:!!b.charging}}catch{return null}})();
+  const mediaPromise=(async()=>{try{if(!navigator.mediaDevices?.enumerateDevices)return null;const list=await navigator.mediaDevices.enumerateDevices();return {cameras:list.filter(x=>x.kind==="videoinput").length,microphones:list.filter(x=>x.kind==="audioinput").length}}catch{return null}})();
+  const [battery,media,cameraPermission,micPermission,locationPermission,notificationPermission,storage]=await Promise.all([
+    batteryPromise,mediaPromise,permission("camera"),permission("microphone"),permission("geolocation"),permission("notifications"),
+    (async()=>{try{return await navigator.storage?.estimate?.()||null}catch{return null}})()
+  ]);
+  const connection=navigator.connection||navigator.mozConnection||navigator.webkitConnection||null;
+  const screenInfo={width:screen.width||null,height:screen.height||null,availableWidth:screen.availWidth||null,availableHeight:screen.availHeight||null,colorDepth:screen.colorDepth||null,pixelRatio:window.devicePixelRatio||1,viewportWidth:innerWidth||null,viewportHeight:innerHeight||null};
+  const cleanBytes=n=>Number.isFinite(n)?Math.round(n/1048576*10)/10:null;
+  return {
+    platform:/Android/i.test(ua)?"android":"web",timezone:Intl.DateTimeFormat().resolvedOptions().timeZone||"",
+    localNow:new Date().toISOString(),
+    device:{
+      manufacturer:model.startsWith("SM-")?"Samsung":"",
+      model,androidVersion,apiLevel:null,
+      browser,browserVersion:versionMatch?.[1]||"",
+      userAgent:ua.slice(0,300),
+      language:navigator.language||"",languages:Array.isArray(navigator.languages)?navigator.languages.slice(0,5):[],
+      online:!!navigator.onLine,networkType:connection?.type||"",effectiveConnectionType:connection?.effectiveType||"",
+      downlinkMbps:Number.isFinite(connection?.downlink)?connection.downlink:null,rttMs:Number.isFinite(connection?.rtt)?connection.rtt:null,
+      saveData:typeof connection?.saveData==="boolean"?connection.saveData:null,
+      batteryPercent:battery?.percent??null,charging:battery?.charging??null,
+      cameraAvailable:media?media.cameras>0:null,microphoneAvailable:media?media.microphones>0:null,
+      cameraCount:media?.cameras??null,microphoneCount:media?.microphones??null,
+      cameraPermissionGranted:cameraPermission==="granted",cameraPermissionState:cameraPermission,
+      microphonePermissionState:micPermission,locationPermissionGranted:locationPermission==="granted",
+      locationPermissionState:locationPermission,notificationPermissionGranted:notificationPermission==="granted",
+      notificationPermissionState:notificationPermission,
+      bluetoothSupported:"bluetooth" in navigator,bluetoothEnabled:null,
+      flashAvailable:"ImageCapture" in window,vibratorAvailable:typeof navigator.vibrate==="function",
+      geolocationAvailable:!!navigator.geolocation,mediaDevicesApiAvailable:!!navigator.mediaDevices,
+      sensors:{
+        accelerometer:"Accelerometer" in window,gyroscope:"Gyroscope" in window,
+        magnetometer:"Magnetometer" in window,ambientLight:"AmbientLightSensor" in window
+      },
+      display:screenInfo,hardwareConcurrency:navigator.hardwareConcurrency||null,
+      deviceMemoryGb:Number.isFinite(navigator.deviceMemory)?navigator.deviceMemory:null,
+      touchPoints:navigator.maxTouchPoints||0,storageQuotaMb:cleanBytes(storage?.quota),
+      storageUsageMb:cleanBytes(storage?.usage)
+    }
+  };
+}
 async function localBatteryReply(message){
   const normalized=String(message||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
   const asksBattery=/\b(bateria|carga)\b/.test(normalized) &&
@@ -254,7 +307,7 @@ async function send(t,files=[]){
     // no navegador: isso acrescentava até 4,2 s antes de mostrar o erro/fallback.
     for(let attempt=0;attempt<2;attempt++){
       try{
-        r=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:t,sessionId:session,mode:"text",history,attachments,webSearch:webSearchMode,customInstructions:localStorage.getItem("james_custom_instructions")||"",responseStyle:localStorage.getItem("james_response_style")||"balanced"}),cache:"no-store"});
+        r=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:t,sessionId:session,mode:"text",history,attachments,webSearch:webSearchMode,deviceContext:await collectDeviceContext(t),customInstructions:localStorage.getItem("james_custom_instructions")||"",responseStyle:localStorage.getItem("james_response_style")||"balanced"}),cache:"no-store"});
         break;
       }catch(error){
         lastError=error;
