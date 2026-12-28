@@ -162,6 +162,44 @@ test("mission retries a transient read-only tool failure and records attempts", 
   } finally { globalThis.fetch = originalFetch; }
 });
 
+test("mission planner can execute NOAA space-weather data", async () => {
+  const originalFetch = globalThis.fetch;
+  const db = {
+    prepare(sql) {
+      return { bind() {
+        if (sql.includes("INSERT INTO james_missions_v21")) return { run: async () => ({ meta: { last_row_id: 89 } }) };
+        return { run: async () => ({ meta: { changes: 1 } }) };
+      }};
+    }
+  };
+  globalThis.fetch = async url => {
+    const target = String(url);
+    if (target.includes("generativelanguage.googleapis.com")) {
+      return new Response(JSON.stringify({
+        candidates: [{ content: { parts: [{ text: JSON.stringify({ steps: [{ tool: "public_data", input: { dataset: "space_weather" } }] }) }] } }]
+      }), { status: 200, headers: { "Content-Type": "application/json" } });
+    }
+    if (target.includes("noaa-planetary-k-index.json")) {
+      return new Response(JSON.stringify([["time_tag", "Kp"], ["2026-12-28T12:00:00Z", "3"]]), { status: 200 });
+    }
+    if (target.includes("alerts.json")) return new Response("[]", { status: 200 });
+    throw new Error("unexpected URL " + target);
+  };
+  try {
+    const response = await worker.fetch(new Request("https://worker.test/?action=mission", {
+      method: "POST", headers: { Origin: origin, "Content-Type": "application/json" },
+      body: JSON.stringify({ sessionId: "james_mission_3", objective: "Consultar atividade geomagnética recente" })
+    }), { GEMINI_API_KEY: "test-key", DB: db });
+    const body = await response.json();
+    assert.equal(response.status, 200);
+    assert.equal(body.status, "completed");
+    assert.equal(body.results[0].tool, "public_data");
+    assert.equal(body.results[0].result.dataset, "space_weather");
+    assert.equal(body.results[0].result.provider, "NOAA Space Weather Prediction Center");
+    assert.equal(body.results[0].result.latestKp.kp, 3);
+  } finally { globalThis.fetch = originalFetch; }
+});
+
 test("mission endpoint rejects invalid sessions and does not call the model", async () => {
   const originalFetch = globalThis.fetch;
   let called = false;
