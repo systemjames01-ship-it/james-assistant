@@ -497,7 +497,9 @@ function openWebcamsPanel(){
     if(globalFilters)rightRail.append(globalFilters);
     if(advancedFilters)rightRail.append(advancedFilters);
     commandLayout.append(leftRail,mainStage,rightRail);
+    const sourceFooter=panel.querySelector("footer");
     panel.append(commandStamp,commandLayout);
+    if(sourceFooter)panel.append(sourceFooter);
     const goesFrame=visual?.querySelector(".james-local-goes-frame iframe");
     if(goesFrame){goesFrame.src="https://www.goes.noaa.gov/sector_band.php?band=GEOCOLOR&length=24&sat=G19&sector=nsa";goesFrame.title="NOAA GOES-19 — ciclo de quatro horas do setor norte da América do Sul";}
     const goesCaption=visual?.querySelector(".james-local-visual-head small");
