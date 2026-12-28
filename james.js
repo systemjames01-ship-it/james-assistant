@@ -471,44 +471,62 @@ function openWebcamsPanel(){
   let panel=$("#jamesWebcamsPanel");
   if(!panel){
     panel=document.createElement("section");panel.id="jamesWebcamsPanel";panel.className="james-webcams-panel";
-    panel.innerHTML='<div class="james-webcams-head"><div><span>PUBLIC VISUAL NETWORK</span><h2>WEBCAMS PÚBLICAS</h2><p>Fontes abertas e autorizadas. A localização só é consultada após sua ação.</p></div><button type="button" id="jamesWebcamsClose" aria-label="Fechar">×</button></div><div class="james-webcams-controls"><button type="button" id="jamesWebcamsLocate">⌖ BUSCAR PERTO DE MIM</button><label>RAIO<select id="jamesWebcamsRadius"><option value="10">10 km</option><option value="25" selected>25 km</option><option value="50">50 km</option><option value="100">100 km</option><option value="250">250 km</option></select></label></div><div class="james-webcams-manual"><input id="jamesWebcamsCoords" inputmode="decimal" placeholder="Ou informe latitude, longitude (ex.: -23.55, -46.63)"><button type="button" id="jamesWebcamsSearch">BUSCAR COORDENADAS</button></div><p id="jamesWebcamsStatus" role="status">Aguardando localização ou coordenadas.</p><div id="jamesWebcamsResults" class="james-webcams-results"></div><footer>Webcams provided by <a href="https://www.windy.com/" target="_blank" rel="noopener">windy.com</a> · Imagens e transmissões pertencem aos respectivos operadores.</footer>';
+    panel.innerHTML='<div class="james-webcams-head"><div><span>PUBLIC VISUAL NETWORK</span><h2>REDE GLOBAL DE WEBCAMS</h2><p>Busca por país, continente, área geográfica ou proximidade. Apenas fontes públicas.</p></div><button type="button" id="jamesWebcamsClose" aria-label="Fechar">×</button></div><div class="james-webcams-controls"><button type="button" id="jamesWebcamsLocate">⌖ PERTO DE MIM</button><label>RAIO<select id="jamesWebcamsRadius"><option value="10">10 km</option><option value="25" selected>25 km</option><option value="50">50 km</option><option value="100">100 km</option><option value="250">250 km</option></select></label></div><div class="james-webcams-global"><label>CONTINENTE<select id="jamesWebcamsContinent"><option value="">Escolha um continente</option></select></label><label>PAÍS<select id="jamesWebcamsCountry"><option value="">Escolha um país</option></select></label><button type="button" id="jamesWebcamsGlobalSearch">BUSCAR NO MUNDO</button></div><div class="james-webcams-manual"><input id="jamesWebcamsCoords" inputmode="decimal" placeholder="Latitude, longitude (ex.: -23.55, -46.63)"><button type="button" id="jamesWebcamsSearch">BUSCAR COORDENADAS</button></div><div class="james-webcams-manual"><input id="jamesWebcamsBbox" inputmode="decimal" placeholder="Área: norte, leste, sul, oeste"><button type="button" id="jamesWebcamsAreaSearch">BUSCAR ÁREA</button></div><p id="jamesWebcamsStatus" role="status">Carregando catálogo geográfico…</p><div id="jamesWebcamsResults" class="james-webcams-results"></div><button type="button" id="jamesWebcamsMore" hidden>CARREGAR MAIS CÂMERAS</button><footer>Webcams provided by <a href="https://www.windy.com/" target="_blank" rel="noopener">windy.com</a> · Imagens e transmissões pertencem aos respectivos operadores. O acesso ao vivo depende da câmera.</footer>';
     document.body.appendChild(panel);
+    let activeQuery=null,nextOffset=null,metaLoaded=false;
     $("#jamesWebcamsClose").onclick=()=>panel.classList.remove("open");
-    const search=async(lat,lon)=>{
-      const status=$("#jamesWebcamsStatus"),host=$("#jamesWebcamsResults"),radius=Number($("#jamesWebcamsRadius").value)||25;
-      status.textContent="Consultando fontes públicas…";host.replaceChildren();
-      try{
-        const response=await fetch(API+"?action=webcams&lat="+encodeURIComponent(lat)+"&lon="+encodeURIComponent(lon)+"&radius="+radius+"&limit=20",{cache:"no-store"});
-        const data=await response.json().catch(()=>({}));
-        if(!response.ok||!data.ok)throw new Error(data.error||data.errorCode||"A consulta não foi concluída.");
-        const cams=Array.isArray(data.webcams)?data.webcams:[];
-        status.textContent=cams.length?cams.length+" câmera(s) encontrada(s) em até "+radius+" km. A atualização depende de cada operador.":"Nenhuma webcam cadastrada nessa região. Tente ampliar o raio.";
-        cams.forEach(cam=>{
-          const card=document.createElement("article");card.className="james-webcam-card";
-          const title=document.createElement("b");title.textContent=cam.title||cam.name||"Webcam pública";card.appendChild(title);
-          const place=document.createElement("small");const loc=cam.location||{};place.textContent=[loc.city,loc.region,loc.country].filter(Boolean).join(", ")||"Localização informada pelo provedor";card.appendChild(place);
-          const current=cam.images?.current||{},sizes=cam.images?.sizes||{};
-          const imageUrl=current.preview||current.icon||current.thumbnail||sizes.thumbnail?.url||sizes.medium?.url||sizes.preview?.url||"";
-          const imageValue=typeof imageUrl==="string"?imageUrl:(imageUrl?.url||"");
-          if(imageValue){const img=document.createElement("img");img.loading="lazy";img.src=imageValue;img.alt="Imagem pública de "+(cam.title||"webcam");img.referrerPolicy="no-referrer";card.appendChild(img)}
-          const state=document.createElement("small");state.className="james-webcam-state";state.textContent=cam.player?.live?"TRANSMISSÃO AO VIVO DISPONÍVEL":(cam.status==="active"?"ATIVA · IMAGEM RECENTE":"IMAGEM / ESTADO INFORMADO PELO PROVEDOR");card.appendChild(state);
-          const link=cam.urls?.detail||cam.urls?.webcam||cam.player?.live||"https://www.windy.com/webcams";
-          const open=document.createElement("a");open.href=link;open.target="_blank";open.rel="noopener";open.textContent=cam.player?.live?"ABRIR TRANSMISSÃO ↗":"ABRIR CÂMERA ↗";card.appendChild(open);
-          host.appendChild(card);
-        });
-        if(!cams.length){const empty=document.createElement("p");empty.textContent="A base não retornou câmeras para este ponto.";host.appendChild(empty)}
-      }catch(error){status.textContent=error.message;const help=document.createElement("p");help.textContent="A integração precisa da chave gratuita da Windy Webcams API configurada no Worker. Nenhuma câmera foi simulada.";host.appendChild(help)}
+    const status=$("#jamesWebcamsStatus"),host=$("#jamesWebcamsResults"),more=$("#jamesWebcamsMore");
+    const loadMeta=async()=>{
+      if(metaLoaded)return;
+      const response=await fetch(API+"?action=webcams-meta",{cache:"no-store"}),data=await response.json().catch(()=>({}));
+      if(!response.ok||!data.ok)throw new Error(data.error||data.errorCode||"Catálogo geográfico indisponível.");
+      (data.continents||[]).forEach(item=>{const o=document.createElement("option");o.value=item.code;o.textContent=item.name;$("#jamesWebcamsContinent").appendChild(o)});
+      (data.countries||[]).forEach(item=>{const o=document.createElement("option");o.value=item.code;o.textContent=item.name;$("#jamesWebcamsCountry").appendChild(o)});
+      metaLoaded=true;
     };
+    const render=cam=>{
+      const card=document.createElement("article");card.className="james-webcam-card";
+      const title=document.createElement("b");title.textContent=cam.title||cam.name||"Webcam pública";card.appendChild(title);
+      const loc=cam.location||{},place=document.createElement("small");place.textContent=[loc.city,loc.region,loc.country].filter(Boolean).join(", ")||"Localização informada pelo provedor";card.appendChild(place);
+      const current=cam.images?.current||{},sizes=cam.images?.sizes||{},candidate=current.preview||current.icon||current.thumbnail||sizes.thumbnail?.url||sizes.medium?.url||sizes.preview?.url||"",imageValue=typeof candidate==="string"?candidate:(candidate?.url||"");
+      if(imageValue){const img=document.createElement("img");img.loading="lazy";img.src=imageValue;img.alt="Imagem pública de "+(cam.title||"webcam");img.referrerPolicy="no-referrer";card.appendChild(img)}
+      const live=Boolean(cam.player?.live),state=document.createElement("small");state.className="james-webcam-state";state.textContent=live?"TRANSMISSÃO AO VIVO DISPONÍVEL":(cam.status==="active"?"ATIVA · IMAGEM RECENTE":"IMAGEM / ESTADO DO PROVEDOR");card.appendChild(state);
+      const link=cam.urls?.detail||"https://www.windy.com/webcams",open=document.createElement("a");open.href=link;open.target="_blank";open.rel="noopener";open.textContent=live?"ABRIR TRANSMISSÃO ↗":"ABRIR CÂMERA ↗";card.appendChild(open);host.appendChild(card);
+    };
+    const runSearch=async(params,append=false)=>{
+      if(!append){activeQuery=params;nextOffset=0;host.replaceChildren()}
+      status.textContent="Consultando a rede pública de webcams…";more.hidden=true;
+      try{
+        const query=new URLSearchParams({...activeQuery,limit:"50",offset:String(append?nextOffset||0:0)}),response=await fetch(API+"?action=webcams&"+query.toString(),{cache:"no-store"}),data=await response.json().catch(()=>({}));
+        if(!response.ok||!data.ok)throw new Error(data.error||data.errorCode||"A consulta não foi concluída.");
+        const cams=Array.isArray(data.webcams)?data.webcams:[];cams.forEach(render);nextOffset=data.nextOffset;
+        status.textContent=(data.total||cams.length)+" câmera(s) disponíveis nesta consulta. Exibindo "+host.children.length+". A atualização depende de cada operador.";
+        more.hidden=nextOffset===null||nextOffset===undefined;
+        if(!cams.length&&!append){const empty=document.createElement("p");empty.textContent="Nenhuma câmera encontrada nesse filtro. Experimente outro país ou continente.";host.appendChild(empty)}
+      }catch(error){status.textContent=error.message;more.hidden=true;const help=document.createElement("p");help.textContent="A consulta usa a chave Windy configurada no Worker. Nenhuma câmera foi simulada.";host.appendChild(help)}
+    };
+    more.onclick=()=>{if(nextOffset!==null)runSearch(activeQuery,true)};
     $("#jamesWebcamsLocate").onclick=()=>{
-      if(!navigator.geolocation){$("#jamesWebcamsStatus").textContent="Este navegador não disponibiliza geolocalização.";return}
-      $("#jamesWebcamsStatus").textContent="Solicitando permissão de localização…";
-      navigator.geolocation.getCurrentPosition(pos=>search(pos.coords.latitude,pos.coords.longitude),err=>{$("#jamesWebcamsStatus").textContent=err.code===1?"Permissão de localização negada. Informe coordenadas manualmente.":"Não foi possível obter a localização. Informe coordenadas manualmente."},{enableHighAccuracy:false,timeout:12000,maximumAge:300000});
+      if(!navigator.geolocation){status.textContent="Geolocalização indisponível neste navegador.";return}
+      status.textContent="Solicitando permissão de localização…";
+      navigator.geolocation.getCurrentPosition(pos=>runSearch({scope:"nearby",lat:String(pos.coords.latitude),lon:String(pos.coords.longitude),radius:$("#jamesWebcamsRadius").value}),err=>{status.textContent=err.code===1?"Permissão negada. Informe coordenadas manualmente.":"Localização indisponível. Informe coordenadas manualmente."},{enableHighAccuracy:false,timeout:12000,maximumAge:300000});
     };
     $("#jamesWebcamsSearch").onclick=()=>{
-      const match=$("#jamesWebcamsCoords").value.trim().match(/^\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*$/);
-      if(!match){$("#jamesWebcamsStatus").textContent="Use o formato latitude, longitude.";return}
-      search(Number(match[1]),Number(match[2]));
+      const m=$("#jamesWebcamsCoords").value.trim().match(/^\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*$/);
+      if(!m){status.textContent="Use latitude, longitude.";return}
+      runSearch({scope:"nearby",lat:m[1],lon:m[2],radius:$("#jamesWebcamsRadius").value});
     };
+    $("#jamesWebcamsGlobalSearch").onclick=()=>{
+      const country=$("#jamesWebcamsCountry").value,continent=$("#jamesWebcamsContinent").value;
+      if(!country&&!continent){status.textContent="Selecione um país ou continente.";return}
+      runSearch({scope:"global",...(country?{country}:{continent})});
+    };
+    $("#jamesWebcamsAreaSearch").onclick=()=>{
+      const parts=$("#jamesWebcamsBbox").value.trim().split(",").map(x=>x.trim());
+      if(parts.length!==4||parts.some(x=>x===""||!Number.isFinite(Number(x)))){status.textContent="Informe norte, leste, sul, oeste.";return}
+      runSearch({scope:"global",bbox:parts.join(",")});
+    };
+    loadMeta().then(()=>{status.textContent="Catálogo geográfico carregado. Escolha um país ou continente."}).catch(error=>{status.textContent=error.message});
   }
   panel.classList.add("open");
 }
