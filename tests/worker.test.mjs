@@ -164,9 +164,9 @@ test("device telemetry is sanitized and injected for accurate device reports", a
       deviceContext: {
         platform: "android", timezone: "America/Bahia", localNow: "2026-12-28T12:00:00Z",
         device: { manufacturer: "Samsung", model: "SM-A135M", androidVersion: "14", batteryPercent: 72,
-          charging: false, online: true, cameraAvailable: true, cameraPermissionState: "prompt",
+          charging: false, online: true, networkConnected: true, cameraAvailable: true, cameraPermissionState: "prompt",
           microphonePermissionState: "granted", hardwareConcurrency: 8,
-          display: { width: 720, height: 1600 }, sensors: { accelerometer: true, gyroscope: true } }
+          display: { width: 720, height: 1600 }, sensors: ["1:Accelerometer", "4:Gyroscope"] }
       }
     }), { GEMINI_API_KEY: "test-key" });
     assert.equal(response.status, 200);
