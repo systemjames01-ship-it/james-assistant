@@ -19,8 +19,54 @@ test("health reports only capabilities actually available", async () => {
   assert.equal(body.aiConfigured, false);
   assert.equal(body.databaseConfigured, false);
   assert.equal(body.databaseReady, false);
-  assert.deepEqual(body.capabilities, ["text_chat", "browser_conversation_context", "image_vision_input", "pdf_document_input", "public_weather_data", "public_air_quality_data", "public_earthquake_feed", "nasa_earth_observation_events"]);
+  assert.deepEqual(body.capabilities, ["text_chat", "browser_conversation_context", "image_vision_input", "pdf_document_input", "public_weather_data", "public_air_quality_data", "public_earthquake_feed", "nasa_earth_observation_events", "noaa_space_weather_feed"]);
   assert.equal(JSON.stringify(body).includes("vision_bridge"), false);
+});
+
+test("NOAA space weather adapter returns geomagnetic Kp history and recent alerts", async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async url => {
+    if (String(url).includes("noaa-planetary-k-index")) {
+      return new Response(JSON.stringify([
+        ["time_tag", "Kp", "a_running", "station_count", "data_quality"],
+        ["2026-12-28 10:00:00", "3.00", "12", "8", "1"],
+        ["2026-12-28 13:00:00", "5.00", "20", "8", "1"]
+      ]), { status: 200, headers: { "Content-Type": "application/json" } });
+    }
+    return new Response(JSON.stringify([
+      { issue_datetime: "2026-12-28 12:00:00", product_id: "ALERT", message: "Geomagnetic activity observed." }
+    ]), { status: 200, headers: { "Content-Type": "application/json" } });
+  };
+  try {
+    const data = await getPublicData({ dataset: "space_weather" });
+    assert.equal(data.provider, "NOAA Space Weather Prediction Center");
+    assert.deepEqual(data.latestKp, { time: "2026-12-28 13:00:00", kp: 5 });
+    assert.equal(data.kpHistory.length, 2);
+    assert.equal(data.recentAlerts[0].productId, "ALERT");
+    assert.equal(data.sources.length, 2);
+  } finally { globalThis.fetch = originalFetch; }
+});
+
+test("natural language space weather request injects NOAA data into the model context", async () => {
+  const originalFetch = globalThis.fetch;
+  let systemText = "";
+  globalThis.fetch = async (url, options) => {
+    if (String(url).includes("noaa-planetary-k-index")) {
+      return new Response(JSON.stringify([["time_tag", "Kp"], ["2026-12-28 13:00:00", "4.00"]]), { status: 200 });
+    }
+    if (String(url).includes("alerts.json")) return new Response("[]", { status: 200 });
+    systemText = JSON.parse(options.body).systemInstruction.parts[0].text;
+    return new Response('data: {"candidates":[{"content":{"parts":[{"text":"Dados geomagnéticos consultados."}]}}]}\\n\\n', {
+      status: 200, headers: { "Content-Type": "text/event-stream" }
+    });
+  };
+  try {
+    const response = await worker.fetch(makeRequest({ message: "Como está a atividade solar e o índice Kp agora?" }), { GEMINI_API_KEY: "test-key" });
+    assert.equal(response.status, 200);
+    assert.match(systemText, /NOAA Space Weather Prediction Center/);
+    assert.match(systemText, /"kp":4/);
+    await response.text();
+  } finally { globalThis.fetch = originalFetch; }
 });
 
 test("health detects empty but migrated D1 tables", async () => {

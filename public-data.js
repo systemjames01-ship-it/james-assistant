@@ -29,6 +29,37 @@ async function geocode(place) {
 
 export async function getPublicData(input = {}) {
   const dataset = String(input.dataset || "").trim().toLowerCase();
+  if (dataset === "space_weather") {
+    const kpUrl = "https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json";
+    const alertsUrl = "https://services.swpc.noaa.gov/products/alerts.json";
+    const [kpPacket, alertsPacket] = await Promise.all([
+      requestJson(kpUrl),
+      requestJson(alertsUrl).catch(() => [])
+    ]);
+    const headers = Array.isArray(kpPacket?.[0]) ? kpPacket[0] : [];
+    const kpIndex = headers.indexOf("Kp");
+    const timeIndex = headers.indexOf("time_tag");
+    const kp = (Array.isArray(kpPacket) ? kpPacket.slice(1) : [])
+      .filter(row => Array.isArray(row) && kpIndex >= 0 && Number.isFinite(Number(row[kpIndex])))
+      .slice(-24)
+      .map(row => ({ time: timeIndex >= 0 ? row[timeIndex] : null, kp: Number(row[kpIndex]) }));
+    const alerts = (Array.isArray(alertsPacket) ? alertsPacket : [])
+      .slice(-30).reverse().map(item => ({
+        issueTime: String(item.issue_datetime || item.issue_time || "").slice(0, 40),
+        productId: String(item.product_id || "").slice(0, 60),
+        message: String(item.message || "").slice(0, 1200)
+      }));
+    return {
+      dataset, provider: "NOAA Space Weather Prediction Center",
+      generatedAt: new Date().toISOString(),
+      sources: [kpUrl, alertsUrl],
+      latestKp: kp.at(-1) || null,
+      kpHistory: kp,
+      recentAlerts: alerts,
+      interpretation: "Kp é um índice planetário de atividade geomagnética de 0 a 9. Valores elevados indicam maior perturbação geomagnética, não uma previsão direta de impacto local ou dano."
+    };
+  }
+
   if (dataset === "natural_events") {
     const url = "https://eonet.gsfc.nasa.gov/api/v3/events?status=open&limit=20";
     const packet = await requestJson(url);
