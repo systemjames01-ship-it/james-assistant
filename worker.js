@@ -871,7 +871,7 @@ async function handlePublicWebcams(request, env, origin) {
   });
   try {
     const upstream = await fetch("https://api.windy.com/webcams/api/v3/webcams?" + query.toString(), {
-      headers: { "x-windy-api-key": env.WINDY_WEBCAMS_API_KEY, "Accept": "application/json" },
+      headers: { "x-windy-api-key": env.WINDY_WEBCAMS_API_KEY, "Accept": "application/json", "Origin": "https://systemjames01-ship-it.github.io", "Referer": "https://systemjames01-ship-it.github.io/" },
       signal: AbortSignal.timeout(12000)
     });
     const packet = await upstream.json().catch(() => ({}));
