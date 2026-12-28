@@ -654,8 +654,43 @@ health();
   button.type="button";
   button.setAttribute("aria-label","Abrir segurança e emergência");
   button.innerHTML="<span>!</span> EMERGÊNCIA";
-  button.addEventListener("click",()=>openJTab("control","","#safetyCenter"));
+  button.addEventListener("click",openEmergencyMode);
   document.body.appendChild(button);
+  function openEmergencyMode(){
+    let panel=$("#jamesEmergencyMode");
+    if(!panel){
+      panel=document.createElement("section");
+      panel.id="jamesEmergencyMode";
+      panel.className="james-emergency-mode";
+      panel.setAttribute("role","dialog");
+      panel.setAttribute("aria-modal","true");
+      panel.setAttribute("aria-labelledby","jamesEmergencyTitle");
+      panel.innerHTML='<div class="james-emergency-panel"><header><div><span>JÂMES / RESPOSTA RÁPIDA</span><h2 id="jamesEmergencyTitle">EMERGÊNCIA</h2></div><button type="button" id="jamesEmergencyClose" aria-label="Fechar modo emergência">×</button></header><p class="james-emergency-alert">Se houver perigo imediato, afaste-se da ameaça e procure um local seguro. Não espere pelo aplicativo para pedir ajuda.</p><div class="james-emergency-calls"><a href="tel:190"><b>190</b><span>POLÍCIA MILITAR</span></a><a href="tel:192"><b>192</b><span>SAMU</span></a><a href="tel:193"><b>193</b><span>BOMBEIROS</span></a></div><button type="button" class="james-emergency-location" id="jamesEmergencyLocate">OBTER MINHA LOCALIZAÇÃO</button><div id="jamesEmergencyLocationStatus" role="status">A localização só será consultada após sua autorização.</div><div class="james-emergency-guidance"><b>ORIENTAÇÃO RÁPIDA</b><p>• Vá para um local protegido e seguro, se possível.</p><p>• Evite confrontos e não se aproxime de áreas perigosas.</p><p>• Informe aos serviços de emergência o que aconteceu, onde está e se há feridos.</p><p>• Se não puder falar, procure uma forma segura de pedir ajuda a alguém próximo.</p></div><small>As ligações dependem da confirmação no aparelho. O Jâmes não aciona serviços automaticamente.</small></div>';
+      document.body.appendChild(panel);
+      $("#jamesEmergencyClose").addEventListener("click",closeEmergencyMode);
+      panel.addEventListener("click",event=>{if(event.target===panel)closeEmergencyMode()});
+      $("#jamesEmergencyLocate").addEventListener("click",()=>{
+        const status=$("#jamesEmergencyLocationStatus"),locate=$("#jamesEmergencyLocate");
+        if(!navigator.geolocation){status.textContent="Localização indisponível neste navegador.";return}
+        locate.disabled=true;status.textContent="Solicitando permissão de localização…";
+        navigator.geolocation.getCurrentPosition(position=>{
+          const coords=position.coords.latitude.toFixed(6)+","+position.coords.longitude.toFixed(6);
+          const url="https://maps.google.com/?q="+encodeURIComponent(coords);
+          status.replaceChildren(document.createTextNode("Localização obtida. "),Object.assign(document.createElement("a"),{href:url,target:"_blank",rel:"noopener noreferrer",textContent:"ABRIR MAPA / COMPARTILHAR"}));
+          locate.disabled=false;
+        },error=>{status.textContent=error.code===1?"Permissão negada.":error.code===3?"Tempo esgotado.":"Não foi possível obter a localização.";locate.disabled=false},{enableHighAccuracy:true,timeout:15000,maximumAge:0});
+      });
+    }
+    panel.classList.add("open");
+    $("#jamesEmergencyClose").focus();
+    document.body.classList.add("james-emergency-active");
+  }
+  function closeEmergencyMode(){
+    $("#jamesEmergencyMode")?.classList.remove("open");
+    document.body.classList.remove("james-emergency-active");
+    button.focus();
+  }
+  document.addEventListener("keydown",event=>{if(event.key==="Escape")closeEmergencyMode()});
 })();
 /* Jâmes 5.2 — personal world navigation and gentle focus mode */
 function openJTab(name,seed="",scrollTarget=""){
