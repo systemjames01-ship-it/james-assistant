@@ -585,3 +585,36 @@ test("home security command requests are queued for approval and never executed 
   assert.equal(body.status, "pending_approval");
   assert.equal(body.executed, false);
 });
+
+
+test("critical security events automatically create persistent incidents", async () => {
+  const ownerKey = "test-owner-key-that-is-long-enough-123456";
+  const statements = [];
+  const db = {
+    prepare(sql) {
+      return { bind(...values) {
+        return {
+          first: async () => ({ id: "device-1", site_id: "site-1", name: "Sensor da entrada" }),
+          run: async () => {
+            statements.push({ sql, values });
+            return { meta: { last_row_id: statements.length === 1 ? 41 : 52, changes: 1 } };
+          }
+        };
+      }};
+    }
+  };
+  const request = new Request("https://worker.test/?action=home", {
+    method: "POST",
+    headers: { Authorization: "Bearer " + ownerKey, "Content-Type": "application/json" },
+    body: JSON.stringify({ operation: "recordEvent", deviceId: "device-1", eventType: "motion_detected", severity: "critical" })
+  });
+  const response = await worker.fetch(request, { DB: db, JAMES_OWNER_API_KEY: ownerKey });
+  const body = await response.json();
+  assert.equal(response.status, 201);
+  assert.equal(body.alertCreated, true);
+  assert.equal(body.incidentId, 52);
+  assert.match(statements[0].sql, /INSERT INTO james_device_events_v21/);
+  assert.match(statements[1].sql, /INSERT INTO james_security_incidents_v21/);
+  assert.equal(statements[1].values[0], "site-1");
+  assert.equal(statements[1].values[3], "critical");
+});

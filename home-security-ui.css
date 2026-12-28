@@ -16,3 +16,8 @@
 #homeSecurityPanel .home-security-section h4{font-size:11px;letter-spacing:.12em;color:#8fdfff}
 #homeSecurityPanel .home-empty{font-size:12px;color:#7395a7}
 @media(max-width:640px){#homeSecurityPanel{padding:13px}#homeSecurityPanel .home-security-columns{grid-template-columns:1fr}#homeSecurityPanel .home-auth-row,#homeSecurityPanel .home-form-row{flex-direction:column}#homeSecurityPanel button{width:100%}}
+
+#homeSecurityPanel .home-security-incident{display:flex;flex-direction:column;gap:3px;margin-top:6px;padding:8px 9px;border-left:2px solid rgba(255,190,95,.8);background:rgba(90,48,12,.18);border-radius:4px}
+#homeSecurityPanel .home-security-incident[data-severity=critical]{border-left-color:#ff7184;background:rgba(120,20,38,.2)}
+#homeSecurityPanel .home-security-incident b{font-size:10px;color:#ffd49a;overflow-wrap:anywhere}
+#homeSecurityPanel .home-security-incident[data-severity=critical] b{color:#ff9eaa}
