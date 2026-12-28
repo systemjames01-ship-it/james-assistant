@@ -629,7 +629,6 @@ class MainActivity : android.app.Activity() {
         }
 
         sending = true
-        setStatus("UM INSTANTE, SENHOR. ABRINDO CANAL...")
         val payload = JSONObject()
             .put("message", if (text.isEmpty()) "Analise os anexos enviados." else text)
             .put("sessionId", sessionId)
@@ -641,10 +640,15 @@ class MainActivity : android.app.Activity() {
         val replyBubble = addChatMessage("", true)
         executor.execute {
             val answer = StringBuilder()
+            var firstChunk = true
             try {
                 val reply = requestChat(payload) { piece ->
                     answer.append(piece)
                     runOnUiThread {
+                        if (firstChunk) {
+                            firstChunk = false
+                            setStatus("CANAL ESTABELECIDO. ANALISANDO, SENHOR...")
+                        }
                         replyBubble.text = answer.toString()
                         chatScroll.post { chatScroll.fullScroll(View.FOCUS_DOWN) }
                     }
