@@ -36,6 +36,17 @@
     item.textContent=device.name+" · "+device.device_type+" · "+(device.trust_state||"pending_pairing");
     row.append(item);
    });
+   (site.incidents||[]).forEach(incident=>{
+    const alert=document.createElement("div");
+    alert.className="home-security-incident";
+    alert.dataset.severity=incident.severity;
+    const heading=document.createElement("b");
+    heading.textContent=(incident.severity==="critical"?"ALERTA CRÍTICO":"ATENÇÃO")+" · "+incident.summary;
+    const detail=document.createElement("small");
+    detail.textContent=incident.status+" · "+incident.created_at;
+    alert.append(heading,detail);
+    row.append(alert);
+   });
    list.append(row);
    const option=document.createElement("option");option.value=site.id;option.textContent=site.name;siteSelect.append(option);
   });
@@ -43,7 +54,7 @@
  async function refresh(){
   const data=await call();
   sites=await Promise.all((data.sites||[]).map(async site=>{
-   try{const details=await call("GET",null,site.id);return {...site,devices:details.devices||[]}}
+   try{const details=await call("GET",null,site.id);return {...site,devices:details.devices||[],incidents:details.incidents||[]}}
    catch{return {...site,devices:[]}}
   }));
   renderSites();
