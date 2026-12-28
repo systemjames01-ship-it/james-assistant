@@ -9,7 +9,7 @@ Evoluir o Jâmes para atuar como central assistiva de segurança e automação d
 Esta etapa adiciona a primeira camada de backend para inventário residencial autenticado e fila de comandos com aprovação.
 
 - Cadastro de locais e dispositivos (câmeras, sensores, alarmes, fechaduras, iluminação, TV, medidores e bridges).
-- Registro de eventos e severidade.
+- Registro de eventos e severidade.\n- Motor de incidentes: eventos `warning` e `critical` geram ocorrências persistentes automaticamente, exibidas no painel residencial.
 - Fila de solicitações de comando com estado inicial `pending_approval`, idempotência e expiração.
 - Aprovação ou rejeição explícita pelo proprietário.
 - Autenticação obrigatória por segredo `JAMES_OWNER_API_KEY` (mínimo de 32 caracteres), enviado como `Authorization: Bearer ...`.
@@ -25,7 +25,7 @@ Todas as chamadas exigem `Authorization: Bearer <JAMES_OWNER_API_KEY>`.
 
 - `GET ?action=home` — lista locais cadastrados.
 - `GET ?action=home&siteId=<id>` — local e dispositivos.
-- `POST` com `operation=createSite`, `createDevice`, `recordEvent`, `requestCommand`, `approveCommand` ou `rejectCommand`.
+- `POST` com `operation=createSite`, `createDevice`, `recordEvent`, `acknowledgeIncident`, `resolveIncident`, `requestCommand`, `approveCommand` ou `rejectCommand`.\n- `recordEvent` cria incidente automaticamente para severidade `warning` ou `critical`; `GET` de um local retorna dispositivos, eventos e incidentes abertos.
 
 Tipos de dispositivo e comandos são allowlisted no backend. A fila de comandos nunca executa o dispositivo nesta etapa.
 
