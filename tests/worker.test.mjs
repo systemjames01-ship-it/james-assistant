@@ -19,7 +19,7 @@ test("health reports only capabilities actually available", async () => {
   assert.equal(body.aiConfigured, false);
   assert.equal(body.databaseConfigured, false);
   assert.equal(body.databaseReady, false);
-  assert.deepEqual(body.capabilities, ["text_chat", "browser_conversation_context", "image_vision_input", "pdf_document_input", "public_weather_data", "public_air_quality_data", "public_earthquake_feed"]);
+  assert.deepEqual(body.capabilities, ["text_chat", "browser_conversation_context", "image_vision_input", "pdf_document_input", "public_weather_data", "public_air_quality_data", "public_earthquake_feed", "nasa_earth_observation_events"]);
   assert.equal(JSON.stringify(body).includes("vision_bridge"), false);
 });
 
@@ -765,5 +765,25 @@ test("public data adapter rejects unknown datasets without making network reques
   try {
     await assert.rejects(() => getPublicData({ dataset: "arbitrary_url" }), /UNSUPPORTED_PUBLIC_DATASET/);
     assert.equal(called, false);
+  } finally { globalThis.fetch = originalFetch; }
+});
+
+
+test("NASA EONET adapter returns open Earth-observation event summaries", async () => {
+  const originalFetch = globalThis.fetch;
+  let requested = "";
+  globalThis.fetch = async url => {
+    requested = String(url);
+    return new Response(JSON.stringify({
+      count: 1,
+      events: [{ id: "EONET_123", title: "Wildfire example", categories: [{ title: "Wildfires" }], geometry: [{ date: "2026-12-28T12:00:00Z", coordinates: [-45, -10] }], sources: [{ id: "NASA", url: "https://example.nasa.gov/event" }] }]
+    }), { status: 200 });
+  };
+  try {
+    const result = await getPublicData({ dataset: "natural_events" });
+    assert.equal(result.provider, "NASA EONET");
+    assert.equal(result.events[0].title, "Wildfire example");
+    assert.deepEqual(result.events[0].coordinates, [-45, -10]);
+    assert.equal(requested, "https://eonet.gsfc.nasa.gov/api/v3/events?status=open&limit=20");
   } finally { globalThis.fetch = originalFetch; }
 });
