@@ -851,6 +851,7 @@ async function dataApi(request, env, origin, action) {
 }
 
 
+// Public webcam access: geographic discovery, on-demand image refresh and provider pagination.
 async function handlePublicWebcams(request, env, origin) {
   if (!env.WINDY_WEBCAMS_API_KEY) return json({ ok:false,errorCode:"WEBCAMS_NOT_CONFIGURED",error:"A integração de webcams públicas precisa do segredo WINDY_WEBCAMS_API_KEY no Worker." },503,origin);
   const url=new URL(request.url),limit=Math.max(1,Math.min(50,Number(url.searchParams.get("limit"))||30)),offset=Math.max(0,Math.min(1000,Number(url.searchParams.get("offset"))||0));
