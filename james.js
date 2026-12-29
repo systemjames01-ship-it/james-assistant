@@ -548,14 +548,13 @@ async function send(t,files=[]){
         [/^memoria$/, "memory"],
         [/^(tarefas|lembretes)$/, "tasks"],
         [/^espaco pessoal$/, "space"],
-        [/^(laboratorio|lab)$/, "lab"],
         [/^configuracoes$/, "control"],
         [/^(contatos do ibama|contatos ambientais|contatos importantes|agenda de contatos)$/, "contacts"]
       ];
       const route=routes.find(([pattern])=>pattern.test(target))?.[1];
       if(route==="webcams")await openWebcamsPanel();
       else if(route==="contacts")contactsWindow?.showModal();
-      else if(route==="safety"||route==="device"||route==="memory"||route==="tasks"||route==="space"||route==="lab"||route==="control"||route==="chat"||route==="search"||route==="image"||route==="attach"||route==="voice"||route==="vision")window.JamesDesktop?.open(route);
+      else if(route==="safety"||route==="device"||route==="memory"||route==="tasks"||route==="space"||route==="control"||route==="chat"||route==="search"||route==="image"||route==="attach"||route==="voice"||route==="vision")window.JamesDesktop?.open(route);
       typing.remove();
       add("Comando executado: abrindo "+target+".","bot");
       $("#liveText").textContent="Comando de interface executado.";

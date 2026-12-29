@@ -18,6 +18,7 @@
 <link rel="stylesheet" href="james-hud-cinematic.css?v=1.0">
 <link rel="stylesheet" href="james-visor-hud.css?v=1.1">
 <link rel="stylesheet" href="james-premium-layout.css?v=1.1">
+<link rel="stylesheet" href="james-communication-cleanup.css?v=1.0">
 
 <title>Sistema Operacional Jâmes</title>
 <style>
@@ -72,7 +73,7 @@
 
   <nav class="tabs" aria-label="Jâmes">
     <button class="tab active" data-tab="core"><span>01</span><b>NÚCLEO</b></button>
-    <button class="tab" data-tab="chat"><span>02</span><b>CHAT</b></button>
+    <button class="tab" data-tab="chat"><span>02</span><b>COMUNICAÇÃO</b></button>
     
   </nav>
 
@@ -130,7 +131,6 @@
             <button type="button" class="orbital-tool tool-voice" data-room-tool="voice" aria-label="Conversa por voz"><span>◖</span><b>VOZ</b></button>
             <button type="button" class="orbital-tool tool-vision" data-room-tool="vision" aria-label="Visão e câmera"><span>◈</span><b>VISÃO</b></button>
             <button type="button" class="orbital-tool tool-webcams" data-room-tool="webcams" aria-label="Webcams públicas ao vivo"><span>◎</span><b>WEBCAMS</b></button>
-            <button type="button" class="orbital-tool tool-lab" data-room-tool="lab" aria-label="Laboratório de criação"><span>⌬</span><b>LAB</b></button>
             <button type="button" class="orbital-tool tool-device" data-room-tool="device" aria-label="Sensores e dispositivos"><span>⌁</span><b>DISPOSITIVOS</b></button>
             <button type="button" class="orbital-tool tool-safety" data-room-tool="safety" aria-label="Segurança e emergência"><span>✚</span><b>EMERGÊNCIA</b></button>
           </div>
@@ -143,25 +143,8 @@
         <div class="stage-footer"><span>LATENCY <b id="latency">—</b></span><span>UPTIME <b id="uptime">00:00:00</b></span><span>PRIVACIDADE <b>POR PERMISSÃO</b></span></div>
       </div>
 
-      <aside class="mission">
-        <div class="panel primary">
-          <div class="panel-label">CONVERSA DIRETA</div>
-          <div class="status-big" id="coreStatus">STANDBY</div>
-          <p id="coreMessage">CORE / STANDBY</p>
-          <button id="listen" class="main-command"><span>◉</span><div><b>INICIAR CONVERSA</b><small>Ative uma vez; depois, fale naturalmente</small></div><em>→</em></button>
-          <button id="quickVision" class="secondary-command"><span>◈</span> CAPTURAR E ANALISAR IMAGEM</button><p class="voice-note">O microfone fica ativo somente durante a conversa. Toque novamente para encerrar ou diga “encerrar conversa”.</p>
-        </div>
-        <div class="metrics">
-          <div><strong id="mVoice">OFF</strong><small>VOICE</small></div>
-          <div><strong id="mVision">OFF</strong><small>VISION</small></div>
-          <div><strong id="mMemory">LOCAL</strong><small>MEMORY</small></div>
-          <div><strong>OFF</strong><small>MONITOR LOCAL</small></div>
-        </div>
-        <div class="panel visual">
-          <div class="panel-label">VISUAL CONTEXT <span id="visualState">WAITING</span></div>
-          <div id="visualStage"><div class="visual-orb"></div><span>AWAITING INPUT</span></div>
-        </div>
-      </aside>
+      <div hidden aria-hidden="true"><span id="coreStatus">STANDBY</span><span id="coreMessage"></span><span id="visualState"></span><div id="visualStage"></div><span id="mVoice">OFF</span><span id="mVision">OFF</span><span id="mMemory">LOCAL</span></div>
+
     </div>
     <div class="livebar"><span class="live-dot"></span><b id="liveText">CORE STANDBY</b><small id="voiceModeLabel">VOICE STANDBY</small></div>
     <video id="camera" autoplay playsinline muted></video>
@@ -169,32 +152,9 @@
 
   <section id="chat" class="view">
     <div class="room-workspace">
-      <aside class="room-left">
-        <section class="chat-history-panel" aria-label="Histórico de conversas"><div class="chat-history-top"><b>CONVERSAS</b><div class="chat-history-actions"><button id="chatClearConversations" type="button" aria-label="Excluir todas as conversas" title="Excluir todas as conversas">⌫</button><button id="chatNewConversation" type="button" aria-label="Nova conversa" title="Nova conversa">＋</button></div></div><input id="chatHistorySearch" type="search" placeholder="Pesquisar conversas…" autocomplete="off"><div id="chatHistoryList" class="chat-history-list"></div></section><div class="room-panel-heading"><span>FERRAMENTAS</span><i class="room-live"></i></div>
-        <button class="room-tool active" data-room-action="chat"><span class="room-tool-icon">⌘</span><span><b>Canal neural</b><small>Texto e voz</small></span><em>01</em></button>
-        <button class="room-tool" data-room-action="core"><span class="room-tool-icon">◉</span><span><b>Núcleo</b><small>Estado do sistema</small></span><em>02</em></button>
-        <button class="room-tool" data-room-action="control"><span class="room-tool-icon">⌬</span><span><b>Engenharia</b><small>Projetos e controle</small></span><em>03</em></button>
-        <div class="room-visual-card">
-          <div class="room-card-top"><span>HOLO / 01</span><i>LIVE</i></div>
-          <svg viewBox="0 0 220 170" role="img" aria-label="Visualização holográfica de núcleo neural">
-            <defs><radialGradient id="brainGlow"><stop stop-color="#c9ffff" stop-opacity=".9"/><stop offset=".22" stop-color="#35dff7" stop-opacity=".55"/><stop offset="1" stop-color="#087ba8" stop-opacity="0"/></radialGradient></defs>
-            <circle cx="110" cy="82" r="66" fill="url(#brainGlow)"/>
-            <g fill="none" stroke="#68efff" stroke-width="1" opacity=".8"><ellipse cx="110" cy="82" rx="66" ry="25"/><ellipse cx="110" cy="82" rx="66" ry="25" transform="rotate(60 110 82)"/><ellipse cx="110" cy="82" rx="66" ry="25" transform="rotate(-60 110 82)"/><circle cx="110" cy="82" r="48" stroke-dasharray="2 5"/><path d="M42 82h136M110 14v136"/></g>
-            <g fill="#d9ffff"><circle cx="110" cy="34" r="2"/><circle cx="63" cy="107" r="2"/><circle cx="156" cy="108" r="2"/><circle cx="110" cy="82" r="4"/></g>
-            <path d="M85 82l14-19 18 12 18-18M99 63l-9 35 20 18 18-23" fill="none" stroke="#e5ffff" stroke-width="1.2" opacity=".9"/>
-          </svg>
-          <div class="room-card-foot"><b>NEURAL CORE</b><small id="roomCoreState">STANDBY</small></div>
-        </div>
-        <div class="room-utility-list">
-          <div class="room-panel-heading">UTILITÁRIOS</div>
-          <button data-room-tool="search"><span>⌕</span> Pesquisa na web <i id="webState">—</i></button>
-          <button data-room-tool="image"><span>▧</span> Criar imagem <i id="imageState">API</i></button>
-          <button data-room-tool="attach"><span>⌁</span> Anexar arquivo <i>JPG / PNG</i></button>
-          <button data-room-tool="voice"><span>◖</span> Conversa por voz <i>MIC</i></button>
-          <button data-room-tool="webcams"><span>◎</span> Webcams públicas <i>LIVE</i></button>
-        </div>
-      </aside>
+
       <main class="room-chat">
+        <section class="chat-history-panel" aria-label="Histórico de conversas"><div class="chat-history-top"><b>CONVERSAS</b><div class="chat-history-actions"><button id="chatClearConversations" type="button" aria-label="Excluir todas as conversas" title="Excluir todas as conversas">⌫</button><button id="chatNewConversation" type="button" aria-label="Nova conversa" title="Nova conversa">＋</button></div></div><input id="chatHistorySearch" type="search" placeholder="Pesquisar conversas…" autocomplete="off"><div id="chatHistoryList" class="chat-history-list"></div></section>
         <header class="room-chat-head">
           <div><span class="room-channel-label"><i></i> PRIVATE NEURAL LINK</span><h2>Jâmes <small> / comunicação</small></h2></div>
           <div class="room-chat-actions"><span id="roomConnection">LINK / CHECKING</span><select id="modelProfile" aria-label="Modelo de IA"><option value="auto">Jâmes · Automático</option></select><button id="newChat" class="small-button">＋ NOVA CONVERSA</button></div>
@@ -207,35 +167,14 @@
             <input id="attachments" type="file" accept="image/jpeg,image/png,image/webp,application/pdf,text/plain,text/markdown,text/csv,application/json,text/html,text/css,text/javascript" multiple>
             <button id="webSearchToggle" type="button" aria-pressed="false">⌕ PESQUISA WEB</button>
             <button id="imageModeToggle" type="button" aria-pressed="false">▧ CRIAR / EDITAR IMAGEM</button>
-            <button id="voiceChatButton" type="button">◖ VOZ</button><button id="settingsFromChat" type="button">⚙ CONFIG</button>
+            <button id="listen" type="button" aria-label="Iniciar ou encerrar conversa por voz"><span>◖</span><b>INICIAR CONVERSA</b></button><button id="quickVision" type="button">◈ CAPTURAR IMAGEM</button><button id="settingsFromChat" type="button">⚙ CONFIG</button>
           </div>
           <div id="imagePreviewTray" class="image-preview-tray" aria-live="polite" hidden></div>
           <form id="form" class="composer"><textarea id="input" rows="2" placeholder="Mensagem para Jâmes…"></textarea><button>ENVIAR <span>↗</span></button></form>
           <div class="composer-foot"><span>ENTER PARA ENVIAR · SHIFT + ENTER PARA QUEBRA DE LINHA</span><span>JÂMES / AI CORE</span></div>
         </div>
       </main>
-      <aside class="room-right">
-        <div class="room-panel-heading">HOLOGRAMAS <span>VISUAL FEED</span></div>
-        <div class="holo-blueprint">
-          <div class="blueprint-caption">ENGINEERING / 02</div>
-          <svg viewBox="0 0 230 155" role="img" aria-label="Esquema holográfico de uma mão robótica">
-            <g fill="none" stroke="#63eaff" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M84 127l-7-32-7-26q-2-8 4-10 7-2 10 7l8 22-8-49q-1-9 6-10 8-1 9 9l8 43-1-59q0-10 8-10t8 10l2 57 5-43q1-9 9-7 8 2 6 11l-5 55 12-26q4-8 11-4 6 4 1 13l-22 45q-8 18-29 19l-18 1q-18 0-20-16z"/>
-              <path d="M82 100l16 8 19 2 20-5M91 79l15 7 15 1 17-5M99 51l15 5 16-2M104 35l14 3 13-2" opacity=".6"/>
-              <path d="M31 130h168M45 20h28M164 20h24M35 46l10-10m140 90 10-10" opacity=".45"/>
-              <circle cx="115" cy="81" r="60" stroke-dasharray="2 5" opacity=".45"/>
-            </g>
-          </svg>
-          <div class="blueprint-caption bottom">ROBOTIC HAND / CONCEPT MODEL</div>
-        </div>
-        <div class="room-mini-grid">
-          <button data-seed="Faça uma pesquisa na web sobre as tecnologias mais recentes de inteligência artificial e traga fontes." data-room-tool="search"><span class="mini-symbol">⌕</span><b>WEB</b><small>Pesquisa</small></button>
-          <button data-seed="Ajude-me a estruturar um novo projeto de engenharia: objetivo, arquitetura, materiais, custos e testes." data-open-lab="true"><span class="mini-symbol">⌬</span><b>LAB</b><small>Projetos</small></button>
-          <button data-room-tool="image"><span class="mini-symbol">▧</span><b>IMAGE</b><small>Gerador</small></button>
-          <button data-room-tool="voice"><span class="mini-symbol">◖</span><b>VOICE</b><small>Microfone</small></button>
-        </div>
-        <div class="room-system-readout"><div><span>PROCESSAMENTO</span><b id="roomAiState">GEMINI CORE</b></div><div><span>MEMÓRIA</span><b id="roomMemoryState">LOCAL</b></div><div><span>SESSÃO</span><b id="roomSessionState">ACTIVE</b></div></div>
-      </aside>
+
     </div>
   </section>
 
@@ -329,16 +268,7 @@
         <p id="memoryStatus" class="data-status">Memórias só são salvas quando você as registra aqui.</p>
         <div id="memoryList" class="data-list"></div>
       </article>
-      <section class="stark-lab" id="starkLab">
-        <div class="lab-heading"><div><span class="eyebrow">STARK INDUSTRIES // RESEARCH & DEVELOPMENT</span><h3>LABORATÓRIO DE CRIAÇÃO</h3><p>Transforme ideias em projetos, protótipos e sistemas reais.</p></div><span class="lab-reactor"><i></i> LAB ONLINE</span></div>
-        <div class="lab-grid">
-          <button class="lab-project" data-prompt="Quero projetar uma armadura tecnológica inspirada no conceito de exoesqueleto. Desenvolva um projeto realista por etapas, com materiais, eletrônica, segurança, custos e protótipo inicial."><span class="lab-index">01 / ENGINEERING</span><b>PROJETAR ARMADURA</b><small>Exoesqueletos, mobilidade e proteção</small><em>ABRIR PROJETO ↗</em></button>
-          <button class="lab-project" data-prompt="Ajude-me a criar um dispositivo tecnológico real. Proponha um conceito, arquitetura, componentes, esquema funcional, protótipo e plano de testes."><span class="lab-index">02 / HARDWARE</span><b>CRIAR DISPOSITIVO</b><small>Sensores, eletrônica e prototipagem</small><em>ABRIR PROJETO ↗</em></button>
-          <button class="lab-project" data-prompt="Quero desenvolver uma automação inteligente integrada ao Jâmes. Mapeie o objetivo, gatilhos, permissões, integrações, riscos e implementação passo a passo."><span class="lab-index">03 / AUTOMATION</span><b>CONSTRUIR AUTOMAÇÃO</b><small>Casa, dispositivos e rotinas inteligentes</small><em>ABRIR PROJETO ↗</em></button>
-          <button class="lab-project" data-prompt="Atue como engenheiro de sistemas e analise uma ideia minha: ajude a validar viabilidade, arquitetura, componentes, software, riscos, orçamento e próximos experimentos."><span class="lab-index">04 / ANALYSIS</span><b>ANALISAR UMA IDEIA</b><small>Viabilidade, arquitetura e planejamento</small><em>ABRIR PROJETO ↗</em></button>
-        </div>
-        <div class="lab-foot"><span>JÂMES / ASSISTÊNCIA DE ENGENHARIA</span><span>IDEIA → PROJETO → PROTÓTIPO → TESTE</span></div>
-      </section>
+      
     </div>
   </section>
 </main>
