@@ -1,0 +1,24 @@
+
+/* Communication-first cleanup: one clear chat, no duplicate conversation panel or lab. */
+#core .hero-grid{display:block!important}
+#core .mission{display:none!important}
+#core [hidden][aria-hidden="true"]{display:none!important}
+#core .core-stage{width:100%!important}
+#chat .room-workspace{display:block!important;height:auto!important;min-height:0!important;max-height:none!important}
+#chat .room-left,#chat .room-right{display:none!important}
+#chat .room-chat{display:flex!important;width:100%!important;min-height:calc(100dvh - 180px)!important;max-height:none!important}
+#chat .chat-history-panel{display:block!important;position:relative!important;order:0!important;padding:8px 12px!important;border-bottom:1px solid rgba(91,211,245,.2)!important;background:rgba(0,12,20,.7)!important}
+#chat .room-chat-head{order:1!important}
+#chat .messages{order:2!important;flex:1 1 auto!important;min-height:42vh!important}
+#chat .action-rail{order:3!important}
+#chat .composer-wrap{order:4!important}
+#chat .room-chat-actions{display:flex!important;flex-wrap:wrap!important;align-items:center!important;gap:8px!important}
+#chat .room-chat-head h2{font-size:clamp(20px,3vw,27px)!important}
+#chat .composer-tools{display:flex!important;flex-wrap:wrap!important;gap:7px!important}
+#chat #listen,#chat #quickVision,#chat #settingsFromChat{display:inline-flex!important;align-items:center!important;justify-content:center!important}
+#chat .room-chat{background:linear-gradient(155deg,rgba(2,19,29,.96),#000 78%)!important}
+#chat .chat-history-list{max-height:82px!important;overflow:auto!important}
+@media(max-width:850px){
+ #chat .room-chat{min-height:calc(100dvh - 150px)!important}
+ #chat .messages{min-height:42vh!important}
+}
