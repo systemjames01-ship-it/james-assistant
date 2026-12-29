@@ -751,6 +751,7 @@ $("#pauseMode")?.addEventListener("click",()=>{
  function persist(){
   const items=read(),first=chat.find(item=>item.role==="user"&&item.text);
   const title=(first?.text||"Nova conversa").replace(/\s+/g," ").slice(0,54);
+  if(!chat.some(item=>String(item.text||"").trim())){render();return}
   const record={sessionId:session,title,messages:chat.slice(-30).map(item=>({role:item.role,text:String(item.text||"").slice(0,4000)})),updatedAt:new Date().toISOString()};
   write([record,...items.filter(item=>item.sessionId!==session)]);
   render();
@@ -762,10 +763,14 @@ $("#pauseMode")?.addEventListener("click",()=>{
   host.replaceChildren();
   if(!items.length){const empty=document.createElement("div");empty.className="chat-history-empty";empty.textContent=query?"Nenhuma conversa encontrada.":"Suas conversas recentes aparecerão aqui.";host.append(empty);return}
   items.forEach(item=>{
+   const row=document.createElement("div");row.className="chat-history-row";
    const button=document.createElement("button");button.type="button";button.className="chat-history-item"+(item.sessionId===session?" active":"");
    const label=document.createElement("span");label.textContent=item.title||"Nova conversa";
    const date=document.createElement("small");date.textContent=new Date(item.updatedAt).toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"});
-   button.append(label,date);button.addEventListener("click",()=>open(item.sessionId));host.append(button);
+   button.append(label,date);button.addEventListener("click",()=>open(item.sessionId));
+   const remove=document.createElement("button");remove.type="button";remove.className="chat-history-delete";remove.textContent="×";remove.title="Excluir esta conversa";remove.setAttribute("aria-label","Excluir conversa: "+(item.title||"Nova conversa"));
+   remove.addEventListener("click",event=>{event.stopPropagation();removeConversation(item.sessionId)});
+   row.append(button,remove);host.append(row);
   });
  }
  function open(id){
@@ -775,12 +780,27 @@ $("#pauseMode")?.addEventListener("click",()=>{
   chat=Array.isArray(item.messages)?item.messages:[];localStorage.setItem(CHAT_KEY,JSON.stringify(chat));
   renderChat();render();health();
  }
+ function resetActiveConversation(){
+  session="james_"+crypto.randomUUID();localStorage.setItem("james_session",session);
+  chat=[];localStorage.setItem(CHAT_KEY,"[]");renderChat();render();health();
+ }
+ function removeConversation(id){
+  if(id!==session)persist();
+  write(read().filter(item=>item.sessionId!==id));
+  if(id===session)resetActiveConversation();else render();
+ }
+ function clearConversations(){
+  if(!read().length)return;
+  if(!window.confirm("Excluir todas as conversas salvas neste aparelho? Esta ação não pode ser desfeita."))return;
+  write([]);resetActiveConversation();
+ }
  function fresh(){
   persist();
   session="james_"+crypto.randomUUID();localStorage.setItem("james_session",session);
   chat=[];localStorage.setItem(CHAT_KEY,"[]");renderChat();persist();health();
  }
  $("#chatNewConversation")?.addEventListener("click",fresh);
+ $("#chatClearConversations")?.addEventListener("click",clearConversations);
  $("#chatHistorySearch")?.addEventListener("input",render);
  $("#responseStyle").value=localStorage.getItem("james_response_style")||"balanced";
  $("#customInstructions").value=localStorage.getItem("james_custom_instructions")||"";
