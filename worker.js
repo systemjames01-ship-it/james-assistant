@@ -819,7 +819,7 @@ async function handleDeviceTransfer(request, env, origin) {
       if (!SESSION_RE.test(sessionId)) return json({ ok: false, errorCode: "INVALID_SESSION" }, 400, origin);
       const bytes = new Uint8Array(32);
       crypto.getRandomValues(bytes);
-      const token = btoa(String.fromCharCode(...bytes)).replace(/\\+/g, "-").replace(/\\//g, "_").replace(/=+$/g, "");
+      const token = btoa(String.fromCharCode(...bytes)).split("+").join("-").split("/").join("_").replace(/=+$/g, "");
       const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token));
       const tokenHash = [...new Uint8Array(digest)].map(value => value.toString(16).padStart(2, "0")).join("");
       await env.DB.prepare("DELETE FROM james_session_transfers_v21 WHERE expires_at <= datetime('now') OR consumed_at IS NOT NULL").run();
