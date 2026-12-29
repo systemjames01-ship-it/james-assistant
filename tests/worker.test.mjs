@@ -543,6 +543,39 @@ test("explicit web-search control injects browser results into the model context
   } finally { globalThis.fetch = originalFetch; }
 });
 
+test("natural language street-photo request automatically invokes web search and supplies visual links", async () => {
+  const originalFetch = globalThis.fetch;
+  let browserCalls = 0;
+  let systemText = "";
+  globalThis.fetch = async (_url, options) => {
+    systemText = JSON.parse(options.body).systemInstruction.parts[0].text;
+    return new Response(
+      'data: {"candidates":[{"content":{"parts":[{"text":"Encontrei opções visuais."}]}}]}\\n\\n',
+      { status: 200, headers: { "Content-Type": "text/event-stream" } }
+    );
+  };
+  const browser = {
+    quickAction: async (_action, args) => {
+      browserCalls++;
+      assert.match(args.url, /google\\.com\\/search|bing\\.com\\/search/);
+      return { text: async () => JSON.stringify({ success: true, result: { markdown: "Supermercado Maneiro, Taubaté, SP. https://example.com/maneiro" } }) };
+    }
+  };
+  try {
+    const response = await worker.fetch(makeRequest({
+      message: "Jâmes, busque imagens da rua do supermercado Maneiro em SP"
+    }), { GEMINI_API_KEY: "test-key", BROWSER: browser });
+    assert.equal(response.status, 200);
+    assert.equal(browserCalls, 2);
+    assert.match(systemText, /FONTE DE PESQUISA/);
+    assert.match(systemText, /PESQUISA VISUAL SOLICITADA PELO USUÁRIO/);
+    assert.match(systemText, /tbm=isch/);
+    assert.match(systemText, /maps\\/search/);
+    assert.match(systemText, /Street View/);
+    await response.text();
+  } finally { globalThis.fetch = originalFetch; }
+});
+
 test("POST rejects malformed session identifiers", async () => {
   const response = await worker.fetch(makeRequest({
     message: "Olá",
