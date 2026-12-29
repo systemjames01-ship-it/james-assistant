@@ -407,7 +407,7 @@ async function send(t,files=[]){
         return;
       }
       const dueLabel=createdTask.dueAt?" para "+new Date(createdTask.dueAt).toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"}):" sem data e horário definidos";
-      add("Lembrete registrado: "+(createdTask.result?.title||t.replace(/^.*?\\b(?:de|para)\\s+/i,""))+dueLabel+"."+(createdTask.dueAt?" Vou avisar quando estiver próximo do prazo, conforme as permissões e o estado do aplicativo.":" Informe um dia e horário se quiser que eu programe um alerta de vencimento."),"bot");
+      add("Lembrete registrado: "+(createdTask.title||t.replace(/^.*?\\b(?:de|para)\\s+/i,""))+dueLabel+"."+(createdTask.dueAt?" Vou avisar quando estiver próximo do prazo, conforme as permissões e o estado do aplicativo.":" Informe um dia e horário se quiser que eu programe um alerta de vencimento."),"bot");
       $("#latency").textContent="MISSÃO REGISTRADA · "+Math.round(performance.now()-started)+"ms";
       $("#liveText").textContent="Lembrete salvo na memória persistente.";
       if($("#taskList"))refreshTasks().catch(()=>{});
