@@ -1470,7 +1470,7 @@ test("module registry reports capability states without exposing secrets or over
   assert.equal(body.ok, true);
   assert.equal(body.registry.product, "Sistema Operacional Jâmes");
   assert.equal(body.registry.summary.total, 42);
-  assert.equal(body.registry.summary.planned, 25);
+  assert.equal(body.registry.summary.planned, 24);
   const byId = Object.fromEntries(body.registry.modules.map(item => [item.id, item]));
   assert.equal(byId["core-intelligence"].status, "available");
   assert.equal(byId["web-research"].status, "available");
@@ -1505,12 +1505,13 @@ test("module registry checks actual D1 tables and marks incomplete modules parti
   assert.equal(byId["home-security"].status, "blocked");
   assert.equal(byId["cross-device-access"].status, "blocked");
   assert.equal(body.registry.summary.total, 42);
-  assert.equal(body.registry.version, "capability-registry-v4");
+  assert.equal(body.registry.version, "capability-registry-v5");
   assert.equal(byId["medicine"].status, "planned");
   assert.equal(byId["cad-3d"].status, "partial");
   assert.equal(byId["mathematics"].status, "available");
   assert.equal(byId["physics-engineering"].status, "available");
   assert.equal(byId["physics-simulation"].status, "available");
+  assert.equal(byId["robotics-simulation"].status, "available");
   assert.equal(byId["electronics"].status, "available");
   assert.equal(byId["robotics-control"].status, "planned");
   assert.equal(byId["agi-research"].status, "planned");
@@ -1534,6 +1535,9 @@ test("specialist runtime executes validated math, physics, electronics, simulati
   assert.equal(runSpecialistOperation({module:"physics-engineering",operation:"force",parameters:{massKg:10,accelerationMps2:2}}).result,20);
   assert.equal(runSpecialistOperation({module:"electronics",operation:"ohms_law",parameters:{voltageV:12,resistanceOhm:6}}).result.currentA,2);
   assert.equal(runSpecialistOperation({module:"physics-simulation",operation:"motion_simulation",parameters:{initialVelocityMps:2,accelerationMps2:1,durationS:2,steps:3}}).result[2].positionM,6);
+  const robot=runSpecialistOperation({module:"robotics-simulation",operation:"two_link_arm",parameters:{link1Mm:100,link2Mm:100,joint1Deg:0,joint2Deg:90}});
+  assert.equal(robot.result.endEffectorMm.x,100);
+  assert.equal(robot.result.endEffectorMm.y,100);
   const cad=runSpecialistOperation({module:"cad-3d",operation:"box",parameters:{widthMm:10,depthMm:20,heightMm:30}});
   assert.equal(cad.result.volumeMm3,6000);
   assert.match(cad.result.source,/cube\(\[10, 20, 30\]\)/);
