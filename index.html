@@ -222,6 +222,21 @@
         <input id="deviceTransferCode" type="text" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Cole aqui o código de pareamento">
         <button id="deviceJoinSession" class="wide-button" type="button">CONECTAR ESTE APARELHO</button>
         <p id="deviceTransferStatus" class="data-status" aria-live="polite">A sincronização usa um código temporário de uso único. Guarde-o como uma senha e não o compartilhe com terceiros.</p>
+        <div class="device-recovery-block">
+          <h4>ACESSO DE QUALQUER APARELHO</h4>
+          <p>Crie uma chave de recuperação para entrar na mesma conta Jâmes mesmo quando não tiver o aparelho antigo. A chave pode ser reutilizada; quem a possuir poderá acessar esta sessão. Guarde-a em um gestor de senhas. Criar outra chave substitui a anterior.</p>
+          <button id="deviceCreateRecovery" class="wide-button" type="button">CRIAR / RENOVAR CHAVE DE ACESSO</button>
+          <label for="deviceRecoveryKey">Chave de recuperação</label>
+          <input id="deviceRecoveryKey" type="password" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Cole a chave guardada">
+          <button id="deviceRecoverSession" class="wide-button" type="button">RESTAURAR MINHA CONTA NESTE APARELHO</button>
+          <p id="deviceRecoveryStatus" class="data-status" aria-live="polite">A chave é secreta e não deve ser enviada por mensagem. O servidor guarda somente o resumo criptográfico da chave.</p>
+        </div>
+        <div class="device-recovery-block">
+          <h4>INSTALAR JÂMES NESTE APARELHO</h4>
+          <p>Instale o Jâmes como aplicativo quando o navegador e o sistema oferecerem suporte.</p>
+          <button id="deviceInstallApp" class="wide-button" type="button">INSTALAR JÂMES</button>
+          <p id="deviceInstallStatus" class="data-status" aria-live="polite">Disponível em navegadores compatíveis; no iPhone, use Compartilhar → Adicionar à Tela de Início.</p>
+        </div>
       </article>
       <article class="control-card sensor"><div class="card-top"><h3>PERCEPÇÃO</h3><span>01</span></div><button id="permBtn" class="wide-button">AUTORIZAR SENSORES</button><p>Microfone <i id="mic">standby</i></p><p>Câmera <i id="cam">standby</i></p><p>Voz sintética <i>ready</i></p></article>
       <article class="control-card"><div class="card-top"><h3>CORE ENGINE</h3><span>02</span></div><p>Raciocínio <i>Gemini</i></p><p>Pesquisa web <i id="webConnectionState">verificando</i></p><p>Geração de imagem <i id="imageConnectionState">API</i></p><p>Fallback <i>3 rotas Gemini</i></p><p>Contexto <i>navegador</i></p></article>
@@ -299,7 +314,7 @@
 <link rel="stylesheet" href="home-security-ui.css?v=1.0">
 <link rel="stylesheet" href="james-experience.css?v=1.0">
 <link rel="stylesheet" href="james-city-monitor.css?v=1.0">
-<script src="james.js?v=11.2"></script>
+<script src="james.js?v=11.3"></script>
 <script src="james-push.js?v=2.0"></script>
 <script src="james-city-monitor.js?v=1.0"></script>
 
