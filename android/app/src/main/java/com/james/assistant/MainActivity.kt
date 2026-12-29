@@ -772,7 +772,7 @@ class MainActivity : android.app.Activity() {
                     clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Código de pareamento Jâmes", code))
                     AlertDialog.Builder(this)
                         .setTitle("CÓDIGO DE PAREAMENTO")
-                        .setMessage(code + "\\n\\nCopiado para a área de transferência. Digite-o no outro aparelho em até 10 minutos. Uso único.")
+                        .setMessage(code + "\n\nCopiado para a área de transferência. Digite-o no outro aparelho em até 10 minutos. Uso único.")
                         .setPositiveButton("OK", null)
                         .show()
                 }
