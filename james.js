@@ -244,6 +244,11 @@ async function proactivePulse(){
     if(!response.ok||!data.ok)return;
     const completed=Date.parse((data.latestRun?.completed_at||"").replace(" ","T")+"Z");
     if(!Number.isFinite(completed)||Date.now()-completed>45*60*1000)return;
+    for(const event of (data.events||[])){
+      if(event.category!=="space_weather"||!["high","critical"].includes(event.severity))continue;
+      const level=String(event.details?.message||event.title||"").match(/G([1-5])/i)?.[1]||"";
+      proactiveAnnounce("space-weather-"+(event.event_key||event.title),"A NOAA SWPC publicou um alerta de clima espacial de nível "+(level?"G"+level:"alto/crítico")+". O evento pode afetar comunicações por rádio, navegação e sistemas tecnológicos sensíveis. Consulte a fonte oficial: "+(event.source_url||"https://www.swpc.noaa.gov/products/alerts-watches-and-warnings"));
+    }
     const weather=(data.events||[]).find(item=>item.category==="local_weather"&&item.source==="Open-Meteo · Campo Alegre de Lourdes");
     if(!weather)return;
     const daily=weather.details?.daily||{},dates=daily.time||[];
