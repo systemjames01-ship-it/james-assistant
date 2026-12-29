@@ -78,3 +78,8 @@ read("docs/DAILY_COMPANION_AUDIT.md");
 read("icons/james-icon.svg");
 if (!desktopJs.includes('className="james-chat-dock"') || !desktopJs.includes("head.append(history)") || !commandDeckCss.includes(".orbital-dock") || !commandDeckCss.includes(".james-chat-dock") || !commandDeckCss.includes(".tabs{display:none!important}")) throw new Error("O painel orbital único não integrou o chat e os acessos do núcleo.");
 console.log("Jâmes frontend check passed: single-screen orbital ARC command deck, always-visible chat, emergency support, device APIs, Android sensors/camera service, PWA cache and documentation.");
+
+assert.match(read("index.html"), /jamesPushEnable/);
+assert.match(read("james-push.js"), /push-subscribe/);
+assert.match(read("sw.js"), /addEventListener\("push"/);
+assert.match(read("worker.js"), /sendPushNotification/);
