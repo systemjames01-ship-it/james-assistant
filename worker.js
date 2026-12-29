@@ -1539,7 +1539,7 @@ async function buildModuleRegistry(env) {
     "id": "robotics-simulation",
     "name": "Simulação robótica",
     "domain": "engineering",
-    "status": "planned",
+    "status": "available",
     "requires": [
       "specialist runtime",
       "validated data or tools"
@@ -1791,7 +1791,7 @@ async function buildModuleRegistry(env) {
   modules.push(...specialistModules);
   return {
     product: "Sistema Operacional Jâmes",
-    version: "capability-registry-v4",
+    version: "capability-registry-v5",
     generatedAt: new Date().toISOString(),
     summary: {
       available: modules.filter(item => item.status === "available").length,
