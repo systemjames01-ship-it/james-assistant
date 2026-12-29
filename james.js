@@ -288,9 +288,9 @@ async function loadModuleRegistry(){
     const packet=await response.json().catch(()=>({}));
     if(!response.ok||!packet.ok||!Array.isArray(packet.registry?.modules))throw new Error(packet.errorCode||"Registro de módulos indisponível.");
     const registry=packet.registry;
-    if(summary)summary.textContent="Módulos: "+registry.summary.total+" · disponíveis: "+registry.summary.available+" · parciais: "+registry.summary.partial+" · bloqueados: "+registry.summary.blocked;
+    if(summary)summary.textContent="Módulos: "+registry.summary.total+" · disponíveis: "+registry.summary.available+" · parciais: "+registry.summary.partial+" · bloqueados: "+registry.summary.blocked+" · planejados: "+(registry.summary.planned||0);
     grid.replaceChildren();
-    const labels={available:"DISPONÍVEL",partial:"PARCIAL",blocked:"BLOQUEADO"};
+    const labels={available:"DISPONÍVEL",partial:"PARCIAL",blocked:"BLOQUEADO",planned:"PLANEJADO"};
     registry.modules.forEach(module=>{
       const row=document.createElement("article");
       row.className="data-row";
