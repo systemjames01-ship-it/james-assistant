@@ -87,15 +87,46 @@ jobs:
           node --input-type=module <<'NODE'
           const base = process.env.WORKER_URL;
           const headers = { Origin: process.env.APP_ORIGIN };
-          const healthResponse = await fetch(base, { headers });
-          if (!healthResponse.ok) throw new Error("Health check HTTP " + healthResponse.status);
-          const health = await healthResponse.json();
-          if (health.status !== "online" || health.service !== "Jâmes AI Worker") {
-            throw new Error("Resposta de saúde inesperada: " + JSON.stringify(health));
+          let health;
+          let lastHealthError = "";
+          for (let attempt = 1; attempt <= 15; attempt++) {
+            try {
+              const healthUrl = new URL(base);
+              healthUrl.searchParams.set("deploymentCheck", process.env.GITHUB_SHA + "-" + attempt);
+              const healthResponse = await fetch(healthUrl, {
+                headers: { ...headers, "Cache-Control": "no-cache" },
+                cache: "no-store",
+                signal: AbortSignal.timeout(10000)
+              });
+              if (!healthResponse.ok) throw new Error("HTTP " + healthResponse.status);
+              health = await healthResponse.json();
+              const ready = health.status === "online" &&
+                health.service === "Jâmes AI Worker" &&
+                health.aiConfigured &&
+                health.databaseReady &&
+                health.tasksReady &&
+                health.memoriesReady &&
+                health.missionsReady &&
+                health.deviceRecoveryReady;
+              if (ready) break;
+              lastHealthError = "Health ainda não confirmou a nova versão: " + JSON.stringify({
+                status: health.status,
+                aiConfigured: health.aiConfigured,
+                databaseReady: health.databaseReady,
+                tasksReady: health.tasksReady,
+                memoriesReady: health.memoriesReady,
+                missionsReady: health.missionsReady,
+                deviceRecoveryReady: health.deviceRecoveryReady
+              });
+            } catch (error) {
+              lastHealthError = error?.message || "Falha de conexão";
+            }
+            if (attempt < 15) await new Promise(resolve => setTimeout(resolve, 2000));
           }
-          if (!health.aiConfigured) throw new Error("O Worker está online, mas a IA não está configurada.");
-          if (!health.databaseReady || !health.tasksReady || !health.memoriesReady || !health.missionsReady || !health.deviceRecoveryReady) {
-            throw new Error("O D1 não confirmou todas as tabelas necessárias: " + JSON.stringify({ databaseReady: health.databaseReady, tasksReady: health.tasksReady, memoriesReady: health.memoriesReady, missionsReady: health.missionsReady, deviceRecoveryReady: health.deviceRecoveryReady }));
+          if (!health || health.status !== "online" || health.service !== "Jâmes AI Worker" ||
+              !health.aiConfigured || !health.databaseReady || !health.tasksReady ||
+              !health.memoriesReady || !health.missionsReady || !health.deviceRecoveryReady) {
+            throw new Error("O Worker não confirmou a versão publicada após 30 segundos. " + lastHealthError);
           }
           console.log("Health check confirmado:", JSON.stringify(health));
 
