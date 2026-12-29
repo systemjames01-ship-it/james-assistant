@@ -967,7 +967,7 @@ async function planetaryMonitorApi(request, env, origin) {
     ]);
     const latestRun = runs.results?.[0] || null;
     if (latestRun) { try { latestRun.sources = JSON.parse(latestRun.sources_json || "[]"); } catch { latestRun.sources = []; } delete latestRun.sources_json; }
-    return json({ ok: true, monitor: "public_planetary_feeds", intervalMinutes: 15, latestRun,
+    return json({ ok: true, monitor: "public_planetary_feeds", intervalMinutes: 5, latestRun,
       events: (events.results || []).map(item => { try { item.details = JSON.parse(item.details_json || "{}"); } catch { item.details = {}; } delete item.details_json; return item; })
     }, 200, origin, { "Cache-Control": "no-store" });
   } catch (error) {

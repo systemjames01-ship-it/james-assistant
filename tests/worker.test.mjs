@@ -1196,7 +1196,7 @@ test("planetary monitor endpoint reads persisted events and latest scheduled cyc
   const response = await worker.fetch(new Request("https://worker.test/?action=planetary-monitor"), { DB: db });
   const body = await response.json();
   assert.equal(response.status, 200);
-  assert.equal(body.intervalMinutes, 15);
+  assert.equal(body.intervalMinutes, 5);
   assert.equal(body.latestRun.status, "ok");
   assert.equal(body.events[0].details.magnitude, 4.2);
 });
