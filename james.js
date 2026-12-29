@@ -385,6 +385,41 @@ async function send(t,files=[]){
       return;
     }
     const commandText=t.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+    const openCommand=attachments.length===0&&/^(?:james[, ]*)?(?:abra|abrir|acessar|acesse|mostre|mostrar|ir para|inicie|iniciar|ative|ativar)\\s+(?:o |a |os |as )?(nucleo|chat|conversa|pesquisa(?: na web)?|web|gerador de imagem|criacao de imagem|imagem|arquivos|anexos|voz|microfone|camera|visao|webcams?|cameras publicas|seguranca|emergencia|dispositivos|sensores|memoria|tarefas|lembretes|espaco pessoal|laboratorio|lab|configuracoes|contatos do ibama|contatos ambientais)\\b/.exec(commandText);
+    if(openCommand){
+      const target=openCommand[1];
+      const routes=[
+        [/^(nucleo|chat|conversa)$/, "chat"],
+        [/^(pesquisa(?: na web)?|web)$/, "search"],
+        [/^(gerador de imagem|criacao de imagem|imagem)$/, "image"],
+        [/^(arquivos|anexos)$/, "attach"],
+        [/^(voz|microfone)$/, "voice"],
+        [/^(camera|visao)$/, "vision"],
+        [/^(webcams?|cameras publicas)$/, "webcams"],
+        [/^(seguranca|emergencia)$/, "safety"],
+        [/^(dispositivos|sensores)$/, "device"],
+        [/^memoria$/, "memory"],
+        [/^(tarefas|lembretes)$/, "tasks"],
+        [/^espaco pessoal$/, "space"],
+        [/^(laboratorio|lab)$/, "lab"],
+        [/^configuracoes$/, "control"],
+        [/^(contatos do ibama|contatos ambientais)$/, "safety"]
+      ];
+      const route=routes.find(([pattern])=>pattern.test(target))?.[1];
+      if(route==="webcams")await openWebcamsPanel();
+      else if(route==="safety"||route==="device"||route==="memory"||route==="tasks"||route==="space"||route==="lab"||route==="control"||route==="chat"||route==="search"||route==="image"||route==="attach"||route==="voice"||route==="vision")window.JamesDesktop?.open(route);
+      typing.remove();
+      add("Comando executado: abrindo "+target+".","bot");
+      $("#liveText").textContent="Comando de interface executado.";
+      return;
+    }
+    const imageCreationIntent=attachments.length===0&&/^(?:james[, ]*)?(?:crie|criar|gere|gerar|desenhe|desenhar|produza|produzir)\\s+(?:uma? )?(?:imagem|ilustracao|arte|foto)\\b/.test(commandText);
+    if(imageCreationIntent){
+      typing.remove();busy=false;
+      await generateImage(t,files,true);
+      return;
+    }
+
     const ibamaContactsIntent=attachments.length===0&&/\b(contatos?|telefone|telefones|email|e-mail|endereco|falar|contatar|contato)\b/.test(commandText)&&/\b(ibama|inema|meio ambiente)\b/.test(commandText);
     if(ibamaContactsIntent){
       typing.remove();
@@ -570,7 +605,7 @@ function appendGeneratedImage(data,text){
   const link=document.createElement("a");link.href=img.src;link.download="james-imagem-gerada."+((data.mimeType||"image/png").includes("jpeg")?"jpg":"png");link.textContent="BAIXAR IMAGEM ↧";wrap.appendChild(link);
   msgs.appendChild(wrap);msgs.scrollTop=msgs.scrollHeight;
 }
-async function generateImage(prompt,files=[]){
+async function generateImage(prompt,files=[],alreadyAdded=false){
   prompt=String(prompt||"").trim();if(!prompt&&files.length)prompt="Crie uma versão visual aprimorada da imagem anexada, preservando o assunto principal.";if(!prompt){$("#input").focus();return}
   if(files.length>3){add("Envie no máximo três imagens por vez.");return}
   if(files.some(file=>{const mime=file.type||"";return !["image/jpeg","image/png","image/webp"].includes(mime)||file.size>5*1024*1024})){add("Use imagens JPG, PNG ou WebP de até 5 MB cada.");return}
