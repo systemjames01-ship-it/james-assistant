@@ -179,7 +179,7 @@ function ensureAutonomyPanel(){
     if(!objective){output.textContent="Descreva o objetivo da missão.";return}
     button.disabled=true;button.textContent="EXECUTANDO…";output.textContent="Planejando etapas e verificando ferramentas disponíveis.";
     try{
-      const response=await fetch(API+"?action=mission",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({sessionId:session,objective}),cache:"no-store"});
+      const response=await fetch(API+"?action=mission",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({sessionId:session,objective,taskOnly:true}),cache:"no-store"});
       const data=await response.json().catch(()=>({}));
       if(!response.ok)throw new Error(data.message||data.errorCode||"A missão não pôde ser concluída.");
       output.textContent="Missão "+data.missionId+" · "+data.status+" · "+(data.results||[]).length+" etapa(s) verificadas.\n"+(data.results||[]).map(item=>item.tool+"\n"+JSON.stringify(item.result??item.error,null,2)).join("\n\n");
@@ -389,6 +389,28 @@ async function send(t,files=[]){
       typing.remove();add(localReply,"bot");
       $("#latency").textContent="RESPOSTA LOCAL · "+Math.round(performance.now()-started)+"ms";
       $("#liveText").textContent="Telemetria local consultada.";
+      return;
+    }
+    const reminderText=t.normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase();
+    const reminderIntent=attachments.length===0&&/\\b(me lembre|me lembra|lembre[- ]me|crie (?:um )?lembrete|agende (?:um )?lembrete|quero que voce me lembre|nao me deixe esquecer|registre uma tarefa)\\b/.test(reminderText);
+    if(reminderIntent){
+      const timezone=Intl.DateTimeFormat().resolvedOptions().timeZone||"UTC";
+      const temporalContext="Referência temporal do aparelho: "+new Date().toLocaleString("pt-BR")+"; fuso: "+timezone+"; instante ISO: "+new Date().toISOString()+".";
+      const objective="Registre exatamente uma tarefa/lembrete para o proprietário usando a ferramenta create_task. Pedido literal: "+t+". "+temporalContext+" Se o pedido trouxer data e horário explícitos, converta para dueAt ISO 8601 com o fuso local informado. Se faltar horário ou a data for ambígua, crie a tarefa sem prazo; não invente data nem horário. Não execute outras ações.";
+      const missionResponse=await fetch(API+"?action=mission",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({sessionId:session,objective}),cache:"no-store"});
+      const missionData=await missionResponse.json().catch(()=>({}));
+      const createdTask=(missionData.results||[]).find(item=>item.tool==="create_task"&&item.ok);
+      typing.remove();
+      if(!missionResponse.ok||!createdTask){
+        add("Não consegui registrar o lembrete. "+(missionData.message||missionData.errorCode||"O núcleo de tarefas não confirmou a criação. Nenhum lembrete foi confirmado."),"bot");
+        $("#liveText").textContent="Registro do lembrete não confirmado.";
+        return;
+      }
+      const dueLabel=createdTask.dueAt?" para "+new Date(createdTask.dueAt).toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"}):" sem data e horário definidos";
+      add("Lembrete registrado: "+(createdTask.title||t.replace(/^.*?\\b(?:de|para)\\s+/i,""))+dueLabel+"."+(createdTask.dueAt?" Vou avisar quando estiver próximo do prazo, conforme as permissões e o estado do aplicativo.":" Informe um dia e horário se quiser que eu programe um alerta de vencimento."),"bot");
+      $("#latency").textContent="MISSÃO REGISTRADA · "+Math.round(performance.now()-started)+"ms";
+      $("#liveText").textContent="Lembrete salvo na memória persistente.";
+      if($("#taskList"))refreshTasks().catch(()=>{});
       return;
     }
     let r=null, lastError=null;

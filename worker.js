@@ -629,9 +629,9 @@ async function persistMission(db, missionId, sessionId, status, plan, results, e
   ).bind(status, JSON.stringify(plan || []), JSON.stringify(results || []), error ? String(error).slice(0, 500) : null, missionId, sessionId).run();
 }
 
-async function planMission(env, objective) {
+async function planMission(env, objective, taskOnly = false) {
   if (!env.GEMINI_API_KEY) throw new Error("NO_API_KEY");
-  const availableTools = ["diagnose", "public_data", ...(env.BROWSER?.quickAction ? ["web_search"] : []), ...(env.DB ? ["create_task"] : [])];
+  const availableTools = taskOnly ? (env.DB ? ["create_task"] : []) : ["diagnose", "public_data", ...(env.BROWSER?.quickAction ? ["web_search"] : []), ...(env.DB ? ["create_task"] : [])];
   const prompt = [
     "Planeje uma tarefa usando SOMENTE as ferramentas disponíveis nesta lista: " + availableTools.join(", ") + ".",
     "Retorne exclusivamente JSON válido no formato {steps:[{tool:string,input:object}]} sem markdown.",
@@ -662,9 +662,10 @@ async function planMission(env, objective) {
       const raw = packet?.candidates?.[0]?.content?.parts?.map(part => part.text || "").join("") || "";
       const parsed = JSON.parse(raw);
       if (!Array.isArray(parsed.steps)) throw new Error("INVALID_PLAN");
-      return parsed.steps.slice(0, MAX_MISSION_STEPS).filter(step =>
+      const safeSteps = parsed.steps.slice(0, MAX_MISSION_STEPS).filter(step =>
         step && availableTools.includes(step.tool) && MISSION_TOOLS.has(step.tool) && step.input && typeof step.input === "object"
       );
+      return taskOnly ? safeSteps.filter(step => step.tool === "create_task").slice(0, 1) : safeSteps;
     } catch (error) {
       failures.push(model + ":" + String(error?.message || "PLANNER_FAILED"));
     }
@@ -697,7 +698,7 @@ async function executeMissionStep(step, env, sessionId) {
     const result = await env.DB.prepare(
       "INSERT INTO james_tasks_v21 (session_id, title, details, due_at) VALUES (?, ?, ?, ?)"
     ).bind(sessionId, title, details, dueAt).run();
-    return { ok: true, tool: step.tool, taskId: result.meta?.last_row_id ?? null, dueAt };
+    return { ok: true, tool: step.tool, taskId: result.meta?.last_row_id ?? null, title, dueAt };
   }
   return { ok: false, tool: String(step.tool || "unknown"), error: "TOOL_NOT_ALLOWED" };
 }
@@ -745,7 +746,7 @@ async function handleMission(request, env, origin) {
   const results = [];
   let plan = [];
   try {
-    plan = await planMission(env, objective);
+    plan = await planMission(env, objective, body?.taskOnly === true);
     await persistMission(env.DB, missionId, sessionId, "running", plan, results);
     if (!plan.length) {
       await persistMission(env.DB, missionId, sessionId, "failed", plan, results, "NO_SUPPORTED_ACTIONS");

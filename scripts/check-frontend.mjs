@@ -33,7 +33,7 @@ if (!html.includes('data-tab="core"') || !html.includes('data-tab="chat"') ||
     !html.includes('data-room-tool="safety"') || !html.includes('data-room-tool="memory"') || !html.includes('data-room-tool="tasks"')) {
   throw new Error("A interface principal deve ter Núcleo e Chat, painel de controle e núcleo holográfico.");
 }
-if (!html.includes('james-city-monitor.css?v=1.0') || !html.includes('james-city-monitor.js?v=1.0') || !html.includes('james-command-deck.css?v=1.0') || !html.includes('james-desktop.js?v=11.0') || !html.includes('james-world.js?v=11.0') || !html.includes('james.js?v=10.6') || !html.includes('james.css?v=10.7')) {
+if (!html.includes('james-city-monitor.css?v=1.0') || !html.includes('james-city-monitor.js?v=1.0') || !html.includes('james-command-deck.css?v=1.0') || !html.includes('james-desktop.js?v=11.0') || !html.includes('james-world.js?v=11.0') || !html.includes('james.js?v=10.7') || !html.includes('james.css?v=10.7')) {
   throw new Error("As versões atuais dos módulos principais não estão referenciadas no HTML.");
 }
 for (const feature of ["function buildNeural", "function deviceLab", "navigator.geolocation", "navigator.bluetooth", "navigator.wakeLock", "getUserMedia", "deviceorientation"]) {
@@ -45,7 +45,7 @@ if (!desktopJs.includes('data-open="safety"') || desktopJs.includes("appearance"
 if (!desktopCss.includes(".device-grid") || !desktopCss.includes(".device-card")) {
   throw new Error("O laboratório prático do dispositivo foi removido.");
 }
-if (!sw.includes('const CACHE="james-v109"') || !sw.includes("james-city-monitor.css?v=1.0") || !sw.includes("james-city-monitor.js?v=1.0") || !sw.includes("james.js?v=10.6") || !sw.includes("james.css?v=10.7") || !sw.includes("james-command-deck.css?v=1.0") || !sw.includes("james-desktop.js?v=11.0") || !sw.includes("james-experience.css?v=1.0")) {
+if (!sw.includes('const CACHE="james-v110"') || !sw.includes("james-city-monitor.css?v=1.0") || !sw.includes("james-city-monitor.js?v=1.0") || !sw.includes("james.js?v=10.7") || !sw.includes("james.css?v=10.7") || !sw.includes("james-command-deck.css?v=1.0") || !sw.includes("james-desktop.js?v=11.0") || !sw.includes("james-experience.css?v=1.0")) {
   throw new Error("Service worker não está usando o cache atual ou não inclui a experiência visual do Jâmes.");
 }
 for (const feature of ["android.permission.CAMERA", "android.permission.FOREGROUND_SERVICE_CAMERA", "android.permission.WAKE_LOCK", "android.permission.ACCESS_FINE_LOCATION", "android.permission.BLUETOOTH_CONNECT", 'android:name=".JamesCameraMonitorService"', 'android:name=".JamesCameraMonitorStopReceiver"']) {
@@ -65,6 +65,7 @@ if (!cityMonitorJs.includes("MONITORAMENTO URBANO") || !cityMonitorJs.includes("
 if (!mainJs.includes("getSafetyLocation") || !mainJs.includes("navigator.geolocation")) throw new Error("Consulta de localização consentida ausente.");
 if (!mainJs.includes("function removeConversation(id)") || !mainJs.includes("function clearConversations()") || !mainJs.includes("chatClearConversations") || !mainJs.includes("if(!chat.some(item=>String(item.text||\"\").trim()))")) throw new Error("Controles de exclusão do histórico de conversas não estão completos.");
 if (!mainJs.includes("async function collectDeviceContext") || !mainJs.includes("deviceContext:await collectDeviceContext(t)") || !worker.includes("CONTEXTO ATUAL DO DISPOSITIVO") || !worker.includes("IMEI")) throw new Error("Relatório de telemetria do aparelho não está conectado ao chat com limites de acesso explícitos.");
+if (!mainJs.includes("const reminderIntent") || !mainJs.includes('action=mission') || !worker.includes('return { ok: true, tool: step.tool, taskId: result.meta?.last_row_id ?? null, title, dueAt }')) throw new Error("Criação de lembretes por linguagem natural não está conectada ao executor de tarefas.");
 if (!html.includes('id="safetyCenter"') || !html.includes('href="tel:190"') || !html.includes('href="tel:192"') || !html.includes('href="tel:193"')) throw new Error("Central de emergência ausente ou incompleta.");
 if (html.includes("HOLOGRAPHIC MANUAL CONTROL") || html.includes("SECURE <b>YES</b>")) throw new Error("Controle estético ou indicador de segurança não comprovado permaneceu na interface.");
 read("docs/PORTABLE_LAB.md");
