@@ -807,6 +807,43 @@ async function autonomyAction(request, env, origin) {
   return json({ ok:false, errorCode:"UNSUPPORTED_AUTONOMY_ACTION" },404,origin);
 }
 
+async function handleDeviceTransfer(request, env, origin) {
+  if (!env.DB) return json({ ok: false, errorCode: "D1_NOT_CONFIGURED" }, 503, origin);
+  if (request.method !== "POST") return json({ ok: false, errorCode: "METHOD_NOT_ALLOWED" }, 405, origin);
+  let body;
+  try { body = await request.json(); } catch { return json({ ok: false, errorCode: "INVALID_JSON" }, 400, origin); }
+  const operation = String(body?.operation || "");
+  try {
+    if (operation === "create") {
+      const sessionId = String(body?.sessionId || "").trim();
+      if (!SESSION_RE.test(sessionId)) return json({ ok: false, errorCode: "INVALID_SESSION" }, 400, origin);
+      const bytes = new Uint8Array(32);
+      crypto.getRandomValues(bytes);
+      const token = btoa(String.fromCharCode(...bytes)).replace(/\\+/g, "-").replace(/\\//g, "_").replace(/=+$/g, "");
+      const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token));
+      const tokenHash = [...new Uint8Array(digest)].map(value => value.toString(16).padStart(2, "0")).join("");
+      await env.DB.prepare("DELETE FROM james_session_transfers_v21 WHERE expires_at <= datetime('now') OR consumed_at IS NOT NULL").run();
+      await env.DB.prepare("INSERT INTO james_session_transfers_v21 (session_id, token_hash, expires_at) VALUES (?, ?, datetime('now', '+10 minutes'))").bind(sessionId, tokenHash).run();
+      return json({ ok: true, transferCode: token, expiresInSeconds: 600, singleUse: true }, 201, origin);
+    }
+    if (operation === "consume") {
+      const token = String(body?.transferCode || "").trim();
+      if (!/^[A-Za-z0-9_-]{40,60}$/.test(token)) return json({ ok: false, errorCode: "INVALID_TRANSFER_CODE" }, 400, origin);
+      const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token));
+      const tokenHash = [...new Uint8Array(digest)].map(value => value.toString(16).padStart(2, "0")).join("");
+      const row = await env.DB.prepare(
+        "UPDATE james_session_transfers_v21 SET consumed_at = datetime('now') WHERE token_hash = ? AND consumed_at IS NULL AND expires_at > datetime('now') RETURNING session_id"
+      ).bind(tokenHash).first();
+      if (!row?.session_id) return json({ ok: false, errorCode: "TRANSFER_EXPIRED_OR_USED" }, 410, origin);
+      return json({ ok: true, sessionId: row.session_id, paired: true }, 200, origin);
+    }
+    return json({ ok: false, errorCode: "UNSUPPORTED_OPERATION" }, 400, origin);
+  } catch (error) {
+    console.error("JAMES_DEVICE_TRANSFER_FAILED", error?.message || "unknown");
+    return json({ ok: false, errorCode: "DEVICE_TRANSFER_UNAVAILABLE" }, 503, origin);
+  }
+}
+
 async function dataApi(request, env, origin, action) {
   if (!env.DB) return json({ ok: false, errorCode: "D1_NOT_CONFIGURED" }, 503, origin);
   const url = new URL(request.url);
@@ -1226,6 +1263,7 @@ export default {
       for (const [key, value] of Object.entries(cors(origin))) headers.set(key, value);
       return new Response(result.body, { status: result.status, headers });
     }
+    if (action === "device-transfer") return handleDeviceTransfer(request, env, origin);
     if (action === "generate-image" && request.method === "POST") return handleImageGeneration(request, env, origin);
     if (action && ["history", "tasks", "memories", "clear"].includes(action)) {
       if (request.method !== "GET" && request.method !== "POST") return json({ ok: false, errorCode: "METHOD_NOT_ALLOWED" }, 405, origin);
