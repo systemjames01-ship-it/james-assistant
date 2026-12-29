@@ -19,6 +19,7 @@ const androidCamera = read("android/app/src/main/java/com/james/assistant/JamesC
 const androidSensors = read("android/app/src/main/java/com/james/assistant/JamesSensorMonitor.kt");
 const wrangler = read("wrangler.toml");
 
+if (!mainJs.includes("function reviewMessageDraft") || !mainJs.includes("messageReviewCancel") || !mainJs.includes("messageReviewEdit") || !mainJs.includes("messageReviewSend") || !mainJs.includes("https://falabr.cgu.gov.br/") || !mainJs.includes("COMUNICAÇÃO NÃO IDENTIFICADA")) throw new Error("Fluxo de revisão, edição e envio de mensagens não está conectado.");
 if (!mainJs.includes("ibamaContactsIntent") || !mainJs.includes("environmentalReportIntent") || !mainJs.includes("openCommand") || !mainJs.includes("imageCreationIntent") || !html.includes("environment-contacts") || !html.includes("0800 061 8080") || !html.includes("falabr.cgu.gov.br") || !html.includes("contactsWindow") || !html.includes("openContactsWindow") || !mainJs.includes("contactsWindow?.showModal()") || !mainJs.includes("mentionsFirearm") || !mainJs.includes("callContactIntent")) throw new Error("Diretório IBAMA/BA ou comandos de denúncia ambiental ausentes.");
 for (const [name, source] of [["james.js", mainJs], ["james-desktop.js", desktopJs], ["james-world.js", worldJs], ["james-city-monitor.js", cityMonitorJs]]) {
   new vm.Script(source, { filename: name });
