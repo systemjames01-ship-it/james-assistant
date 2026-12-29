@@ -142,3 +142,14 @@ button:focus-visible{outline:1px solid #bdf7ff!important;outline-offset:3px!impo
  #chat .composer-tools button{font-size:7px!important;min-height:34px!important}
 }
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
+
+@media(max-width:850px){
+ #chat .room-left{display:contents!important}
+ #chat .chat-history-panel{display:block!important;grid-column:1!important;position:relative!important;padding:8px 10px!important;border:1px solid rgba(91,211,245,.18)!important;background:rgba(0,12,20,.7)!important}
+ #chat .room-left>.room-panel-heading,
+ #chat .room-left>.room-tool,
+ #chat .room-left>.room-visual-card,
+ #chat .room-left>.room-utility-list{display:none!important}
+ #chat .room-right{display:none!important}
+ #chat .room-chat{grid-column:1!important}
+}
