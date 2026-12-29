@@ -1456,3 +1456,34 @@ test("push config generates and persists VAPID keys without exposing the private
   assert.ok(JSON.parse(storedConfig).privateKey);
   assert.equal(JSON.stringify(body).includes(JSON.parse(storedConfig).privateKey), false);
 });
+
+
+test("module registry reports capability states without exposing secrets or overstating device control", async () => {
+  const response = await worker.fetch(new Request("https://worker.test/?action=modules"), {
+    GEMINI_API_KEY: "private-test-key",
+    DB: {},
+    BROWSER: { quickAction() {} }
+  });
+  const body = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(body.ok, true);
+  assert.equal(body.registry.product, "Sistema Operacional Jâmes");
+  assert.equal(body.registry.summary.total, 12);
+  const byId = Object.fromEntries(body.registry.modules.map(item => [item.id, item]));
+  assert.equal(byId["core-intelligence"].status, "available");
+  assert.equal(byId["web-research"].status, "available");
+  assert.equal(byId["device-control"].status, "blocked");
+  assert.match(byId["device-control"].description, /depende de conectores/);
+  assert.equal(JSON.stringify(body).includes("private-test-key"), false);
+  assert.equal(response.headers.get("Cache-Control"), "no-store");
+});
+
+test("module registry marks missing providers as blocked instead of claiming readiness", async () => {
+  const response = await worker.fetch(new Request("https://worker.test/?action=modules"), {});
+  const body = await response.json();
+  const byId = Object.fromEntries(body.registry.modules.map(item => [item.id, item]));
+  assert.equal(byId["core-intelligence"].status, "blocked");
+  assert.equal(byId["web-research"].status, "blocked");
+  assert.equal(byId["device-control"].status, "blocked");
+  assert.equal(byId["public-intelligence"].status, "available");
+});
