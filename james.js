@@ -436,19 +436,27 @@ async function localBatteryReply(message){
 }
 async function send(t,files=[]){
   t=String(t||"").trim(); if((!t&&!files.length)||busy)return;
-  const pushTestIntent=files.length===0&&!imageMode&&/\b(notifica[cç][aã]o|alerta)\b/i.test(t)&&/\b(teste|testar|de teste)\b/i.test(t);
+  const normalizedPushText=t.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+  const pushTestIntent=files.length===0&&!imageMode&&/\b(notificacao|alerta)\b/.test(normalizedPushText)&&/\b(teste|testar)\b/.test(normalizedPushText);
   if(pushTestIntent){
-    add(t,"user");busy=true;
-    const sendButton=$("#form button");if(sendButton)sendButton.disabled=true;
+    busy=true;
+    const sendButton=$("#form button"),status=$("#jamesPushStatus");
+    if(sendButton)sendButton.disabled=true;
+    if(status)status.textContent="Preparando a notificação de teste do Android…";
     try{
-      if(!window.JamesPush?.enable)throw new Error("O módulo de notificações ainda não carregou. Atualize a página e tente novamente.");
+      if(!window.JamesPush?.enable)throw new Error("O módulo de notificações ainda não carregou. Atualize a página.");
       const result=await window.JamesPush.enable();
-      add(result.ok
-        ?(result.testNotificationAccepted?"Permissão concedida. Enviei a notificação de teste ao serviço do Android. Ela deve aparecer na barra de notificações, junto com as notificações dos outros aplicativos.":"O celular foi registrado, mas o serviço não confirmou o envio do teste.")
-        :"Não consegui ativar a notificação: "+result.message,"bot");
-      $("#liveText").textContent=result.ok?"Teste de notificação solicitado.":"Ativação de notificações não concluída.";
-    }catch(error){add("Não consegui ativar a notificação: "+error.message,"bot")}
-    finally{busy=false;if(sendButton)sendButton.disabled=false;window.JamesWorkspace?.persist()}
+      if(status)status.textContent=result.ok
+        ?(result.testNotificationAccepted?"Teste enviado ao serviço de notificações do Android. Confira a barra de notificações.":"Celular registrado, mas o serviço não confirmou o envio do teste.")
+        :"Não foi possível ativar: "+result.message;
+      $("#liveText").textContent=result.ok?"Notificação de teste solicitada.":"Ativação de notificações não concluída.";
+    }catch(error){
+      if(status)status.textContent="Falha no teste: "+error.message;
+      $("#liveText").textContent="Falha ao solicitar a notificação de teste.";
+    }finally{
+      busy=false;
+      if(sendButton)sendButton.disabled=false;
+    }
     return;
   }
 
