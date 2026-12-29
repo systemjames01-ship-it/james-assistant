@@ -15,6 +15,27 @@
 <link rel="stylesheet" href="james-command-deck.css?v=1.0">
 
 <title>Jâmes — Holographic Interface</title>
+<style>
+.environment-contacts{margin:18px 0 12px;padding:16px;border:1px solid rgba(91,220,255,.24);border-radius:12px;background:rgba(4,30,46,.48)}
+.environment-contacts h4{margin:0 0 12px;color:#9beeff;letter-spacing:.12em;font-size:.78rem}
+.environment-contacts p{margin:0;padding:10px 0;border-top:1px solid rgba(110,210,240,.12);font-size:.86rem;line-height:1.55}
+.environment-contacts a{color:#9beeff;text-decoration:underline;text-underline-offset:3px}
+.environment-contacts small{display:block;margin-top:10px;color:#a6bdc8;line-height:1.5}
+</style>
+<style>
+.james-contacts-dialog{width:min(720px,calc(100% - 24px));max-height:84dvh;overflow:auto;padding:18px;border:1px solid rgba(91,220,255,.36);border-radius:18px;background:#061824;color:#e7faff;box-shadow:0 0 45px rgba(30,180,240,.2)}
+.james-contacts-dialog::backdrop{background:rgba(0,8,15,.78);backdrop-filter:blur(5px)}
+.contacts-window-head{display:flex;justify-content:space-between;align-items:center;gap:12px;position:sticky;top:-18px;padding:8px 0 14px;background:#061824;border-bottom:1px solid rgba(91,220,255,.2)}
+.contacts-window-head small,.contact-group h4{color:#83e7ff;letter-spacing:.12em;font-size:.72rem}
+.contacts-window-head h3{margin:5px 0;font-size:1.2rem}
+.contacts-window-head button{border:1px solid rgba(91,220,255,.4);background:transparent;color:#bdefff;border-radius:8px;padding:9px}
+.contacts-intro,.contacts-footnote{color:#abc4d0;font-size:.82rem;line-height:1.5}
+.contact-group{margin-top:18px}.contact-group h4{margin:0 0 8px}
+.contact-group article{padding:12px 0;border-top:1px solid rgba(110,210,240,.15);display:grid;gap:5px}
+.contact-group article span{font-size:.82rem;color:#b7cbd4;line-height:1.45}
+.contact-group article div{display:flex;gap:14px;flex-wrap:wrap;margin-top:4px}
+.contact-group a{font-size:.76rem;color:#8deaff;text-decoration:underline;text-underline-offset:3px}
+</style>
 </head>
 <body>
 <div class="space"></div>
@@ -205,6 +226,24 @@
           <a class="emergency-link" href="tel:192"><b>192</b><span>SAMU</span></a>
           <a class="emergency-link" href="tel:193"><b>193</b><span>Bombeiros</span></a>
         </div>
+        <button id="openContactsWindow" class="wide-button" type="button">ABRIR DIRETÓRIO DE CONTATOS IMPORTANTES</button>
+        <dialog id="contactsWindow" class="james-contacts-dialog" aria-labelledby="contactsWindowTitle">
+          <div class="contacts-window-head"><div><small>JÂMES · CENTRAL DE CONTATOS</small><h3 id="contactsWindowTitle">Contatos importantes</h3></div><button id="closeContactsWindow" type="button" aria-label="Fechar janela">FECHAR ✕</button></div>
+          <p class="contacts-intro">Peça ao Jâmes para localizar um contato ou abrir o canal adequado. Para chamadas, o aparelho ainda solicitará sua confirmação.</p>
+          <section class="contact-group"><h4>MEIO AMBIENTE · BAHIA</h4>
+            <article><b>IBAMA · Linha Verde</b><span>Denúncias ambientais nacionais · seg–sex, 7h–19h</span><div><a href="tel:08000618080">LIGAR 0800 061 8080</a><a href="https://falabr.cgu.gov.br/" target="_blank" rel="noopener noreferrer">Fala.BR · denúncia sem identificação ↗</a></div></article>
+            <article><b>IBAMA · Superintendência Bahia</b><span>(71) 3190-8635 · supes.ba@ibama.gov.br</span><div><a href="tel:+557131908635">LIGAR</a><a href="mailto:supes.ba@ibama.gov.br">E-MAIL</a></div></article>
+            <article><b>IBAMA · Ditec / fiscalização</b><span>(71) 3190-1683 · 3190-1752 · 3190-1781 · ditec.ba@ibama.gov.br</span><div><a href="tel:+557131901683">LIGAR</a><a href="mailto:ditec.ba@ibama.gov.br">E-MAIL</a></div></article>
+            <article><b>IBAMA · CETAS Salvador</b><span>(71) 3190-8632 · cetas.ba@ibama.gov.br</span><div><a href="tel:+557131908632">LIGAR</a><a href="mailto:cetas.ba@ibama.gov.br">E-MAIL</a></div></article>
+            <article><b>IBAMA · CETAS Porto Seguro</b><span>(73) 3191-4448 · cetas.portoseguro.ba@ibama.gov.br</span><div><a href="tel:+557331914448">LIGAR</a><a href="mailto:cetas.portoseguro.ba@ibama.gov.br">E-MAIL</a></div></article>
+            <article><b>INEMA · Disque Denúncia</b><span>Denúncia ambiental anônima · 0800 071 1400 · denuncia@inema.ba.gov.br</span><div><a href="tel:08000711400">LIGAR 0800 071 1400</a><a href="mailto:denuncia@inema.ba.gov.br">E-MAIL</a></div></article>
+          </section>
+          <section class="contact-group"><h4>SEGURANÇA PÚBLICA · BAHIA</h4>
+            <article><b>Disque Denúncia · Polícia Civil</b><span>181 · denúncia anônima, 24 horas · inclusive porte ilegal de armas</span><div><a href="tel:181">LIGAR 181</a><a href="https://disquedenuncia.ssp.ba.gov.br/" target="_blank" rel="noopener noreferrer">DENÚNCIA ONLINE ↗</a></div></article>
+            <article><b>Polícia Militar · emergência</b><span>190 · situação de risco ou crime em andamento</span><div><a href="tel:190">LIGAR 190</a></div></article>
+          </section>
+          <small class="contacts-footnote">O Jâmes pode preparar o relato e abrir o canal correto, mas não pode garantir atendimento, realizar uma chamada telefônica silenciosa nem confirmar protocolo sem retorno oficial. Não confronte suspeitos. Informe fatos observados, sem apresentar suspeitas como fatos comprovados.</small>
+        </dialog>
         <button id="getSafetyLocation" class="wide-button" type="button">OBTER LOCALIZAÇÃO PARA COMPARTILHAR</button>
         <p id="safetyLocationStatus" class="data-status">A localização só será consultada após seu toque e autorização do navegador.</p>
         <p class="safety-limit">Limite atual: o Jâmes não identifica ameaças, não chama autoridades automaticamente e não garante proteção. O monitor de câmera Android é experimental e detecta apenas mudanças visuais simples.</p>
@@ -251,7 +290,7 @@
 <link rel="stylesheet" href="home-security-ui.css?v=1.0">
 <link rel="stylesheet" href="james-experience.css?v=1.0">
 <link rel="stylesheet" href="james-city-monitor.css?v=1.0">
-<script src="james.js?v=10.7"></script>
+<script src="james.js?v=10.8"></script>
 <script src="james-city-monitor.js?v=1.0"></script>
 
 <script src="james-desktop.js?v=11.0"></script>

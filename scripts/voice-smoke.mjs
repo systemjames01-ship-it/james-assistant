@@ -87,8 +87,9 @@ try {
 
   await page.locator("#safetyCenter").waitFor({ state: "attached" });
   for (const number of ["190", "192", "193"]) {
-    if (await page.locator(`a[href="tel:${number}"]`).count() !== 1) throw new Error("Atalho de emergência ausente: " + number);
+    if (await page.locator(`.emergency-grid a[href="tel:${number}"]`).count() !== 1) throw new Error("Atalho de emergência ausente: " + number);
   }
+  if (await page.locator("#openContactsWindow").count() !== 1 || await page.locator("#contactsWindow").count() !== 1) throw new Error("Janela de contatos importantes ausente.");
   if (await page.locator("[data-open=appearance]").count()) throw new Error("O editor de aparência não foi removido.");
   if (await page.locator("[data-room-tool=safety]").count() !== 1) throw new Error("O atalho de emergência não está no painel orbital.");
 

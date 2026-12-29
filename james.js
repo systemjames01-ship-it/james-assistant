@@ -384,6 +384,78 @@ async function send(t,files=[]){
       $("#liveText").textContent="Busca de câmeras concluída.";
       return;
     }
+    const commandText=t.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+    const openCommand=attachments.length===0&&/^(?:james[, ]*)?(?:abra|abrir|acessar|acesse|mostre|mostrar|ir para|inicie|iniciar|ative|ativar)\s+(?:o |a |os |as )?(nucleo|chat|conversa|pesquisa(?: na web)?|web|gerador de imagem|criacao de imagem|imagem|arquivos|anexos|voz|microfone|camera|visao|webcams?|cameras publicas|seguranca|emergencia|dispositivos|sensores|memoria|tarefas|lembretes|espaco pessoal|laboratorio|lab|configuracoes|contatos do ibama|contatos ambientais|contatos importantes|agenda de contatos)\b/.exec(commandText);
+    if(openCommand){
+      const target=openCommand[1];
+      const routes=[
+        [/^(nucleo|chat|conversa)$/, "chat"],
+        [/^(pesquisa(?: na web)?|web)$/, "search"],
+        [/^(gerador de imagem|criacao de imagem|imagem)$/, "image"],
+        [/^(arquivos|anexos)$/, "attach"],
+        [/^(voz|microfone)$/, "voice"],
+        [/^(camera|visao)$/, "vision"],
+        [/^(webcams?|cameras publicas)$/, "webcams"],
+        [/^(seguranca|emergencia)$/, "safety"],
+        [/^(dispositivos|sensores)$/, "device"],
+        [/^memoria$/, "memory"],
+        [/^(tarefas|lembretes)$/, "tasks"],
+        [/^espaco pessoal$/, "space"],
+        [/^(laboratorio|lab)$/, "lab"],
+        [/^configuracoes$/, "control"],
+        [/^(contatos do ibama|contatos ambientais|contatos importantes|agenda de contatos)$/, "contacts"]
+      ];
+      const route=routes.find(([pattern])=>pattern.test(target))?.[1];
+      if(route==="webcams")await openWebcamsPanel();
+      else if(route==="contacts")contactsWindow?.showModal();
+      else if(route==="safety"||route==="device"||route==="memory"||route==="tasks"||route==="space"||route==="lab"||route==="control"||route==="chat"||route==="search"||route==="image"||route==="attach"||route==="voice"||route==="vision")window.JamesDesktop?.open(route);
+      typing.remove();
+      add("Comando executado: abrindo "+target+".","bot");
+      $("#liveText").textContent="Comando de interface executado.";
+      return;
+    }
+    const callContactIntent=attachments.length===0&&/\b(ligue|ligar|telefone|telefonar|chame)\b/.test(commandText)&&/\b(ibama|inema)\b/.test(commandText);
+    if(callContactIntent&&!environmentalReportIntent){
+      typing.remove();contactsWindow?.showModal();
+      add("Abrindo os contatos oficiais. Escolha o canal e toque em **LIGAR**; o Android abrirá o discador para você confirmar a chamada. Não consigo falar por você nem iniciar uma ligação silenciosa pelo navegador.","bot");
+      $("#liveText").textContent="Diretório de contatos aberto.";
+      return;
+    }
+    const imageCreationIntent=attachments.length===0&&/^(?:james[, ]*)?(?:crie|criar|gere|gerar|desenhe|desenhar|produza|produzir)\s+(?:uma? )?(?:imagem|ilustracao|arte|foto)\b/.test(commandText);
+    if(imageCreationIntent){
+      typing.remove();busy=false;
+      await generateImage(t,files,true);
+      return;
+    }
+
+    const ibamaContactsIntent=attachments.length===0&&/\b(contatos?|telefone|telefones|email|e-mail|endereco|falar|contatar|contato)\b/.test(commandText)&&/\b(ibama|inema|meio ambiente)\b/.test(commandText);
+    if(ibamaContactsIntent){
+      typing.remove();
+      add("CONTATOS OFICIAIS · IBAMA / BAHIA\n\n**IBAMA — Linha Verde (denúncias e orientação)**\n0800 061 8080 · ligação gratuita · segunda a sexta, 7h às 19h.\n[Fala.BR — registrar denúncia ou comunicação sem identificação](https://falabr.cgu.gov.br/)\n\n**Superintendência do IBAMA na Bahia — Salvador**\nTelefone: (71) 3190-8635\nE-mail: supes.ba@ibama.gov.br\nEndereço: 1ª Avenida, 160, 1º andar, Centro Administrativo da Bahia, Salvador/BA.\nHorário: 8h às 12h e 13h às 17h.\n\n**Área técnica / fiscalização (Ditec / Dipam)**\nDitec: (71) 3190-1683, 3190-1752 ou 3190-1781 · ditec.ba@ibama.gov.br\nDipam: (71) 3190-1683, 3190-1690 ou 3190-1670 · difis.ba@ibama.gov.br\n\n**Resgate e triagem de animais silvestres**\nCetas Salvador: (71) 3190-8632 · cetas.ba@ibama.gov.br\nCetas Porto Seguro: (73) 3191-4448 · cetas.portoseguro.ba@ibama.gov.br\n\n**Órgão ambiental estadual — INEMA**\nDisque Denúncia: 0800 071 1400 · denuncia@inema.ba.gov.br. O governo estadual também divulgou canal temporário (71) 3510-0607; confirme disponibilidade antes de depender dele.\n\nOs contatos são canais oficiais publicados pelos órgãos; horários e disponibilidade podem mudar. Para emergência em andamento, use também o serviço público de emergência adequado.","bot");
+      $("#liveText").textContent="Diretório oficial de contatos ambientais exibido.";
+      return;
+    }
+    const environmentalReportIntent=attachments.length===0&&/\b(denuncie|denunciar|denuncia|comunicar crime|registrar ocorrencia|faca uma denuncia|fazer uma denuncia)\b/.test(commandText)&&/\b(ambiental|ibama|inema|desmatamento|queimada|poluicao|trafico de animais|maus tratos|caca ilegal|pesca ilegal|crime contra animais|espingarda|arma de fogo|tiros)\b/.test(commandText);
+    if(environmentalReportIntent){
+      const mentionsFirearm=/\b(espingarda|arma de fogo|armado|disparos|tiros|porte ilegal)\b/.test(commandText);
+      const asksCall=/\b(ligue|ligar|telefonar|telefone|chame)\b/.test(commandText);
+      const localityMatch=t.match(/\b(?:na localidade|na comunidade|no povoado|no distrito|na fazenda|no sitio|no sítio|em)\s+([^,.;]+?)(?=\s+(?:feito|realizado|praticado)\s+por\b|[,.;]|$)/i);
+      const locality=localityMatch?.[1]?.trim();
+      const suspectMatch=t.match(/\b(?:feito|realizado|praticado)\s+por\s+([^,.;]+)/i);
+      const reportedName=suspectMatch?.[1]?.trim();
+      const asksAnonymous=/\b(anonima|anonimo|sem me identificar|sem identificacao)\b/.test(commandText);
+      typing.remove();
+      if(asksCall||/\b(contatos do ibama|contatos ambientais|contatos importantes)\b/.test(commandText))contactsWindow?.showModal();
+      const channels=mentionsFirearm
+        ?"**Arma de fogo / espingarda:** o canal adequado para denúncia anônima de crime e porte ilegal de arma na Bahia é o Disque Denúncia 181, com atendimento 24 horas. Se houver ameaça ou disparos acontecendo agora, afaste-se e ligue 190.\n\n**Desmatamento:** encaminhe também ao IBAMA (Linha Verde 0800 061 8080, seg–sex, 7h–19h) ou ao INEMA (0800 071 1400 / denuncia@inema.ba.gov.br), que informa aceitar denúncias anônimas."
+        :"**Desmatamento:** IBAMA (Linha Verde 0800 061 8080, seg–sex, 7h–19h; Fala.BR aceita comunicação sem identificação) e INEMA Bahia (0800 071 1400 / denuncia@inema.ba.gov.br; canal estadual informa aceitar denúncias anônimas).";
+      const next=locality
+        ?"Recebi a localidade informada: **"+locality+"**."+(reportedName?" O nome mencionado será descrito apenas como **pessoa apontada para averiguação**, sem afirmar responsabilidade comprovada.":"")+" Para montar um relato útil, diga quando ocorreu (data ou período) e se a atividade está acontecendo neste momento."
+        :"Qual é o município e a localidade exata ou ponto de referência onde isso está acontecendo? Não preciso do seu nome nem dos seus dados pessoais para preparar um relato sem identificação.";
+      add("**FLUXO DE DENÚNCIA ANÔNIMA INICIADO**\n\n"+channels+"\n\n"+(asksAnonymous?"Você pediu para não se identificar. Vou manter o texto sem nome, telefone ou endereço do denunciante. ":"")+(mentionsFirearm?"Vou separar a informação sobre a espingarda do relato ambiental, para encaminhar cada fato ao órgão competente. ":"")+"Se você mencionar o nome de uma pessoa, o texto será redigido como **suspeita/informação a ser apurada**, nunca como culpa comprovada. Não confronte a pessoa nem tente obter provas colocando-se em risco.\n\n"+next+"\n\n**Importante:** posso preparar o relato e abrir os canais oficiais. O navegador não permite que eu faça uma ligação silenciosa, fale por você ou garanta que o órgão atenderá imediatamente. A chamada e o envio final dependem da confirmação no canal oficial; não direi que a denúncia foi protocolada sem confirmação.","bot");
+      $("#liveText").textContent="Fluxo assistido de denúncia anônima iniciado.";
+      return;
+    }
     const localReply=attachments.length===0?await localBatteryReply(t):null;
     if(localReply){
       typing.remove();add(localReply,"bot");
@@ -483,6 +555,10 @@ async function send(t,files=[]){
 }
 async function turnOn(){on=true;ensureAutonomyPanel();startedAt=Date.now();$("#power").classList.add("on");$("#powerText").textContent="ONLINE";$("#coreStatus").textContent="ONLINE";$("#coreMode").textContent="ACTIVE";$("#coreMessage").textContent="Interface neural iniciada. Sensores aguardando autorização.";setState("CORE / ONLINE");await resilientHealth();$("#liveText").textContent="Link neural estabelecido."; if(healthTimer)clearInterval(healthTimer); healthTimer=setInterval(()=>{if(on&&!busy){resilientHealth();proactivePulse()}},30000)}
 function turnOff(){on=false; if(healthTimer)clearInterval(healthTimer); healthTimer=null;voiceMode=false;stopListening();$("#power").classList.remove("on");$("#powerText").textContent="STANDBY";$("#coreStatus").textContent="STANDBY";$("#coreMode").textContent="DORMANT";$("#coreMessage").textContent="O núcleo está em repouso. Ligue o sistema para iniciar a interface.";setState("CORE / STANDBY");$("#per").textContent="STANDBY";if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}$("#mVoice").textContent="OFF";$("#mVision").textContent="OFF";$("#liveText").textContent="Jâmes aguardando comando.";stopSpeech()}
+const contactsWindow=$("#contactsWindow");
+$("#openContactsWindow")?.addEventListener("click",()=>contactsWindow?.showModal());
+$("#closeContactsWindow")?.addEventListener("click",()=>contactsWindow?.close());
+contactsWindow?.addEventListener("click",event=>{if(event.target===contactsWindow)contactsWindow.close()});
 const safetyLocationButton=$("#getSafetyLocation");
 if(safetyLocationButton)safetyLocationButton.addEventListener("click",()=>{
   const status=$("#safetyLocationStatus");
@@ -555,7 +631,7 @@ function appendGeneratedImage(data,text){
   const link=document.createElement("a");link.href=img.src;link.download="james-imagem-gerada."+((data.mimeType||"image/png").includes("jpeg")?"jpg":"png");link.textContent="BAIXAR IMAGEM ↧";wrap.appendChild(link);
   msgs.appendChild(wrap);msgs.scrollTop=msgs.scrollHeight;
 }
-async function generateImage(prompt,files=[]){
+async function generateImage(prompt,files=[],alreadyAdded=false){
   prompt=String(prompt||"").trim();if(!prompt&&files.length)prompt="Crie uma versão visual aprimorada da imagem anexada, preservando o assunto principal.";if(!prompt){$("#input").focus();return}
   if(files.length>3){add("Envie no máximo três imagens por vez.");return}
   if(files.some(file=>{const mime=file.type||"";return !["image/jpeg","image/png","image/webp"].includes(mime)||file.size>5*1024*1024})){add("Use imagens JPG, PNG ou WebP de até 5 MB cada.");return}
