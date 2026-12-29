@@ -406,6 +406,8 @@ class MainActivity : android.app.Activity() {
         addText(panel, "MEMÓRIA AUTORIZADA", 11f, COLOR_CYAN, true)
         addText(panel, "Memórias salvas explicitamente nesta sessão do aplicativo. Não há sincronização de conta entre dispositivos.", 11f, COLOR_MUTED, top = 6)
         addButton(panel, "ATUALIZAR MEMÓRIAS", secondary = true) { loadMemoriesInto(panel) }
+        addButton(panel, "GERAR CÓDIGO PARA OUTRO APARELHO", secondary = true) { createDeviceTransferCode() }
+        addButton(panel, "CONECTAR USANDO CÓDIGO", secondary = true) { promptDeviceTransferCode() }
         page.addView(panel)
         mountScrollable(page)
         loadMemoriesInto(panel)
@@ -759,8 +761,66 @@ class MainActivity : android.app.Activity() {
         }
     }
 
+    private fun createDeviceTransferCode() {
+        executor.execute {
+            try {
+                val payload = JSONObject().put("operation", "create").put("sessionId", sessionId)
+                val result = request(WORKER_URL + "/?action=device-transfer", "POST", payload)
+                val code = result.optString("transferCode")
+                runOnUiThread {
+                    val clipboard = getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                    clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Código de pareamento Jâmes", code))
+                    AlertDialog.Builder(this)
+                        .setTitle("CÓDIGO DE PAREAMENTO")
+                        .setMessage(code + "\\n\\nCopiado para a área de transferência. Digite-o no outro aparelho em até 10 minutos. Uso único.")
+                        .setPositiveButton("OK", null)
+                        .show()
+                }
+            } catch (error: Exception) {
+                runOnUiThread { Toast.makeText(this, "Falha ao gerar código: " + (error.message ?: "erro"), Toast.LENGTH_LONG).show() }
+            }
+        }
+    }
+
+    private fun promptDeviceTransferCode() {
+        val input = EditText(this).apply {
+            hint = "Cole o código recebido no outro aparelho"
+            setSingleLine(true)
+            setPadding(dp(14), dp(12), dp(14), dp(12))
+        }
+        AlertDialog.Builder(this)
+            .setTitle("CONECTAR DISPOSITIVO")
+            .setMessage("Este aparelho passará a usar a mesma conversa, memória e tarefas do outro dispositivo.")
+            .setView(input)
+            .setPositiveButton("CONECTAR") { _, _ ->
+                val code = input.text.toString().trim()
+                if (code.isBlank()) {
+                    Toast.makeText(this, "Informe o código de pareamento.", Toast.LENGTH_LONG).show()
+                    return@setPositiveButton
+                }
+                executor.execute {
+                    try {
+                        val payload = JSONObject().put("operation", "consume").put("transferCode", code)
+                        val result = request(WORKER_URL + "/?action=device-transfer", "POST", payload)
+                        val pairedSession = result.optString("sessionId")
+                        if (pairedSession.isBlank()) throw IOException("O servidor não retornou uma sessão válida.")
+                        sessionId = pairedSession
+                        getSharedPreferences("james_core", MODE_PRIVATE).edit().putString("session_id", sessionId).apply()
+                        runOnUiThread {
+                            if (::chatMessages.isInitialized) loadHistory()
+                            Toast.makeText(this, "Dispositivo conectado. Memórias e tarefas compartilhadas.", Toast.LENGTH_LONG).show()
+                        }
+                    } catch (error: Exception) {
+                        runOnUiThread { Toast.makeText(this, "Falha no pareamento: " + (error.message ?: "erro"), Toast.LENGTH_LONG).show() }
+                    }
+                }
+            }
+            .setNegativeButton("CANCELAR", null)
+            .show()
+    }
+
     private fun loadMemoriesInto(panel: LinearLayout) {
-        panel.removeViews(3, (panel.childCount - 3).coerceAtLeast(0))
+        panel.removeViews(5, (panel.childCount - 5).coerceAtLeast(0))
         executor.execute {
             try {
                 val result = request(WORKER_URL + "/?action=memories&sessionId=" + sessionId)
