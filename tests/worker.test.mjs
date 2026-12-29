@@ -1313,3 +1313,27 @@ test("WhatsApp send endpoint explains when Meta's 24-hour customer-service windo
     assert.match(body.error, /24 horas/);
   } finally { globalThis.fetch = originalFetch; }
 });
+
+test("push config generates and persists VAPID keys without exposing the private key", async () => {
+  let storedConfig = null;
+  const db = {
+    prepare(sql) {
+      return {
+        bind(value) {
+          return {
+            first: async () => sql.includes("SELECT config_json") && storedConfig ? { config_json: storedConfig } : null,
+            run: async () => { if (sql.includes("INSERT OR IGNORE INTO james_push_config_v21")) storedConfig = value; return { success: true }; }
+          };
+        }
+      };
+    }
+  };
+  const response = await worker.fetch(new Request("https://worker.test/?action=push-config", { headers: { Origin: origin } }), { DB: db });
+  const body = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(body.ok, true);
+  assert.match(body.publicKey, /^[A-Za-z0-9_-]{80,100}$/);
+  assert.equal(JSON.parse(storedConfig).publicKey, body.publicKey);
+  assert.ok(JSON.parse(storedConfig).privateKey);
+  assert.equal(JSON.stringify(body).includes(JSON.parse(storedConfig).privateKey), false);
+});
