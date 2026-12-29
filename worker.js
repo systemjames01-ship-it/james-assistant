@@ -18,6 +18,7 @@ const SESSION_RE = /^[a-zA-Z0-9_-]{8,80}$/;
 const WEB_SEARCH_TIMEOUT_MS = 25000;
 const MAX_WEB_CONTEXT_CHARS = 14000;
 const WEB_SEARCH_INTENT_RE = /\b(pesquis|busc|procure|procura|pesquisa|internet|web|naveg|not[ií]cias|atualizad|hoje|agora|pre[cç]o|site|sites|fontes|informa[cç][oõ]es sobre mim|quem sou eu)\b/i;
+const VISUAL_SEARCH_INTENT_RE = /\b(imagens?|fotos?|fotografias?|rua|fachada|entorno|street\s*view|vista\s+da\s+rua)\b/i;
 
 async function browserMarkdown(env, url) {
   if (!env.BROWSER?.quickAction) throw new Error("BROWSER_RUN_NOT_CONFIGURED");
@@ -57,17 +58,23 @@ function cleanWebText(value) {
     .slice(0, MAX_WEB_CONTEXT_CHARS);
 }
 
-async function webSearch(env, query) {
+async function webSearch(env, query, includeImages = false) {
   if (!env.BROWSER?.quickAction) {
     return { ok: false, errorCode: "BROWSER_RUN_NOT_CONFIGURED", sources: [], context: "" };
   }
   const q = encodeURIComponent(String(query).trim().slice(0, 500));
-  const urls = [
-    "https://www.google.com/search?q=" + q,
-    "https://www.bing.com/search?q=" + q
+  const targets = [
+    { engine: "Google", url: "https://www.google.com/search?q=" + q },
+    { engine: "Bing", url: "https://www.bing.com/search?q=" + q }
   ];
-  const searches = urls.map((url, index) =>
-    browserMarkdown(env, url).then(text => ({ engine: index === 0 ? "Google" : "Bing", text }))
+  if (includeImages) {
+    targets.push(
+      { engine: "Google Images", url: "https://www.google.com/search?tbm=isch&q=" + q },
+      { engine: "Bing Images", url: "https://www.bing.com/images/search?q=" + q }
+    );
+  }
+  const searches = targets.map(target =>
+    browserMarkdown(env, target.url).then(text => ({ engine: target.engine, text }))
   );
   let first;
   try {
@@ -349,14 +356,15 @@ async function handleChat(request, env, origin) {
   const publicDataContext = await automaticPublicDataContext(message);
   const publicDataNeedsLocation = publicDataContext.includes("nenhuma cidade/região foi identificada");
   const publicDataFailed = publicDataContext.includes("foi acionada, mas o provedor falhou");
-  const webRequested = body?.webSearch === true || (!publicDataNeedsLocation && (!publicDataContext || publicDataFailed) && WEB_SEARCH_INTENT_RE.test(message));
+  const visualSearchRequested = VISUAL_SEARCH_INTENT_RE.test(message);
+  const webRequested = body?.webSearch === true || visualSearchRequested || (!publicDataNeedsLocation && (!publicDataContext || publicDataFailed) && WEB_SEARCH_INTENT_RE.test(message));
   let webContext = "";
   let webSources = [];
   let webStatus = "not_requested";
   const webStartedAt = Date.now();
   if (webRequested) {
     try {
-      const web = await webSearch(env, message);
+      const web = await webSearch(env, message, visualSearchRequested);
       if (web.ok) {
         webContext = `\\n\\nA solicitação exige informação atual da Internet. Use somente o conteúdo abaixo como evidência externa. Não invente fontes, resultados ou fatos que não estejam presentes. Ao responder, deixe claro quando uma informação veio da pesquisa e inclua URLs visíveis encontradas nas fontes quando disponíveis.\\n${web.context}`;
         webSources = web.sources;
@@ -372,6 +380,9 @@ async function handleChat(request, env, origin) {
     }
   }
   webDurationMs = webRequested ? Date.now() - webStartedAt : 0;
+  const visualSearchContext = visualSearchRequested
+    ? "\\n\\nPESQUISA VISUAL SOLICITADA PELO USUÁRIO: além de resumir os resultados textuais encontrados, apresente links diretos para abrir imagens e a localização visual do lugar. Google Imagens: https://www.google.com/search?tbm=isch&q=" + encodeURIComponent(message) + "\\nBing Images: https://www.bing.com/images/search?q=" + encodeURIComponent(message) + "\\nGoogle Maps (pesquisar o local e abrir a camada Street View quando disponível): https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(message) + "\\nIMPORTANTE: resultados do Google Imagens e do Maps são páginas externas de consulta, não imagens capturadas por Jâmes. Não diga que exibiu uma imagem se não recebeu um arquivo de imagem. Diferencie fotos públicas, imagens históricas e transmissão ao vivo."
+    : "";
   const responseStyle = String(body?.responseStyle || "balanced");
   const styleInstruction = responseStyle === "concise" ? "\nPrefira respostas diretas e concisas, sem perder informações essenciais." : responseStyle === "detailed" ? "\nExplique com profundidade, estrutura, exemplos e etapas quando isso ajudar." : "";
   const customInstructions = String(body?.customInstructions || "").trim().slice(0, 2000);
@@ -400,6 +411,8 @@ Protocolo de situações críticas, acidentes, ameaças e conflito:
 
 Acesso a câmeras e imagens:
 - Nunca afirme ter acesso às câmeras do mundo, câmeras públicas próximas, câmeras privadas, CFTV, webcams ou imagens ao vivo sem uma fonte ou integração concreta, identificada e efetivamente conectada.
+- Pedidos para buscar fotos, imagens públicas, fachadas, ruas, mapas ou Street View são pesquisas na Internet e NÃO exigem acesso a câmeras externas. Quando houver ferramenta de busca conectada, pesquise automaticamente e apresente links visuais relevantes; não recuse alegando falta de câmeras.
+- Diferencie rigorosamente fotos públicas já publicadas, imagens de satélite, Street View (que pode estar desatualizado) e vídeo ao vivo. Nunca apresente uma foto histórica como imagem atual ou transmissão ao vivo.
 - A câmera do próprio celular/computador só pode ser usada quando a interface estiver aberta e o usuário conceder explicitamente a permissão; isso fornece a imagem capturada pelo dispositivo do usuário, não imagens de câmeras externas.
 - Câmeras cadastradas no módulo de segurança só podem ser consideradas acessíveis quando houver conexão real, autenticação válida e fluxo de imagem disponível. Cadastro de um dispositivo, por si só, não significa acesso ou monitoramento.
 - Ao perguntarem quais câmeras próximas podem ser acessadas, informe diretamente quais fontes estão realmente conectadas e quais não estão. Se nenhuma câmera externa estiver conectada, diga isso sem simular busca, visualização ou monitoramento. Nunca invente localização, nomes de câmeras, imagens ou transmissões.
@@ -410,7 +423,7 @@ Conversa natural e interação:
 - Quando o proprietário disser "fale de mim para [familiar/pessoa]", produza imediatamente uma apresentação pessoal natural, calorosa e respeitosa, dirigida à pessoa mencionada, como se estivesse falando com ela naquele momento. Use apenas fatos sustentados pela conversa e memórias disponíveis; priorize caráter, interesses, visão, realizações e projetos relevantes. Não invente traços pessoais, biografia ou sentimentos. Não pergunte o tom: escolha o tom adequado à relação.
 - Entregue o conteúdo da fala diretamente, sem começar dizendo que não possui canais externos. Se o pedido também implicar enviar mensagem, telefonar ou iniciar contato fora desta interface, deixe claro somente depois do conteúdo que isso exige uma integração externa autorizada ainda não conectada. Nunca afirme que enviou, ligou ou falou com alguém fora da interface sem execução verificável.
 - Se houver modo de voz ativo, fale a resposta naturalmente. Se não houver, responda em texto sem fingir que o áudio foi reproduzido.
-- Em diálogos cotidianos, prefira uma resposta conversacional direta e uma pergunta curta de continuidade apenas quando ela realmente fizer a conversa avançar.` + memoryContext + webContext + publicDataContext + styleInstruction + customContext + deviceContext;
+- Em diálogos cotidianos, prefira uma resposta conversacional direta e uma pergunta curta de continuidade apenas quando ela realmente fizer a conversa avançar.` + memoryContext + webContext + publicDataContext + visualSearchContext + styleInstruction + customContext + deviceContext;
   const thinkingLevel = "high";
   const providerStartedAt = Date.now();
   try {
