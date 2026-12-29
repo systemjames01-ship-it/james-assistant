@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import worker from "../worker.js";
 import { getPublicData } from "../public-data.js";
+import { runSpecialistOperation } from "../specialist-engine.js";
 // Jâmes 7.1 regression coverage: PDF input and personalized response settings.
 
 const origin = "https://systemjames01-ship-it.github.io";
@@ -1469,7 +1470,7 @@ test("module registry reports capability states without exposing secrets or over
   assert.equal(body.ok, true);
   assert.equal(body.registry.product, "Sistema Operacional Jâmes");
   assert.equal(body.registry.summary.total, 42);
-  assert.equal(body.registry.summary.planned, 30);
+  assert.equal(body.registry.summary.planned, 24);
   const byId = Object.fromEntries(body.registry.modules.map(item => [item.id, item]));
   assert.equal(byId["core-intelligence"].status, "available");
   assert.equal(byId["web-research"].status, "available");
@@ -1504,9 +1505,14 @@ test("module registry checks actual D1 tables and marks incomplete modules parti
   assert.equal(byId["home-security"].status, "blocked");
   assert.equal(byId["cross-device-access"].status, "blocked");
   assert.equal(body.registry.summary.total, 42);
-  assert.equal(body.registry.version, "capability-registry-v3");
+  assert.equal(body.registry.version, "capability-registry-v5");
   assert.equal(byId["medicine"].status, "planned");
-  assert.equal(byId["cad-3d"].status, "planned");
+  assert.equal(byId["cad-3d"].status, "partial");
+  assert.equal(byId["mathematics"].status, "available");
+  assert.equal(byId["physics-engineering"].status, "available");
+  assert.equal(byId["physics-simulation"].status, "available");
+  assert.equal(byId["robotics-simulation"].status, "available");
+  assert.equal(byId["electronics"].status, "available");
   assert.equal(byId["robotics-control"].status, "planned");
   assert.equal(byId["agi-research"].status, "planned");
   assert.equal(byId["cyber-defense"].status, "planned");
@@ -1521,4 +1527,29 @@ test("module registry marks missing providers as blocked instead of claiming rea
   assert.equal(byId["web-research"].status, "blocked");
   assert.equal(byId["device-control"].status, "blocked");
   assert.equal(byId["public-intelligence"].status, "available");
+});
+
+
+test("specialist runtime executes validated math, physics, electronics, simulation and CAD operations", async () => {
+  assert.deepEqual(runSpecialistOperation({module:"mathematics",operation:"quadratic",parameters:{a:1,b:-3,c:2}}).result.roots,[2,1]);
+  assert.equal(runSpecialistOperation({module:"physics-engineering",operation:"force",parameters:{massKg:10,accelerationMps2:2}}).result,20);
+  assert.equal(runSpecialistOperation({module:"electronics",operation:"ohms_law",parameters:{voltageV:12,resistanceOhm:6}}).result.currentA,2);
+  assert.equal(runSpecialistOperation({module:"physics-simulation",operation:"motion_simulation",parameters:{initialVelocityMps:2,accelerationMps2:1,durationS:2,steps:3}}).result[2].positionM,6);
+  const robot=runSpecialistOperation({module:"robotics-simulation",operation:"two_link_arm",parameters:{link1Mm:100,link2Mm:100,joint1Deg:0,joint2Deg:90}});
+  assert.equal(robot.result.endEffectorMm.x,100);
+  assert.equal(robot.result.endEffectorMm.y,100);
+  const cad=runSpecialistOperation({module:"cad-3d",operation:"box",parameters:{widthMm:10,depthMm:20,heightMm:30}});
+  assert.equal(cad.result.volumeMm3,6000);
+  assert.match(cad.result.source,/cube\(\[10, 20, 30\]\)/);
+  assert.throws(()=>runSpecialistOperation({module:"physics-engineering",operation:"force",parameters:{massKg:-1,accelerationMps2:2}}),/massKg/);
+});
+
+test("specialist Worker endpoint returns executable results and rejects unsupported operations", async () => {
+  const ok=await worker.fetch(new Request("https://worker.test/?action=specialist",{method:"POST",headers:{"Content-Type":"application/json",Origin:origin},body:JSON.stringify({module:"physics-engineering",operation:"kinetic_energy",parameters:{massKg:2,velocityMps:3}})}),{});
+  const result=await ok.json();
+  assert.equal(ok.status,200);
+  assert.equal(result.result,9);
+  const bad=await worker.fetch(new Request("https://worker.test/?action=specialist",{method:"POST",headers:{"Content-Type":"application/json",Origin:origin},body:JSON.stringify({module:"robotics-control",operation:"move"})}),{});
+  assert.equal(bad.status,422);
+  assert.equal((await bad.json()).ok,false);
 });

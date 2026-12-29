@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --check worker.js && node --check public-data.js && node --check james.js && node --check james-desktop.js && node --check james-world.js && node --check home-security-ui.js && node --test tests/worker.test.mjs && node scripts/check-frontend.mjs",
+    "test": "node --check worker.js && node --check specialist-engine.js && node --check public-data.js && node --check james.js && node --check james-desktop.js && node --check james-world.js && node --check home-security-ui.js && node --test tests/worker.test.mjs && node scripts/check-frontend.mjs",
     "check": "node scripts/check-frontend.mjs"
   },
   "dependencies": {

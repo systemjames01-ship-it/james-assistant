@@ -2,6 +2,7 @@ import { handleHomeSecurity } from "./home-security.js";
 import { getPublicData, collectPlanetaryMonitoring } from "./public-data.js";
 import { generateVapidKeys } from "@mmmike/web-push/vapid";
 import { sendPushNotification } from "@mmmike/web-push/send";
+import { runSpecialistOperation, specialistOperations } from "./specialist-engine.js";
 /* Jâmes Core — text conversation gateway, versioned contract */
 /* Production deploy verification: 2026-12-29 / cross-device session transfer + universal platform core */
 const ORIGIN = "https://systemjames01-ship-it.github.io";
@@ -1370,7 +1371,7 @@ async function buildModuleRegistry(env) {
     "id": "physics-engineering",
     "name": "Física e engenharia",
     "domain": "science",
-    "status": "planned",
+    "status": "available",
     "requires": [
       "specialist runtime",
       "validated data or tools"
@@ -1384,7 +1385,7 @@ async function buildModuleRegistry(env) {
     "id": "mathematics",
     "name": "Matemática avançada",
     "domain": "science",
-    "status": "planned",
+    "status": "available",
     "requires": [
       "specialist runtime",
       "validated data or tools"
@@ -1538,7 +1539,7 @@ async function buildModuleRegistry(env) {
     "id": "robotics-simulation",
     "name": "Simulação robótica",
     "domain": "engineering",
-    "status": "planned",
+    "status": "available",
     "requires": [
       "specialist runtime",
       "validated data or tools"
@@ -1552,7 +1553,7 @@ async function buildModuleRegistry(env) {
     "id": "cad-3d",
     "name": "CAD e modelagem 3D",
     "domain": "engineering",
-    "status": "planned",
+    "status": "partial",
     "requires": [
       "specialist runtime",
       "validated data or tools"
@@ -1580,7 +1581,7 @@ async function buildModuleRegistry(env) {
     "id": "physics-simulation",
     "name": "Simulações físicas avançadas",
     "domain": "engineering",
-    "status": "planned",
+    "status": "available",
     "requires": [
       "specialist runtime",
       "validated data or tools"
@@ -1594,7 +1595,7 @@ async function buildModuleRegistry(env) {
     "id": "electronics",
     "name": "Eletrônica e circuitos",
     "domain": "engineering",
-    "status": "planned",
+    "status": "available",
     "requires": [
       "specialist runtime",
       "validated data or tools"
@@ -1790,7 +1791,7 @@ async function buildModuleRegistry(env) {
   modules.push(...specialistModules);
   return {
     product: "Sistema Operacional Jâmes",
-    version: "capability-registry-v3",
+    version: "capability-registry-v5",
     generatedAt: new Date().toISOString(),
     summary: {
       available: modules.filter(item => item.status === "available").length,
@@ -1818,6 +1819,12 @@ export default {
     if (action === "analyze-satellite" && request.method === "POST") return handleSatelliteAnalysis(request, env, origin);
     if ((action === "webcams" || action === "webcams-meta" || action === "webcams-place") && request.method === "GET") return handlePublicWebcams(request, env, origin);
     if (action === "modules" && request.method === "GET") return json({ ok: true, registry: await buildModuleRegistry(env) }, 200, origin, { "Cache-Control": "no-store" });
+    if (action === "specialist" && request.method === "POST") {
+      let body;
+      try { body = await request.json(); } catch { return json({ ok:false, errorCode:"INVALID_JSON" },400,origin); }
+      try { return json(runSpecialistOperation(body),200,origin,{ "Cache-Control":"no-store" }); }
+      catch (error) { return json({ ok:false, errorCode:"SPECIALIST_OPERATION_UNAVAILABLE", error:String(error?.message || "Operação inválida").slice(0,300), availableOperations:specialistOperations() },422,origin); }
+    }
     if (action === "diagnose" && request.method === "GET") return json({ ok: true, result: await autonomyDiagnose(env) }, 200, origin);
     if (action === "status" && request.method === "GET") return json({ ok: true, capabilities: autonomyCapabilities(env), status: "ready" }, 200, origin);
     if (action === "autonomy" && request.method === "POST") return autonomyAction(request, env, origin);
