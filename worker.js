@@ -58,17 +58,23 @@ function cleanWebText(value) {
     .slice(0, MAX_WEB_CONTEXT_CHARS);
 }
 
-async function webSearch(env, query) {
+async function webSearch(env, query, includeImages = false) {
   if (!env.BROWSER?.quickAction) {
     return { ok: false, errorCode: "BROWSER_RUN_NOT_CONFIGURED", sources: [], context: "" };
   }
   const q = encodeURIComponent(String(query).trim().slice(0, 500));
-  const urls = [
-    "https://www.google.com/search?q=" + q,
-    "https://www.bing.com/search?q=" + q
+  const targets = [
+    { engine: "Google", url: "https://www.google.com/search?q=" + q },
+    { engine: "Bing", url: "https://www.bing.com/search?q=" + q }
   ];
-  const searches = urls.map((url, index) =>
-    browserMarkdown(env, url).then(text => ({ engine: index === 0 ? "Google" : "Bing", text }))
+  if (includeImages) {
+    targets.push(
+      { engine: "Google Images", url: "https://www.google.com/search?tbm=isch&q=" + q },
+      { engine: "Bing Images", url: "https://www.bing.com/images/search?q=" + q }
+    );
+  }
+  const searches = targets.map(target =>
+    browserMarkdown(env, target.url).then(text => ({ engine: target.engine, text }))
   );
   let first;
   try {
@@ -358,7 +364,7 @@ async function handleChat(request, env, origin) {
   const webStartedAt = Date.now();
   if (webRequested) {
     try {
-      const web = await webSearch(env, message);
+      const web = await webSearch(env, message, visualSearchRequested);
       if (web.ok) {
         webContext = `\\n\\nA solicitação exige informação atual da Internet. Use somente o conteúdo abaixo como evidência externa. Não invente fontes, resultados ou fatos que não estejam presentes. Ao responder, deixe claro quando uma informação veio da pesquisa e inclua URLs visíveis encontradas nas fontes quando disponíveis.\\n${web.context}`;
         webSources = web.sources;
