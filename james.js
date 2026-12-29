@@ -39,6 +39,65 @@ function renderChat(){
   chat.forEach(x=>add(x.text,x.role==="user"?"user":"bot",false));
 }
 renderChat();
+let pendingMessageDraft=null;
+function ensureMessageReviewDialog(){
+  if($("#messageReviewDialog"))return;
+  const style=document.createElement("style");
+  style.id="messageReviewStyles";
+  style.textContent=`
+    #messageReviewDialog{width:min(92vw,680px);max-height:88vh;overflow:auto;border:1px solid rgba(76,190,255,.55);border-radius:18px;background:linear-gradient(145deg,#07182b,#06101e);color:#e8f7ff;padding:22px;box-shadow:0 0 38px rgba(0,164,255,.22)}
+    #messageReviewDialog::backdrop{background:rgba(0,5,14,.78);backdrop-filter:blur(5px)}
+    #messageReviewDialog h2{margin:0 0 8px;color:#9ce6ff;font-size:1.08rem;letter-spacing:.08em}
+    #messageReviewDialog .message-review-meta{color:#9bbbd0;font-size:.86rem;margin:0 0 12px}
+    #messageReviewDialog .message-review-warning{border-left:3px solid #42bfff;padding:9px 11px;background:rgba(35,143,205,.1);font-size:.82rem;line-height:1.45;margin:12px 0}
+    #messageReviewDialog textarea{box-sizing:border-box;width:100%;min-height:220px;resize:vertical;border:1px solid rgba(104,188,231,.35);border-radius:12px;background:#030c17;color:#eaf8ff;padding:13px;font:inherit;line-height:1.5}
+    #messageReviewDialog textarea:focus{outline:2px solid #43bfff}
+    #messageReviewDialog .message-review-actions{display:flex;gap:9px;justify-content:flex-end;flex-wrap:wrap;margin-top:15px}
+    #messageReviewDialog button{border:1px solid rgba(92,190,245,.5);border-radius:10px;padding:11px 16px;background:#102c43;color:#eaf8ff;font-weight:700}
+    #messageReviewDialog button[data-primary="true"]{background:#087bb8;border-color:#42c5ff}
+    #messageReviewDialog button:disabled{opacity:.55}
+  `;
+  document.head.append(style);
+  const dialog=document.createElement("dialog");
+  dialog.id="messageReviewDialog";
+  dialog.innerHTML='<h2>REVISAR MENSAGEM</h2><p class="message-review-meta" id="messageReviewRecipient"></p><textarea id="messageReviewText" aria-label="Mensagem para revisar" readonly></textarea><p class="message-review-warning" id="messageReviewPrivacy">Revise o conteúdo antes de continuar. Não inclua dados pessoais se deseja usar um canal anônimo. O canal oficial pode aplicar suas próprias regras de privacidade.</p><div class="message-review-actions"><button type="button" id="messageReviewCancel">CANCELAR</button><button type="button" id="messageReviewEdit">EDITAR</button><button type="button" id="messageReviewSend" data-primary="true">ENVIAR</button></div>';
+  document.body.append(dialog);
+  $("#messageReviewCancel").onclick=()=>{pendingMessageDraft=null;dialog.close();add("Envio cancelado. Nenhuma mensagem foi encaminhada.","bot");};
+  $("#messageReviewEdit").onclick=()=>{const field=$("#messageReviewText");field.readOnly=false;field.focus();field.setSelectionRange(field.value.length,field.value.length);};
+  $("#messageReviewSend").onclick=()=>{
+    if(!pendingMessageDraft)return;
+    const message=$("#messageReviewText").value.trim();
+    if(!message){$("#messageReviewText").focus();return;}
+    const destination=pendingMessageDraft.url;
+    const label=pendingMessageDraft.label;
+    const button=$("#messageReviewSend");
+    button.disabled=true;
+    if(destination){const link=document.createElement("a");link.href=destination;link.target="_blank";link.rel="noopener noreferrer";link.click();}
+    const finish=(message)=>{dialog.close();pendingMessageDraft=null;button.disabled=false;add(message+" **A entrega deve ser confirmada no aplicativo ou canal escolhido.**","bot");$("#liveText").textContent="A mensagem foi preparada para compartilhamento; confirme a entrega no destino.";};
+    if(destination){
+      const copied=navigator.clipboard?.writeText(message).then(()=>true).catch(()=>false)||Promise.resolve(false);
+      copied.then(ok=>finish((ok?"Mensagem copiada. ":"Não foi possível copiar automaticamente. ")+"Canal oficial aberto: "+label+". Cole o texto no formulário e conclua o envio por lá. **O Jâmes não confirmou protocolo nem envio ao órgão.**"));
+    }else if(navigator.share){
+      navigator.share({title:"Mensagem preparada pelo Jâmes",text:message}).then(()=>finish("Compartilhamento concluído pelo sistema. Verifique se o aplicativo de destino realmente enviou a mensagem.")).catch(error=>{button.disabled=false;if(error?.name==="AbortError"){$("#liveText").textContent="Compartilhamento cancelado; mensagem não enviada.";}else{navigator.clipboard?.writeText(message).then(()=>finish("Mensagem copiada para compartilhamento manual." )).catch(()=>finish("Não foi possível abrir o compartilhamento nem copiar o texto."));}});
+    }else{
+      const copied=navigator.clipboard?.writeText(message).then(()=>true).catch(()=>false)||Promise.resolve(false);
+      copied.then(ok=>finish(ok?"Mensagem copiada. Cole-a no aplicativo do destinatário e confirme o envio.":"Não foi possível copiar. Selecione e copie o texto manualmente."));
+    }
+  };
+}
+function reviewMessageDraft({label,url,text,anonymous=true}){
+  ensureMessageReviewDialog();
+  pendingMessageDraft={label,url,anonymous};
+  $("#messageReviewRecipient").textContent="DESTINATÁRIO: "+label+(anonymous?" · MODO SEM IDENTIFICAÇÃO":"");
+  $("#messageReviewText").value=text;
+  $("#messageReviewText").readOnly=true;
+  $("#messageReviewPrivacy").textContent=anonymous
+    ?"O texto não inclui nome, telefone ou endereço do comunicante. Isso não garante anonimato absoluto do aparelho ou da conexão; confira as regras do canal oficial."
+    :"Confira os dados pessoais e o destinatário antes de enviar.";
+  $("#messageReviewSend").disabled=false;
+  $("#messageReviewDialog").showModal();
+  $("#liveText").textContent="Mensagem pronta para revisão.";
+}
 function speak(t){return new Promise(resolve=>{if(!("speechSynthesis"in window)){resolve();return}speechQueue=[];speechActive=false;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang="pt-BR";u.rate=.98;u.onend=resolve;u.onerror=resolve;speechSynthesis.speak(u)})}
 function pumpSpeech(){
   if(speechActive)return;
@@ -438,24 +497,30 @@ async function send(t,files=[]){
     }
     if(environmentalReportIntent){
       const mentionsFirearm=/\b(espingarda|arma de fogo|armado|disparos|tiros|porte ilegal)\b/.test(commandText);
-      const asksCall=/\b(ligue|ligar|telefonar|telefone|chame)\b/.test(commandText);
       const localityMatch=t.match(/\b(?:na localidade|na comunidade|no povoado|no distrito|na fazenda|no sitio|no sítio|em)\s+([^,.;]+?)(?=\s+(?:feito|realizado|praticado)\s+por\b|[,.;]|$)/i);
-      const locality=localityMatch?.[1]?.trim();
+      const locality=localityMatch?.[1]?.trim()||"Não informada — completar no formulário";
       const suspectMatch=t.match(/\b(?:feito|realizado|praticado)\s+por\s+([^,.;]+)/i);
       const reportedName=suspectMatch?.[1]?.trim();
-      const asksAnonymous=/\b(anonima|anonimo|sem me identificar|sem identificacao)\b/.test(commandText);
       typing.remove();
-      if(asksCall||/\b(contatos do ibama|contatos ambientais|contatos importantes)\b/.test(commandText))contactsWindow?.showModal();
-      const channels=mentionsFirearm
-        ?"**Arma de fogo / espingarda:** o canal adequado para denúncia anônima de crime e porte ilegal de arma na Bahia é o Disque Denúncia 181, com atendimento 24 horas. Se houver ameaça ou disparos acontecendo agora, afaste-se e ligue 190.\n\n**Desmatamento:** encaminhe também ao IBAMA (Linha Verde 0800 061 8080, seg–sex, 7h–19h) ou ao INEMA (0800 071 1400 / denuncia@inema.ba.gov.br), que informa aceitar denúncias anônimas."
-        :"**Desmatamento:** IBAMA (Linha Verde 0800 061 8080, seg–sex, 7h–19h; Fala.BR aceita comunicação sem identificação) e INEMA Bahia (0800 071 1400 / denuncia@inema.ba.gov.br; canal estadual informa aceitar denúncias anônimas).";
-      const next=locality
-        ?"Recebi a localidade informada: **"+locality+"**."+(reportedName?" O nome mencionado será descrito apenas como **pessoa apontada para averiguação**, sem afirmar responsabilidade comprovada.":"")+" Para montar um relato útil, diga quando ocorreu (data ou período) e se a atividade está acontecendo neste momento."
-        :"Qual é o município e a localidade exata ou ponto de referência onde isso está acontecendo? Não preciso do seu nome nem dos seus dados pessoais para preparar um relato sem identificação.";
-      add("**FLUXO DE DENÚNCIA ANÔNIMA INICIADO**\n\n"+channels+"\n\n"+(asksAnonymous?"Você pediu para não se identificar. Vou manter o texto sem nome, telefone ou endereço do denunciante. ":"")+(mentionsFirearm?"Vou separar a informação sobre a espingarda do relato ambiental, para encaminhar cada fato ao órgão competente. ":"")+"Se você mencionar o nome de uma pessoa, o texto será redigido como **suspeita/informação a ser apurada**, nunca como culpa comprovada. Não confronte a pessoa nem tente obter provas colocando-se em risco.\n\n"+next+"\n\n**Importante:** posso preparar o relato e abrir os canais oficiais. O navegador não permite que eu faça uma ligação silenciosa, fale por você ou garanta que o órgão atenderá imediatamente. A chamada e o envio final dependem da confirmação no canal oficial; não direi que a denúncia foi protocolada sem confirmação.","bot");
-      $("#liveText").textContent="Fluxo assistido de denúncia anônima iniciado.";
+      const reportText=[
+        "COMUNICAÇÃO NÃO IDENTIFICADA — POSSÍVEL INFRAÇÃO AMBIENTAL",
+        "",
+        "Solicito a apuração de possível desmatamento na localidade informada abaixo.",
+        "Localidade: "+locality,
+        "Data ou período: Não informado — completar se souber",
+        "Descrição dos fatos: "+t,
+        reportedName?"Pessoa mencionada para averiguação: "+reportedName+" (a informação é uma suspeita a ser apurada, não uma afirmação de culpa).":"",
+        "",
+        "Peço que o órgão avalie os fatos e, se necessário, realize fiscalização no local.",
+        "Não desejo incluir dados pessoais nesta comunicação."
+      ].filter(Boolean).join("\n");
+      reviewMessageDraft({label:"IBAMA — Fala.BR (comunicação sem identificação)",url:"https://falabr.cgu.gov.br/",text:reportText,anonymous:true});
+      add("Preparei o texto para sua conferência. Você pode **Cancelar**, **Editar** ou **Enviar**. O botão Enviar abrirá o Fala.BR e copiará o texto; será necessário colá-lo e concluir o formulário oficial. "+(mentionsFirearm?"A informação sobre espingarda/arma deve ser comunicada separadamente ao Disque Denúncia 181; se houver perigo ou disparos em andamento, ligue 190. ":"")+"Não vou afirmar que foi enviado até existir confirmação do canal oficial.","bot");
       return;
     }
+    const genericMessageIntent=attachments.length===0&&/\b(escreva|redija|prepare|elabore|crie|mande|envie)\b/.test(commandText)&&/\b(mensagem|email|e-mail|sms|texto)\b/.test(commandText)&&/\b(para|ao|à|pro|pra)\b/.test(commandText);
+    const genericRecipientMatch=t.match(/\b(?:para|ao|à|pro|pra)\s+([^,.;]+)/i);
+    const genericRecipient=genericRecipientMatch?.[1]?.trim()||"destinatário escolhido no compartilhamento";
     const localReply=attachments.length===0?await localBatteryReply(t):null;
     if(localReply){
       typing.remove();add(localReply,"bot");
@@ -490,7 +555,7 @@ async function send(t,files=[]){
     // no navegador: isso acrescentava até 4,2 s antes de mostrar o erro/fallback.
     for(let attempt=0;attempt<2;attempt++){
       try{
-        r=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:t,sessionId:session,mode:"text",history,attachments,webSearch:webSearchMode,deviceContext:await collectDeviceContext(t),thinkingLevel:"high",customInstructions:localStorage.getItem("james_custom_instructions")||"",responseStyle:localStorage.getItem("james_response_style")||"balanced"}),cache:"no-store"});
+        r=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:genericMessageIntent?t+"\n\nPrepare somente o texto final da mensagem para "+genericRecipient+". Não inclua explicações, cabeçalhos de assistente ou dados pessoais do remetente. Não invente fatos; use [informação não fornecida] quando necessário. O texto será revisado pelo usuário antes de qualquer compartilhamento.":t,sessionId:session,mode:"text",history,attachments,webSearch:webSearchMode,deviceContext:await collectDeviceContext(t),thinkingLevel:"high",customInstructions:localStorage.getItem("james_custom_instructions")||"",responseStyle:localStorage.getItem("james_response_style")||"balanced"}),cache:"no-store"});
         break;
       }catch(error){
         lastError=error;
@@ -538,6 +603,7 @@ async function send(t,files=[]){
     $("#latency").textContent="1º trecho "+Math.round(firstChunkAt-started)+"ms"+(backendParts.length?" · "+backendParts.join(" · "):"")+(serverThinkingLevel?" · raciocínio "+serverThinkingLevel.toUpperCase():"")+" · total "+Math.round(performance.now()-started)+"ms";
     $("#liveText").textContent="Resposta concluída.";
     renderActions(contextActions(t));
+    if(genericMessageIntent)reviewMessageDraft({label:"Compartilhar com: "+genericRecipient,url:null,text:fullText.replace(/\\*\\*/g,""),anonymous:false});
     if(on&&speechBuffer.trim()){extractSpeechChunks(speechBuffer,true).chunks.forEach(queueSpeech);speechBuffer="";}else if(localStorage.getItem("james_speak_replies")==="true"){speak(fullText)}
   }catch(e){
     typing.remove();
