@@ -12,7 +12,7 @@ class ReminderReceiver : BroadcastReceiver() {
         val id = intent.getIntExtra("id", 1)
         context.getSharedPreferences("james_reminders", Context.MODE_PRIVATE).edit().remove(id.toString()).apply()
         val notification = Notification.Builder(context, "james_reminders")
-            .setSmallIcon(android.R.drawable.ic_dialog_info)
+            .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle("Jâmes")
             .setContentText(title)
             .setPriority(Notification.PRIORITY_HIGH)
