@@ -1129,6 +1129,41 @@ $("#pauseMode")?.addEventListener("click",()=>{
   document.body.classList.toggle("james-reduced-motion",$("#reducedMotion").checked);
   $("#assistantSettingsStatus").textContent="Preferências salvas neste dispositivo.";
  });
+ async function transferRequest(payload){
+  const response=await fetch(API+"?action=device-transfer",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload),cache:"no-store"});
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(data.errorCode||"Não foi possível parear o dispositivo (HTTP "+response.status+").");
+  return data;
+ }
+ $("#deviceShareSession")?.addEventListener("click",async()=>{
+  const status=$("#deviceTransferStatus"),button=$("#deviceShareSession");
+  button.disabled=true;status.textContent="Gerando código seguro...";
+  try{
+   const data=await transferRequest({operation:"create",sessionId:session});
+   $("#deviceTransferCode").value=data.transferCode;
+   try{await navigator.clipboard.writeText(data.transferCode);status.textContent="Código gerado e copiado. Cole-o no outro aparelho em até 10 minutos. Ele só funciona uma vez."}
+   catch{status.textContent="Código gerado. Copie-o e digite no outro aparelho em até 10 minutos. Ele só funciona uma vez."}
+  }catch(error){status.textContent="Falha: "+error.message}
+  finally{button.disabled=false}
+ });
+ $("#deviceJoinSession")?.addEventListener("click",async()=>{
+  const status=$("#deviceTransferStatus"),button=$("#deviceJoinSession"),code=$("#deviceTransferCode").value.trim();
+  if(!code){status.textContent="Cole primeiro o código gerado no outro aparelho.";return}
+  if(!window.confirm("Conectar este aparelho à conversa e às memórias do outro dispositivo? O histórico local atual será substituído nesta sessão."))return;
+  button.disabled=true;status.textContent="Validando o código e conectando...";
+  try{
+   const data=await transferRequest({operation:"consume",transferCode:code});
+   if(!data.sessionId)throw new Error("O servidor não retornou uma sessão válida.");
+   session=data.sessionId;localStorage.setItem("james_session",session);
+   const cloud=await controlRequest("history");
+   chat=(cloud.messages||[]).map(item=>({role:item.role==="model"?"model":"user",text:String(item.content||"")}));
+   localStorage.setItem(CHAT_KEY,JSON.stringify(chat));
+   $("#deviceTransferCode").value="";
+   renderChat();persist();render();health();
+   status.textContent="Dispositivo conectado. Conversas, memórias e tarefas desta sessão agora usam o mesmo núcleo compartilhado.";
+  }catch(error){status.textContent="Falha no pareamento: "+error.message}
+  finally{button.disabled=false}
+ });
  window.JamesWorkspace={newConversation:fresh,openConversation:open,persist,render};
  let queued=false;
  const observer=new MutationObserver(()=>{if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;if(!busy)persist()})});
