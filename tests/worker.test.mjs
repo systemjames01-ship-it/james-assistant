@@ -1472,10 +1472,38 @@ test("module registry reports capability states without exposing secrets or over
   const byId = Object.fromEntries(body.registry.modules.map(item => [item.id, item]));
   assert.equal(byId["core-intelligence"].status, "available");
   assert.equal(byId["web-research"].status, "available");
+  assert.equal(byId["persistent-memory"].status, "blocked");
+  assert.equal(byId["mission-executor"].status, "blocked");
   assert.equal(byId["device-control"].status, "blocked");
   assert.match(byId["device-control"].description, /depende de conectores/);
   assert.equal(JSON.stringify(body).includes("private-test-key"), false);
   assert.equal(response.headers.get("Cache-Control"), "no-store");
+});
+
+test("module registry checks actual D1 tables and marks incomplete modules partial", async () => {
+  const existing = new Set(["james_conversation_messages_v21", "james_missions_v21"]);
+  const db = {
+    prepare() {
+      return {
+        bind(name) {
+          return { first: async () => existing.has(name) ? { name } : null };
+        }
+      };
+    }
+  };
+  const response = await worker.fetch(new Request("https://worker.test/?action=modules"), {
+    GEMINI_API_KEY: "test-key",
+    DB: db
+  });
+  const body = await response.json();
+  const byId = Object.fromEntries(body.registry.modules.map(item => [item.id, item]));
+  assert.equal(response.status, 200);
+  assert.equal(byId["persistent-memory"].status, "partial");
+  assert.equal(byId["mission-executor"].status, "partial");
+  assert.equal(byId["home-security"].status, "blocked");
+  assert.equal(byId["cross-device-access"].status, "blocked");
+  assert.equal(body.registry.summary.total, 12);
+  assert.equal(body.registry.version, "capability-registry-v2");
 });
 
 test("module registry marks missing providers as blocked instead of claiming readiness", async () => {
