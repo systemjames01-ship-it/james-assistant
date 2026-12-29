@@ -736,3 +736,16 @@ body{background:radial-gradient(ellipse at 52% 38%,#0a2c42 0,#041523 34%,#02070d
     transition-duration: .01ms !important;
   }
 }
+
+
+/* Embedded public live webcam players */
+.james-webcam-live-player{
+  display:block;
+  width:100%;
+  min-height:220px;
+  aspect-ratio:16/9;
+  border:1px solid rgba(76,220,255,.32);
+  border-radius:10px;
+  background:#02070d;
+  margin:10px 0;
+}
