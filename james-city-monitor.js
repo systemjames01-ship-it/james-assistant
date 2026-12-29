@@ -32,7 +32,7 @@
     const head=make("div","james-city-camera-card-head");head.append(make("b","",item.name),make("small","",item.location));card.append(head);
     const img=make("img","james-city-camera-image");img.alt="Imagem da câmera "+item.name;img.loading="lazy";img.referrerPolicy="no-referrer";img.dataset.imageUrl=item.imageUrl;
     if(item.lastImageAt)img.dataset.lastImageAt=item.lastImageAt;
-    img.addEventListener("load",()=>{const at=new Date().toISOString();item.lastImageAt=at;item.lastStatus="ok";item.lastError="";const stamp=$ (card,".james-city-camera-stamp");if(stamp)stamp.textContent="Imagem recebida: "+formatDate(at)+" · captura atualizada";save(items);});
+    img.addEventListener("load",()=>{const at=new Date().toISOString();item.lastImageAt=at;item.lastStatus="ok";item.lastError="";const stamp=$(card,".james-city-camera-stamp");if(stamp)stamp.textContent="Imagem recebida: "+formatDate(at)+" · captura atualizada";save(items);});
     img.addEventListener("error",()=>{item.lastStatus="error";item.lastError="Imagem não carregou nesta atualização.";const stamp=$(card,".james-city-camera-stamp");if(stamp)stamp.textContent="Falha ao carregar · última imagem recebida: "+formatDate(item.lastImageAt);save(items);});
     card.append(img);
     const stamp=make("small","james-city-camera-stamp",item.lastImageAt?"Última imagem recebida: "+formatDate(item.lastImageAt):"Aguardando primeira imagem");card.append(stamp);
