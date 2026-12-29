@@ -260,7 +260,7 @@
         </div>
         <p class="home-security-note">Estado atual: inventário e fila de aprovação. Transmissão de vídeo, pareamento, monitoramento contínuo e execução física ainda não estão habilitados. Fechaduras e alarmes devem manter operação local independente.</p>
       </article>
-      <article class="control-card wide-card autonomy-card"><div class="card-top"><h3>DIAGNÓSTICO DO SISTEMA</h3><span id="autonomyState">READY</span></div><div class="autonomy-grid"><div><b id="autoLink">LINK</b><small>CONNECTION</small></div><div><b id="autoRetry">AUTO</b><small>RECOVERY</small></div><div><b id="autoFailover">3</b><small>AI ROUTES</small></div><div><b id="autoMemory">D1/LOCAL</b><small>MEMORY</small></div></div><p class="autonomy-note" id="autonomyNote">Verificações de conexão e tentativas de repetição durante solicitações; sem autorreparo de dispositivos.</p></article><article class="control-card wide-card data-manager">
+      <article class="control-card wide-card autonomy-card"><div class="card-top"><h3>DIAGNÓSTICO DO SISTEMA</h3><span id="autonomyState">READY</span></div><div class="autonomy-grid"><div><b id="autoLink">LINK</b><small>CONNECTION</small></div><div><b id="autoRetry">AUTO</b><small>RECOVERY</small></div><div><b id="autoFailover">3</b><small>AI ROUTES</small></div><div><b id="autoMemory">D1/LOCAL</b><small>MEMORY</small></div></div><p class="autonomy-note" id="autonomyNote">Verificações de conexão e tentativas de repetição durante solicitações; sem autorreparo de dispositivos.</p></article><article class="control-card wide-card data-manager"><div class="card-top"><h3>ALERTAS PROATIVOS 24H</h3><span>08 / PUSH</span></div><p class="data-status">O servidor acompanha fontes públicas e pode enviar alertas importantes mesmo com o aplicativo fechado. A disponibilidade depende do serviço de push e da permissão do Android.</p><button id="jamesPushEnable" type="button">ATIVAR ALERTAS NESTE CELULAR</button><p id="jamesPushStatus" class="data-status" role="status">Notificações ainda não foram ativadas neste dispositivo.</p></article><article class="control-card wide-card data-manager">
         <div class="card-top"><h3>TAREFAS DA SESSÃO</h3><span>06 / D1</span></div>
         <form id="taskForm" class="data-form"><input id="taskTitle" maxlength="160" placeholder="Nova tarefa para Jâmes"><input id="taskDueAt" type="datetime-local" aria-label="Prazo opcional da tarefa"><button>CRIAR TAREFA</button></form>
         <p id="taskStatus" class="data-status">Aguardando conexão com memória persistente.</p>
@@ -291,6 +291,7 @@
 <link rel="stylesheet" href="james-experience.css?v=1.0">
 <link rel="stylesheet" href="james-city-monitor.css?v=1.0">
 <script src="james.js?v=11.1"></script>
+<script src="james-push.js?v=1.0"></script>
 <script src="james-city-monitor.js?v=1.0"></script>
 
 <script src="james-desktop.js?v=11.0"></script>

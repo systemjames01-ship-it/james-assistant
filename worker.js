@@ -1,5 +1,7 @@
 import { handleHomeSecurity } from "./home-security.js";
 import { getPublicData, collectPlanetaryMonitoring } from "./public-data.js";
+import { generateVapidKeys } from "@mmmike/web-push/vapid";
+import { sendPushNotification } from "@mmmike/web-push/send";
 /* Jâmes Core — text conversation gateway, versioned contract */
 /* Production deploy verification: 2026-12-28 / natural conversation + autonomy core */
 const ORIGIN = "https://systemjames01-ship-it.github.io";
@@ -940,10 +942,87 @@ async function handleSatelliteAnalysis(request, env, origin) {
   }
 }
 
+async function loadPushConfig(env) {
+  if (!env.DB) throw new Error("PUSH_DATABASE_NOT_CONFIGURED");
+  let row = await env.DB.prepare("SELECT config_json FROM james_push_config_v21 WHERE id = 'primary'").first();
+  if (!row?.config_json) {
+    const keys = await generateVapidKeys();
+    const config = { publicKey: keys.publicKey, privateKey: keys.privateKey, subject: ORIGIN + "/" };
+    await env.DB.prepare("INSERT OR IGNORE INTO james_push_config_v21 (id, config_json) VALUES ('primary', ?)").bind(JSON.stringify(config)).run();
+    row = await env.DB.prepare("SELECT config_json FROM james_push_config_v21 WHERE id = 'primary'").first();
+  }
+  if (!row?.config_json) throw new Error("PUSH_KEY_GENERATION_FAILED");
+  return JSON.parse(row.config_json);
+}
+async function pushConfigApi(env, origin) {
+  try {
+    const config = await loadPushConfig(env);
+    return json({ ok: true, enabled: true, publicKey: config.publicKey }, 200, origin, { "Cache-Control": "no-store" });
+  } catch (error) {
+    console.error("JAMES_PUSH_CONFIG_FAILED", error?.message || "unknown");
+    return json({ ok: false, errorCode: "PUSH_NOT_CONFIGURED" }, 503, origin);
+  }
+}
+function isSupportedPushEndpoint(value) {
+  try {
+    const url = new URL(value), host = url.hostname.toLowerCase();
+    return url.protocol === "https:" && (host === "fcm.googleapis.com" || host === "updates.push.services.mozilla.com" || host.endsWith(".push.services.mozilla.com") || host.endsWith(".notify.windows.com") || host === "web.push.apple.com" || host.endsWith(".push.apple.com"));
+  } catch { return false; }
+}
+async function pushSubscribeApi(request, env, origin) {
+  if (!env.DB) return json({ ok: false, errorCode: "PUSH_DATABASE_NOT_CONFIGURED" }, 503, origin);
+  let subscription;
+  try { subscription = await request.json(); } catch { return json({ ok: false, errorCode: "INVALID_JSON" }, 400, origin); }
+  const endpoint = String(subscription?.endpoint || ""), p256dh = String(subscription?.keys?.p256dh || ""), auth = String(subscription?.keys?.auth || "");
+  if (!isSupportedPushEndpoint(endpoint) || p256dh.length < 40 || auth.length < 16) return json({ ok: false, errorCode: "INVALID_PUSH_SUBSCRIPTION" }, 400, origin);
+  try {
+    const config = await loadPushConfig(env);
+    const count = await env.DB.prepare("SELECT COUNT(*) AS total FROM james_push_subscriptions_v21").first();
+    const exists = await env.DB.prepare("SELECT endpoint FROM james_push_subscriptions_v21 WHERE endpoint = ?").bind(endpoint).first();
+    if (!exists && Number(count?.total || 0) >= 10) return json({ ok: false, errorCode: "PUSH_SUBSCRIPTION_LIMIT" }, 429, origin);
+    const normalized = { endpoint, keys: { p256dh, auth } };
+    await env.DB.prepare("INSERT INTO james_push_subscriptions_v21 (endpoint, subscription_json, created_at, updated_at) VALUES (?, ?, datetime('now'), datetime('now')) ON CONFLICT(endpoint) DO UPDATE SET subscription_json=excluded.subscription_json, updated_at=datetime('now')").bind(endpoint, JSON.stringify(normalized)).run();
+    const accepted = await sendPushNotification(normalized, { title: "Jâmes conectado", body: "Alertas proativos ativados neste dispositivo.", url: "/" }, config);
+    return json({ ok: true, subscribed: true, testNotificationAccepted: accepted === true }, 200, origin, { "Cache-Control": "no-store" });
+  } catch (error) {
+    console.error("JAMES_PUSH_SUBSCRIBE_FAILED", error?.message || "unknown");
+    return json({ ok: false, errorCode: "PUSH_SUBSCRIBE_FAILED", error: "Não foi possível registrar ou testar as notificações." }, 502, origin);
+  }
+}
+async function sendPushToOwnerDevices(env, events) {
+  if (!env.DB || !events?.length) return { sent: 0, failed: 0 };
+  const important = events.filter(item => ["high", "critical"].includes(String(item.severity).toLowerCase()));
+  if (!important.length) return { sent: 0, failed: 0 };
+  try {
+    const [config, rows] = await Promise.all([loadPushConfig(env), env.DB.prepare("SELECT endpoint, subscription_json FROM james_push_subscriptions_v21").all()]);
+    let sent = 0, failed = 0;
+    for (const row of rows.results || []) {
+      try {
+        const accepted = await sendPushNotification(JSON.parse(row.subscription_json), {
+          title: important.some(item => item.severity === "critical") ? "Jâmes · alerta crítico" : "Jâmes · novo alerta importante",
+          body: String(important[0].title || "Um novo evento importante foi detectado.").slice(0, 180),
+          url: "/"
+        }, config);
+        if (accepted === false) { await env.DB.prepare("DELETE FROM james_push_subscriptions_v21 WHERE endpoint = ?").bind(row.endpoint).run(); failed++; }
+        else sent++;
+      } catch (error) { failed++; console.error("JAMES_PUSH_DELIVERY_FAILED", error?.message || "unknown"); }
+    }
+    return { sent, failed };
+  } catch (error) {
+    console.error("JAMES_PUSH_BATCH_FAILED", error?.message || "unknown");
+    return { sent: 0, failed: important.length };
+  }
+}
+
 async function runPlanetaryMonitoring(env) {
   if (!env.DB) throw new Error("PLANETARY_DATABASE_NOT_CONFIGURED");
   const startedAt = new Date().toISOString();
   const report = await collectPlanetaryMonitoring();
+  const previouslyKnown = await Promise.all(report.events.map(async item => {
+    try { return await env.DB.prepare("SELECT event_key FROM james_planetary_events_v21 WHERE event_key = ?").bind(item.eventKey).first(); }
+    catch { return null; }
+  }));
+  const newImportantEvents = report.events.filter((item, index) => !previouslyKnown[index] && ["high", "critical"].includes(String(item.severity).toLowerCase()));
   const completedAt = new Date().toISOString();
   const successfulSources = report.sources.filter(item => item.ok).length;
   const status = successfulSources === report.sources.length ? "ok" : successfulSources ? "partial" : "failed";
@@ -954,6 +1033,7 @@ async function runPlanetaryMonitoring(env) {
     .bind(crypto.randomUUID(), startedAt, completedAt, status, JSON.stringify(report.sources), report.events.length));
   if (typeof env.DB.batch === "function") await env.DB.batch(statements);
   else await Promise.all(statements.map(statement => statement.run()));
+  if (newImportantEvents.length) await sendPushToOwnerDevices(env, newImportantEvents);
   return { ...report, status, startedAt, completedAt, eventsSeen: report.events.length };
 }
 
@@ -1120,6 +1200,8 @@ export default {
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors(origin) });
     const action = new URL(request.url).searchParams.get("action");
     if (action === "whatsapp-send") return handleWhatsAppSend(request, env, origin);
+    if (action === "push-config" && request.method === "GET") return pushConfigApi(env, origin);
+    if (action === "push-subscribe" && request.method === "POST") return pushSubscribeApi(request, env, origin);
     if (action === "planetary-monitor" && request.method === "GET") return planetaryMonitorApi(request, env, origin);
     if (action === "analyze-satellite" && request.method === "POST") return handleSatelliteAnalysis(request, env, origin);
     if ((action === "webcams" || action === "webcams-meta" || action === "webcams-place") && request.method === "GET") return handlePublicWebcams(request, env, origin);
