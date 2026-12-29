@@ -697,7 +697,7 @@ async function executeMissionStep(step, env, sessionId) {
     const result = await env.DB.prepare(
       "INSERT INTO james_tasks_v21 (session_id, title, details, due_at) VALUES (?, ?, ?, ?)"
     ).bind(sessionId, title, details, dueAt).run();
-    return { ok: true, tool: step.tool, taskId: result.meta?.last_row_id ?? null, dueAt };
+    return { ok: true, tool: step.tool, taskId: result.meta?.last_row_id ?? null, title, dueAt };
   }
   return { ok: false, tool: String(step.tool || "unknown"), error: "TOOL_NOT_ALLOWED" };
 }
