@@ -65,17 +65,19 @@ test("device session transfer creates a hashed single-use code and consumes it o
   const stored = new Map();
   const db = {
     prepare(sql) {
-      return { bind(...values) {
-        if (sql.includes("INSERT INTO james_session_transfers_v21")) return { run: async () => { stored.set(values[1], { sessionId: values[0], consumed: false }); return { meta: { changes: 1 } }; } };
-        if (sql.includes("DELETE FROM james_session_transfers_v21")) return { run: async () => ({ meta: { changes: 0 } }) };
-        if (sql.includes("UPDATE james_session_transfers_v21")) return { first: async () => {
-          const row = stored.get(values[0]);
-          if (!row || row.consumed) return null;
-          row.consumed = true;
-          return { session_id: row.sessionId };
-        }};
-        throw new Error("Unexpected SQL: " + sql);
-      }};
+      return {
+        run: async () => ({ meta: { changes: 0 } }),
+        bind(...values) {
+          if (sql.includes("INSERT INTO james_session_transfers_v21")) return { run: async () => { stored.set(values[1], { sessionId: values[0], consumed: false }); return { meta: { changes: 1 } }; } };
+          if (sql.includes("UPDATE james_session_transfers_v21")) return { first: async () => {
+            const row = stored.get(values[0]);
+            if (!row || row.consumed) return null;
+            row.consumed = true;
+            return { session_id: row.sessionId };
+          }};
+          throw new Error("Unexpected SQL: " + sql);
+        }
+      };
     }
   };
   const env = { DB: db };
