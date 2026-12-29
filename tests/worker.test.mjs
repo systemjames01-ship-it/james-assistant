@@ -11,6 +11,30 @@ const makeRequest = (body) => new Request("https://worker.test/", {
   body: JSON.stringify(body)
 });
 
+test("public webcam place search geocodes target and returns live camera data", async () => {
+  const originalFetch=globalThis.fetch;
+  const requested=[];
+  globalThis.fetch=async (url,options={})=>{
+    const target=String(url);requested.push({target,options});
+    if(target.includes("nominatim.openstreetmap.org"))return new Response(JSON.stringify([{lat:"-23.55",lon:"-46.63",display_name:"Supermercado Maneiro, Taubaté, São Paulo, Brasil"}]),{status:200,headers:{"Content-Type":"application/json"}});
+    if(target.includes("api.windy.com/webcams/api/v3/webcams?"))return new Response(JSON.stringify({total:1,webcams:[{id:"cam-live-1",title:"Câmera pública ao vivo",status:"active",player:{live:"https://webcams.windy.com/webcams/public/embed/player/cam-live-1/live"},urls:{detail:"https://www.windy.com/webcams/cam-live-1"},images:{current:{preview:"https://images-webcams.windy.com/cam-live-1.jpg"}},location:{city:"Taubaté",region:"São Paulo",country:"Brasil"}}]}),{status:200});
+    throw new Error("Unexpected URL "+target);
+  };
+  try{
+    const response=await worker.fetch(new Request("https://worker.test/?action=webcams-place&scope=place&place=Supermercado%20Maneiro%20Taubate&radius=5",{headers:{Origin:origin}}),{WINDY_WEBCAMS_API_KEY:"test-windy-key"});
+    const body=await response.json();
+    assert.equal(response.status,200);
+    assert.equal(body.scope,"place");
+    assert.equal(body.place.latitude,-23.55);
+    assert.equal(body.place.longitude,-46.63);
+    assert.equal(body.webcams.length,1);
+    assert.equal(body.webcams[0].player.live.includes("/live"),true);
+    assert.match(requested[0].target,/nominatim.openstreetmap.org/);
+    assert.match(requested[1].target,/nearby=-23.55%2C-46.63%2C5/);
+    assert.equal(requested[1].options.headers["x-windy-api-key"],"test-windy-key");
+  }finally{globalThis.fetch=originalFetch}
+});
+
 test("health reports only capabilities actually available", async () => {
   const response = await worker.fetch(new Request("https://worker.test/"), {});
   const body = await response.json();

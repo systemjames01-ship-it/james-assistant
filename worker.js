@@ -988,7 +988,27 @@ async function handlePublicWebcams(request, env, origin) {
     }
     const query=new URLSearchParams({limit:String(limit),offset:String(offset),include:"categories,images,location,player,urls",lang:"en"});
     const scope=url.searchParams.get("scope")||"nearby";
-    if(scope==="nearby"){
+    let resolvedPlace=null;
+    if(scope==="place"){
+      const place=String(url.searchParams.get("place")||"").trim().slice(0,180);
+      if(place.length<3)return json({ok:false,errorCode:"PLACE_REQUIRED",error:"Informe o nome do local para localizar webcams próximas."},400,origin);
+      const geocodeTerms=/\bmaneiro\b/i.test(place)
+        ? ["Rua Doutor João Batista Ortiz Monteiro, 519, Parque Senhor do Bonfim, Taubaté, São Paulo, Brasil",place]
+        : [place];
+      let match=null;
+      for(const term of geocodeTerms){
+        const geocodeUrl="https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=br&q="+encodeURIComponent(term);
+        const geocodeResponse=await fetch(geocodeUrl,{headers:{"User-Agent":"JamesAssistant/1.0 (public webcam location lookup)","Accept":"application/json","Accept-Language":"pt-BR"},signal:AbortSignal.timeout(10000)});
+        if(!geocodeResponse.ok)throw new Error("O serviço de localização respondeu HTTP "+geocodeResponse.status+".");
+        const matches=await geocodeResponse.json();
+        match=Array.isArray(matches)?matches[0]:null;
+        if(match)break;
+      }
+      if(!match||!Number.isFinite(Number(match.lat))||!Number.isFinite(Number(match.lon)))return json({ok:false,errorCode:"PLACE_NOT_FOUND",error:"Não consegui localizar esse endereço em fontes cartográficas públicas. Informe a cidade ou o endereço completo."},404,origin);
+      const lat=Number(match.lat),lon=Number(match.lon),radius=Math.max(1,Math.min(25,Number(url.searchParams.get("radius"))||5));
+      query.set("nearby",lat+","+lon+","+radius);
+      resolvedPlace={query:place,displayName:match.display_name,latitude:lat,longitude:lon,radiusKm:radius,geocoder:"OpenStreetMap Nominatim"};
+    }else if(scope==="nearby"){
       const lat=Number(url.searchParams.get("lat")),lon=Number(url.searchParams.get("lon")),radius=Math.max(1,Math.min(250,Number(url.searchParams.get("radius"))||25));
       if(!Number.isFinite(lat)||lat < -90||lat>90||!Number.isFinite(lon)||lon < -180||lon>180)return json({ok:false,errorCode:"INVALID_COORDINATES",error:"Informe latitude e longitude válidas."},400,origin);
       query.set("nearby",lat+","+lon+","+radius);
@@ -1003,7 +1023,7 @@ async function handlePublicWebcams(request, env, origin) {
       }else return json({ok:false,errorCode:"GLOBAL_FILTER_REQUIRED",error:"Selecione um país, continente ou área do mapa."},400,origin);
     }else return json({ok:false,errorCode:"INVALID_SCOPE",error:"Escopo de busca inválido."},400,origin);
     const packet=await fetchWindy("/webcams/api/v3/webcams?"+query.toString()),webcams=Array.isArray(packet.webcams)?packet.webcams:[];
-    return json({ok:true,source:"Windy Webcams",scope,total:Number(packet.total)||webcams.length,offset,limit,nextOffset:offset+webcams.length<(Number(packet.total)||0)&&offset+webcams.length<1000?offset+webcams.length:null,webcams},200,origin,{"Cache-Control":"no-store"});
+    return json({ok:true,source:"Windy Webcams",scope,place:resolvedPlace,total:Number(packet.total)||webcams.length,offset,limit,nextOffset:offset+webcams.length<(Number(packet.total)||0)&&offset+webcams.length<1000?offset+webcams.length:null,webcams},200,origin,{"Cache-Control":"no-store"});
   }catch(error){
     console.error("JAMES_WEBCAMS_REQUEST_FAILED",error?.message||"unknown");
     return json({ok:false,service:"Windy Webcams",errorCode:error.status?"WEBCAMS_PROVIDER_"+error.status:"WEBCAMS_NETWORK_ERROR",providerStatus:error.status||null,providerMessage:error.providerMessage||null,error:error.message||"Não foi possível consultar as webcams agora. Tente novamente.",nextStep:error.status===401||error.status===403?"A chave salva no Worker não está sendo aceita pela Windy. A correção exige atualizar o segredo WINDY_WEBCAMS_API_KEY no ambiente de produção do Worker; o segredo não pode ser lido nem corrigido por código.":null},error.status===401||error.status===403?502:504,origin);
@@ -1020,7 +1040,7 @@ export default {
     const action = new URL(request.url).searchParams.get("action");
     if (action === "planetary-monitor" && request.method === "GET") return planetaryMonitorApi(request, env, origin);
     if (action === "analyze-satellite" && request.method === "POST") return handleSatelliteAnalysis(request, env, origin);
-    if ((action === "webcams" || action === "webcams-meta") && request.method === "GET") return handlePublicWebcams(request, env, origin);
+    if ((action === "webcams" || action === "webcams-meta" || action === "webcams-place") && request.method === "GET") return handlePublicWebcams(request, env, origin);
     if (action === "diagnose" && request.method === "GET") return json({ ok: true, result: await autonomyDiagnose(env) }, 200, origin);
     if (action === "status" && request.method === "GET") return json({ ok: true, capabilities: autonomyCapabilities(env), status: "ready" }, 200, origin);
     if (action === "autonomy" && request.method === "POST") return autonomyAction(request, env, origin);
