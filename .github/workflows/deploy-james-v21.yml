@@ -94,8 +94,8 @@ jobs:
             throw new Error("Resposta de saúde inesperada: " + JSON.stringify(health));
           }
           if (!health.aiConfigured) throw new Error("O Worker está online, mas a IA não está configurada.");
-          if (!health.databaseReady || !health.tasksReady || !health.memoriesReady || !health.missionsReady) {
-            throw new Error("O D1 não confirmou todas as tabelas necessárias: " + JSON.stringify({ databaseReady: health.databaseReady, tasksReady: health.tasksReady, memoriesReady: health.memoriesReady, missionsReady: health.missionsReady }));
+          if (!health.databaseReady || !health.tasksReady || !health.memoriesReady || !health.missionsReady || !health.deviceRecoveryReady) {
+            throw new Error("O D1 não confirmou todas as tabelas necessárias: " + JSON.stringify({ databaseReady: health.databaseReady, tasksReady: health.tasksReady, memoriesReady: health.memoriesReady, missionsReady: health.missionsReady, deviceRecoveryReady: health.deviceRecoveryReady }));
           }
           console.log("Health check confirmado:", JSON.stringify(health));
 
