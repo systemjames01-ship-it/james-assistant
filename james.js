@@ -60,7 +60,7 @@ function ensureMessageReviewDialog(){
   document.head.append(style);
   const dialog=document.createElement("dialog");
   dialog.id="messageReviewDialog";
-  dialog.innerHTML='<h2>REVISAR MENSAGEM</h2><p class="message-review-meta" id="messageReviewRecipient"></p><textarea id="messageReviewText" aria-label="Mensagem para revisar" readonly></textarea><p class="message-review-warning" id="messageReviewPrivacy">Revise o conteúdo antes de continuar. Não inclua dados pessoais se deseja usar um canal anônimo. O canal oficial pode aplicar suas próprias regras de privacidade.</p><div class="message-review-actions"><button type="button" id="messageReviewCancel">CANCELAR</button><button type="button" id="messageReviewEdit">EDITAR</button><button type="button" id="messageReviewSend" data-primary="true">ENVIAR</button></div>';
+  dialog.innerHTML='<h2>REVISAR MENSAGEM</h2><p class="message-review-meta" id="messageReviewRecipient"></p><textarea id="messageReviewText" aria-label="Mensagem para revisar" readonly></textarea><p class="message-review-warning" id="messageReviewPrivacy">Revise o conteúdo antes de continuar. Não inclua dados pessoais se deseja usar um canal anônimo. O canal oficial pode aplicar suas próprias regras de privacidade.</p><label id="whatsappOwnerTokenRow" hidden style="display:block;margin-top:12px;color:#bfeaff;font-size:.85rem">CHAVE DE AUTORIZAÇÃO DO PROPRIETÁRIO<input id="whatsappOwnerToken" type="password" autocomplete="current-password" placeholder="Token configurado no Worker" style="box-sizing:border-box;width:100%;margin-top:6px;padding:12px;border-radius:10px;background:#030c17;color:#eaf8ff;border:1px solid rgba(104,188,231,.35)"></label><p id="whatsappSendStatus" class="message-review-meta" role="status"></p><div class="message-review-actions"><button type="button" id="messageReviewCancel">CANCELAR</button><button type="button" id="messageReviewEdit">EDITAR</button><button type="button" id="messageReviewSend" data-primary="true">ENVIAR</button></div>';
   document.body.append(dialog);
   $("#messageReviewCancel").onclick=()=>{pendingMessageDraft=null;dialog.close();add("Envio cancelado. Nenhuma mensagem foi encaminhada.","bot");};
   $("#messageReviewEdit").onclick=()=>{const field=$("#messageReviewText");field.readOnly=false;field.focus();field.setSelectionRange(field.value.length,field.value.length);};
@@ -72,6 +72,30 @@ function ensureMessageReviewDialog(){
     const label=pendingMessageDraft.label;
     const button=$("#messageReviewSend");
     button.disabled=true;
+    if(pendingMessageDraft.whatsapp){
+      const ownerToken=$("#whatsappOwnerToken").value.trim();
+      if(!ownerToken){button.disabled=false;$("#whatsappSendStatus").textContent="Informe a chave de autorização configurada nos segredos do Worker.";return;}
+      $("#whatsappSendStatus").textContent="Enviando para as duas contas...";
+      Promise.all(pendingMessageDraft.recipientKeys.map(async recipientKey=>{
+        const response=await fetch(API+"?action=whatsapp-send",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+ownerToken},body:JSON.stringify({recipientKey,message}),cache:"no-store"});
+        const data=await response.json().catch(()=>({}));
+        return {recipientKey,ok:response.ok&&data.accepted===true,data};
+      })).then(results=>{
+        const accepted=results.filter(item=>item.ok);
+        const failed=results.filter(item=>!item.ok);
+        if(!failed.length){
+          dialog.close();pendingMessageDraft=null;$("#whatsappOwnerToken").value="";button.disabled=false;
+          add("A Meta aceitou as duas solicitações de envio pelo WhatsApp. Confira a chegada nas duas contas; aceitação pela API ainda não é confirmação de entrega.","bot");
+          $("#liveText").textContent="Duas mensagens aceitas pela API do WhatsApp.";
+          return;
+        }
+        button.disabled=false;
+        const reason=failed.map(item=>item.data.error||item.data.errorCode||"falha sem detalhes").join(" · ");
+        $("#whatsappSendStatus").textContent=(accepted.length?accepted.length+" envio(s) aceito(s). ":"")+"Falha: "+reason;
+        if(accepted.length)add("A Meta aceitou "+accepted.length+" envio(s), mas houve falha no outro destinatário. Não vou declarar que as duas mensagens chegaram.","bot");
+      }).catch(error=>{button.disabled=false;$("#whatsappSendStatus").textContent="Falha de conexão: "+(error?.message||"tente novamente.");});
+      return;
+    }
     if(destination){const link=document.createElement("a");link.href=destination;link.target="_blank";link.rel="noopener noreferrer";link.click();}
     const finish=(message)=>{dialog.close();pendingMessageDraft=null;button.disabled=false;add(message+" **A entrega deve ser confirmada no aplicativo ou canal escolhido.**","bot");$("#liveText").textContent="A mensagem foi preparada para compartilhamento; confirme a entrega no destino.";};
     if(destination){
@@ -85,15 +109,21 @@ function ensureMessageReviewDialog(){
     }
   };
 }
-function reviewMessageDraft({label,url,text,anonymous=true}){
+function reviewMessageDraft({label,url,text,anonymous=true,whatsapp=false,recipientKeys=[]}){
   ensureMessageReviewDialog();
-  pendingMessageDraft={label,url,anonymous};
+  pendingMessageDraft={label,url,anonymous,whatsapp,recipientKeys};
   $("#messageReviewRecipient").textContent="DESTINATÁRIO: "+label+(anonymous?" · MODO SEM IDENTIFICAÇÃO":"");
   $("#messageReviewText").value=text;
   $("#messageReviewText").readOnly=true;
-  $("#messageReviewPrivacy").textContent=anonymous
-    ?"O texto não inclui nome, telefone ou endereço do comunicante. Isso não garante anonimato absoluto do aparelho ou da conexão; confira as regras do canal oficial."
-    :"Confira os dados pessoais e o destinatário antes de enviar.";
+  $("#messageReviewPrivacy").textContent=whatsapp
+    ?"Envio pela API oficial da Meta. As duas contas precisam ter iniciado uma conversa com o número comercial do Jâmes nas últimas 24 horas. A API pode aceitar o pedido sem confirmar a entrega final."
+    :anonymous
+      ?"O texto não inclui nome, telefone ou endereço do comunicante. Isso não garante anonimato absoluto do aparelho ou da conexão; confira as regras do canal oficial."
+      :"Confira os dados pessoais e o destinatário antes de enviar.";
+  $("#whatsappOwnerTokenRow").hidden=!whatsapp;
+  $("#whatsappOwnerTokenRow").style.display=whatsapp?"block":"none";
+  $("#whatsappOwnerToken").value="";
+  $("#whatsappSendStatus").textContent="";
   $("#messageReviewSend").disabled=false;
   $("#messageReviewDialog").showModal();
   $("#liveText").textContent="Mensagem pronta para revisão.";
@@ -518,7 +548,14 @@ async function send(t,files=[]){
       add("Preparei o texto para sua conferência. Você pode **Cancelar**, **Editar** ou **Enviar**. O botão Enviar abrirá o Fala.BR e copiará o texto; será necessário colá-lo e concluir o formulário oficial. "+(mentionsFirearm?"A informação sobre espingarda/arma deve ser comunicada separadamente ao Disque Denúncia 181; se houver perigo ou disparos em andamento, ligue 190. ":"")+"Não vou afirmar que foi enviado até existir confirmação do canal oficial.","bot");
       return;
     }
-    const genericMessageIntent=attachments.length===0&&/\b(escreva|redija|prepare|elabore|crie|mande|envie)\b/.test(commandText)&&/\b(mensagem|email|e-mail|sms|texto)\b/.test(commandText)&&/\b(para|ao|à|pro|pra)\b/.test(commandText);
+    const whatsappTestIntent=attachments.length===0&&/\\bwhats?app\\b/.test(commandText)&&/\\b(mensagem|mande|envie|teste|testar)\\b/.test(commandText)&&/\\b(dois|duas|ambos|ambas|meus|minhas)\\b/.test(commandText);
+    if(whatsappTestIntent){
+      typing.remove();
+      reviewMessageDraft({label:"seus dois números de WhatsApp",url:null,text:"Olá! Esta é uma mensagem de teste enviada pelo Jâmes.",anonymous:false,whatsapp:true,recipientKeys:["whatsapp1","whatsapp2"]});
+      add("Preparei a mensagem de teste para as duas contas. Antes do primeiro envio, cada conta precisa enviar uma mensagem ao número comercial do Jâmes para abrir a janela de atendimento de 24 horas. A chave de autorização e os dados da API precisam estar configurados no Worker.","bot");
+      return;
+    }
+    const genericMessageIntent=attachments.length===0&&/\\b(escreva|redija|prepare|elabore|crie|mande|envie)\\b/.test(commandText)&&/\\b(mensagem|email|e-mail|sms|texto)\\b/.test(commandText)&&/\\b(para|ao|à|pro|pra)\\b/.test(commandText);
     const genericRecipientMatch=t.match(/\b(?:para|ao|à|pro|pra)\s+([^,.;]+)/i);
     const genericRecipient=genericRecipientMatch?.[1]?.trim()||"destinatário escolhido no compartilhamento";
     const localReply=attachments.length===0?await localBatteryReply(t):null;
