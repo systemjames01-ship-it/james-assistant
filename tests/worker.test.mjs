@@ -686,6 +686,26 @@ test("owner-approved explicit memories are injected into Gemini context", async 
   } finally { globalThis.fetch = originalFetch; }
 });
 
+test("task API persists explicit ISO deadlines and rejects invalid due dates", async () => {
+  const calls = [];
+  const db = { prepare(sql) { return { bind(...values) { calls.push({ sql, values }); return { run: async () => ({ meta: { last_row_id: 44, changes: 1 } }), all: async () => ({ results: [] }) }; } }; } };
+  const sessionId = "james_deadline_test";
+  const dueAt = "2027-01-15T18:30:00.000Z";
+  const created = await worker.fetch(new Request("https://worker.test/?action=tasks&sessionId="+sessionId, {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ title: "Revisar iniciativa", details: "Conferir execução", dueAt })
+  }), { DB: db });
+  assert.equal(created.status, 201);
+  assert.equal((await created.json()).dueAt, dueAt);
+  assert.ok(calls.some(call => call.sql.includes("due_at") && call.values[3] === dueAt));
+  const invalid = await worker.fetch(new Request("https://worker.test/?action=tasks&sessionId="+sessionId, {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ title: "Prazo inválido", dueAt: "amanhã cedo" })
+  }), { DB: db });
+  assert.equal(invalid.status, 400);
+  assert.equal((await invalid.json()).errorCode, "INVALID_TASK");
+});
+
 test("session purge removes messages, tasks and explicit memories only for that session", async () => {
   const sqlCalls = [];
   const db = {
