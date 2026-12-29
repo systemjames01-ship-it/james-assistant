@@ -744,16 +744,30 @@ function activateJamesTab(button){
   const targetId=button?.dataset?.tab;
   const target=targetId?document.getElementById(targetId):null;
   if(!target)return;
-  $(".tab").forEach(item=>{const active=item===button;item.classList.toggle("active",active);item.setAttribute("aria-selected",String(active));});
-  $(".view").forEach(view=>{const active=view===target;view.classList.toggle("active",active);view.hidden=!active;view.setAttribute("aria-hidden",String(!active));});
-  target.style.display="block";
+  document.querySelectorAll(".tab").forEach(item=>{
+    const active=item===button;
+    item.classList.toggle("active",active);
+    item.setAttribute("aria-selected",String(active));
+  });
+  document.querySelectorAll(".view").forEach(view=>{
+    const active=view===target;
+    view.classList.toggle("active",active);
+    view.hidden=!active;
+    view.setAttribute("aria-hidden",String(!active));
+  });
+  target.style.setProperty("display","block","important");
   if(targetId==="chat"){
-    target.querySelector(".room-chat")?.style.setProperty("display","flex","important");
+    const workspace=target.querySelector(".room-workspace");
+    const chatPanel=target.querySelector(".room-chat");
+    if(workspace)workspace.style.setProperty("display","block","important");
+    if(chatPanel)chatPanel.style.setProperty("display","flex","important");
     target.querySelector("#input")?.focus({preventScroll:true});
+    target.scrollIntoView({behavior:"auto",block:"start"});
   }
 }
-$(".tab").forEach(button=>button.addEventListener("click",()=>activateJamesTab(button)));
-
+document.querySelectorAll(".tab").forEach(button=>{
+  button.addEventListener("click",()=>activateJamesTab(button));
+});
 $("#taskForm").onsubmit=async e=>{e.preventDefault();const title=$("#taskTitle").value.trim(),rawDue=$("#taskDueAt")?.value; if(!title)return;const dueAt=rawDue?new Date(rawDue).toISOString():null;try{await controlRequest("tasks","POST",{title,dueAt});$("#taskTitle").value="";if($("#taskDueAt"))$("#taskDueAt").value="";await refreshTasks()}catch(error){$("#taskStatus").textContent=error.message}};
 $("#memoryForm").onsubmit=async e=>{e.preventDefault();const key=$("#memoryKey").value.trim(),value=$("#memoryValue").value.trim();if(!key||!value)return;try{await controlRequest("memories","POST",{key,value});$("#memoryKey").value="";$("#memoryValue").value="";await refreshMemories()}catch(error){$("#memoryStatus").textContent=error.message}};
 $("#form").onsubmit=e=>{e.preventDefault();const v=$("#input").value.trim();const files=[...$("#attachments").files];$("#input").value="";$("#attachments").value="";renderAttachmentPreviews();send(v,files)};
