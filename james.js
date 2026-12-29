@@ -82,7 +82,10 @@ function renderTasks(tasks){
     const row=document.createElement("div");row.className="data-row";
     const label=document.createElement("div");label.className="data-row-text";
     label.textContent=task.title;
-    const detail=document.createElement("small");detail.textContent=(task.details||"")+(task.status==="completed"?" · CONCLUÍDA":"");
+    const detail=document.createElement("small");
+    const due=task.due_at?new Date(task.due_at):null;
+    const dueLabel=due&&!Number.isNaN(due.getTime())?" · PRAZO "+due.toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"}):"";
+    detail.textContent=(task.details||"")+(task.status==="completed"?" · CONCLUÍDA":"")+dueLabel;
     label.appendChild(detail);row.appendChild(label);
     if(task.status!=="completed"){
       const button=document.createElement("button");button.textContent="CONCLUIR";
@@ -201,11 +204,31 @@ function proactiveAnnounce(key,message){
   }
   return true;
 }
+async function checkTaskDeadlines(){
+  try{
+    const response=await fetch(API+"?action=tasks&sessionId="+encodeURIComponent(session),{cache:"no-store"});
+    const data=await response.json().catch(()=>({}));
+    if(!response.ok||!Array.isArray(data.tasks))return;
+    const now=Date.now();
+    for(const task of data.tasks){
+      if(task.status==="completed"||!task.due_at)continue;
+      const due=Date.parse(task.due_at);
+      if(!Number.isFinite(due))continue;
+      const key="task-deadline-"+task.id+"-"+task.due_at;
+      if(now>=due){
+        proactiveAnnounce(key+"-overdue","A tarefa \""+task.title+"\" venceu. Quer que eu ajude a concluí-la agora?");
+      }else if(due-now<=60*60*1000){
+        proactiveAnnounce(key+"-soon","A tarefa \""+task.title+"\" vence em "+Math.max(1,Math.ceil((due-now)/60000))+" minuto(s). Recomendo reservar tempo para concluí-la.");
+      }
+    }
+  }catch{}
+}
 async function proactivePulse(){
   if(!on||busy)return;
   const now=Date.now();
   if(now-lastProactiveCheck<5*60*1000)return;
   lastProactiveCheck=now;
+  await checkTaskDeadlines();
   try{
     if(navigator.getBattery){
       const battery=await navigator.getBattery();
@@ -455,7 +478,7 @@ $("#power").onclick=()=>on?turnOff():turnOn();
 $("#permBtn").onclick=perms;
 $("#quickVision").onclick=async()=>{const video=$("#camera");if(!stream||!video.videoWidth||!video.videoHeight){add("Autorize os sensores e aguarde a câmera iniciar antes de capturar uma imagem.");return}const canvas=document.createElement("canvas");canvas.width=video.videoWidth;canvas.height=video.videoHeight;canvas.getContext("2d").drawImage(video,0,0,canvas.width,canvas.height);const dataUrl=canvas.toDataURL("image/jpeg",.82);$("#visualState").textContent="IMAGE CAPTURED";$("#visualStage").innerHTML='<div class="visual-orb"></div><span>IMAGE SENT FOR ANALYSIS</span>';$("#mVision").textContent="IMAGE";$("#per").textContent="IMAGE INPUT";await send("Analise o que aparece nesta imagem da câmera.",[{name:"captura-camera.jpg",dataUrl}]);};
 $$(".tab").forEach(b=>b.onclick=()=>{$$(".tab").forEach(x=>x.classList.remove("active"));$$(".view").forEach(x=>x.classList.remove("active"));b.classList.add("active");$("#"+b.dataset.tab).classList.add("active")});
-$("#taskForm").onsubmit=async e=>{e.preventDefault();const title=$("#taskTitle").value.trim();if(!title)return;try{await controlRequest("tasks","POST",{title});$("#taskTitle").value="";await refreshTasks()}catch(error){$("#taskStatus").textContent=error.message}};
+$("#taskForm").onsubmit=async e=>{e.preventDefault();const title=$("#taskTitle").value.trim(),rawDue=$("#taskDueAt")?.value; if(!title)return;const dueAt=rawDue?new Date(rawDue).toISOString():null;try{await controlRequest("tasks","POST",{title,dueAt});$("#taskTitle").value="";if($("#taskDueAt"))$("#taskDueAt").value="";await refreshTasks()}catch(error){$("#taskStatus").textContent=error.message}};
 $("#memoryForm").onsubmit=async e=>{e.preventDefault();const key=$("#memoryKey").value.trim(),value=$("#memoryValue").value.trim();if(!key||!value)return;try{await controlRequest("memories","POST",{key,value});$("#memoryKey").value="";$("#memoryValue").value="";await refreshMemories()}catch(error){$("#memoryStatus").textContent=error.message}};
 $("#form").onsubmit=e=>{e.preventDefault();const v=$("#input").value.trim();const files=[...$("#attachments").files];$("#input").value="";$("#attachments").value="";renderAttachmentPreviews();send(v,files)};
 function renderAttachmentPreviews(){
