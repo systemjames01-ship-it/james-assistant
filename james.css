@@ -766,3 +766,13 @@ body{background:radial-gradient(ellipse at 52% 38%,#0a2c42 0,#041523 34%,#02070d
 .device-recovery-block input{box-sizing:border-box;width:100%;margin:8px 0 12px;padding:12px;border:1px solid rgba(91,220,255,.3);border-radius:9px;background:#03101a;color:#e8faff;font:inherit}
 .device-recovery-block input:focus{outline:2px solid #52d8ff;outline-offset:2px}
 .device-recovery-block .wide-button{margin-top:8px}
+
+
+/* Jâmes specialist execution console */
+.specialist-console{margin:1.2rem 0;padding:1rem;border:1px solid rgba(75,220,255,.28);border-radius:14px;background:linear-gradient(145deg,rgba(5,27,42,.92),rgba(3,12,22,.96));box-shadow:inset 0 0 24px rgba(26,169,220,.06)}
+.specialist-console .studio-top{margin-bottom:.8rem}
+.specialist-console .project-form{display:grid;gap:.65rem}
+.specialist-console select,.specialist-console textarea{width:100%;min-width:0;padding:.75rem;border:1px solid rgba(91,206,237,.3);border-radius:8px;background:#071a29;color:#dffaff;font:inherit}
+.specialist-console textarea{font-family:ui-monospace,monospace;font-size:.85rem;resize:vertical}
+.specialist-console button{padding:.8rem 1rem;border:1px solid rgba(83,223,255,.6);border-radius:8px;background:rgba(20,129,166,.2);color:#bff7ff;font-weight:700}
+.specialist-console pre{max-height:320px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;padding:.8rem;border-radius:8px;background:#020b13;color:#bdf5ff;font-size:.78rem}
