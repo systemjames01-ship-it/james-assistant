@@ -16,4 +16,4 @@ migrations_dir = "migrations"
 
 
 [triggers]
-crons = ["*/15 * * * *"]
+crons = ["*/5 * * * *"]
