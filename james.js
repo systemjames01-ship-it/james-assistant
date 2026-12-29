@@ -1221,4 +1221,7 @@ $("#pauseMode")?.addEventListener("click",()=>{
  const observer=new MutationObserver(()=>{if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;if(!busy)persist()})});
  observer.observe(msgs,{childList:true,subtree:true,characterData:true});
  if(chat.length)persist();else render();
+ const launchTab=new URLSearchParams(location.search).get("tab");
+ if(launchTab==="chat")document.querySelector('.tab[data-tab="chat"]')?.click();
+ if(launchTab==="access")setTimeout(()=>$("#settingsButton")?.click(),0);
 })();
