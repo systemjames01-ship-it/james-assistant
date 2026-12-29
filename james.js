@@ -744,28 +744,27 @@ function activateJamesTab(button){
   const targetId=button?.dataset?.tab;
   const target=targetId?document.getElementById(targetId):null;
   if(!target)return;
-  document.querySelectorAll(".tab").forEach(item=>{
+  document.querySelectorAll(".tab[data-tab]").forEach(item=>{
     const active=item===button;
     item.classList.toggle("active",active);
     item.setAttribute("aria-selected",String(active));
+    item.setAttribute("tabindex",active?"0":"-1");
   });
-  document.querySelectorAll(".view").forEach(view=>{
+  document.querySelectorAll("main.app > .view").forEach(view=>{
     const active=view===target;
     view.classList.toggle("active",active);
     view.hidden=!active;
     view.setAttribute("aria-hidden",String(!active));
   });
-  target.style.setProperty("display","block","important");
+  target.style.removeProperty("display");
   if(targetId==="chat"){
-    const workspace=target.querySelector(".room-workspace");
-    const chatPanel=target.querySelector(".room-chat");
-    if(workspace)workspace.style.setProperty("display","block","important");
-    if(chatPanel)chatPanel.style.setProperty("display","flex","important");
     target.querySelector("#input")?.focus({preventScroll:true});
-    target.scrollIntoView({behavior:"auto",block:"start"});
   }
 }
-document.querySelectorAll(".tab").forEach(button=>{
+document.querySelectorAll(".tab[data-tab]").forEach(button=>{
+  button.setAttribute("role","tab");
+  button.setAttribute("aria-controls",button.dataset.tab);
+  button.setAttribute("aria-selected",String(button.classList.contains("active")));
   button.addEventListener("click",()=>activateJamesTab(button));
 });
 $("#taskForm").onsubmit=async e=>{e.preventDefault();const title=$("#taskTitle").value.trim(),rawDue=$("#taskDueAt")?.value; if(!title)return;const dueAt=rawDue?new Date(rawDue).toISOString():null;try{await controlRequest("tasks","POST",{title,dueAt});$("#taskTitle").value="";if($("#taskDueAt"))$("#taskDueAt").value="";await refreshTasks()}catch(error){$("#taskStatus").textContent=error.message}};

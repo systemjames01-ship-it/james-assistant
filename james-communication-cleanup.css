@@ -1,5 +1,5 @@
 
-/* Communication-first cleanup: one clear chat, no duplicate conversation panel or lab. */
+/* Communication tab owns the only chat workspace. */
 #core .hero-grid{display:block!important}
 #core .mission{display:none!important}
 #core [hidden][aria-hidden="true"]{display:none!important}
@@ -37,3 +37,13 @@
 #core #jamesAutonomyPanel{display:none!important}
 .topbar #power{display:none!important}
 @media(max-width:850px){#chat .room-chat{min-height:calc(100dvh - 150px)!important}#chat #messages{min-height:40vh!important}}
+
+/* v3: separate views; no chat dock under the reactor. */
+.tabs{display:grid!important;visibility:visible!important;opacity:1!important}
+#core.view{display:none}
+#core.view.active{display:block!important}
+#chat.view{display:none}
+#chat.view.active{display:block!important;visibility:visible!important;opacity:1!important}
+#chat .room-workspace{display:block!important}
+#chat .room-chat{display:flex!important;flex-direction:column!important}
+#core .james-chat-dock,.james-chat-dock{display:none!important}
