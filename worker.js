@@ -1036,6 +1036,81 @@ async function handlePublicWebcams(request, env, origin) {
   }
 }
 
+
+function whatsappConstantTimeEqual(left, right) {
+  const a = new TextEncoder().encode(String(left || ""));
+  const b = new TextEncoder().encode(String(right || ""));
+  let diff = a.length ^ b.length;
+  const size = Math.max(a.length, b.length);
+  for (let i = 0; i < size; i++) diff |= (a[i] || 0) ^ (b[i] || 0);
+  return diff === 0;
+}
+function normalizeWhatsAppNumber(value) {
+  return String(value || "").replace(/\D/g, "");
+}
+async function handleWhatsAppSend(request, env, origin) {
+  if (request.method !== "POST") return json({ ok: false, errorCode: "METHOD_NOT_ALLOWED" }, 405, origin);
+  const required = ["WHATSAPP_ACCESS_TOKEN", "WHATSAPP_PHONE_NUMBER_ID", "JAMES_WHATSAPP_OWNER_TOKEN", "WHATSAPP_ALLOWED_RECIPIENTS"];
+  const missing = required.filter(key => !String(env[key] || "").trim());
+  if (missing.length) return json({ ok: false, errorCode: "WHATSAPP_NOT_CONFIGURED", missing }, 503, origin);
+  const auth = request.headers.get("Authorization") || "";
+  const supplied = auth.startsWith("Bearer ") ? auth.slice(7).trim() : "";
+  if (!whatsappConstantTimeEqual(supplied, env.JAMES_WHATSAPP_OWNER_TOKEN)) {
+    return json({ ok: false, errorCode: "WHATSAPP_UNAUTHORIZED", error: "Autorização do proprietário inválida." }, 401, origin);
+  }
+  let body;
+  try { body = await request.json(); }
+  catch { return json({ ok: false, errorCode: "INVALID_JSON" }, 400, origin); }
+  const recipientKey = String(body?.recipientKey || "");
+  if (!["whatsapp1", "whatsapp2"].includes(recipientKey)) {
+    return json({ ok: false, errorCode: "INVALID_RECIPIENT_KEY" }, 400, origin);
+  }
+  const recipients = String(env.WHATSAPP_ALLOWED_RECIPIENTS).split(/[;,]/).map(normalizeWhatsAppNumber).filter(Boolean);
+  if (recipients.length !== 2 || recipients.some(number => !/^\d{10,15}$/.test(number))) {
+    return json({ ok: false, errorCode: "WHATSAPP_RECIPIENTS_INVALID", error: "Configure exatamente dois destinatários autorizados em formato internacional." }, 503, origin);
+  }
+  const recipient = recipients[recipientKey === "whatsapp1" ? 0 : 1];
+  const message = String(body?.message || "").trim();
+  if (!message || message.length > 4096) {
+    return json({ ok: false, errorCode: "INVALID_MESSAGE", error: "A mensagem deve ter entre 1 e 4.096 caracteres." }, 400, origin);
+  }
+  const apiVersion = /^v\d+\.0$/.test(String(env.WHATSAPP_GRAPH_API_VERSION || "")) ? env.WHATSAPP_GRAPH_API_VERSION : "v27.0";
+  let upstream;
+  try {
+    upstream = await fetch("https://graph.facebook.com/" + apiVersion + "/" + encodeURIComponent(String(env.WHATSAPP_PHONE_NUMBER_ID).trim()) + "/messages", {
+      method: "POST",
+      headers: { "Authorization": "Bearer " + env.WHATSAPP_ACCESS_TOKEN, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        messaging_product: "whatsapp",
+        recipient_type: "individual",
+        to: recipient,
+        type: "text",
+        text: { preview_url: false, body: message }
+      }),
+      signal: AbortSignal.timeout(15000)
+    });
+  } catch (error) {
+    const timeout = error?.name === "TimeoutError" || error?.name === "AbortError";
+    return json({ ok: false, errorCode: timeout ? "WHATSAPP_TIMEOUT" : "WHATSAPP_NETWORK_ERROR", error: "Não foi possível conectar à API oficial do WhatsApp." }, 504, origin);
+  }
+  const packet = await upstream.json().catch(() => ({}));
+  if (!upstream.ok || packet?.error) {
+    const providerCode = Number(packet?.error?.code) || null;
+    const windowClosed = providerCode === 131047;
+    return json({
+      ok: false,
+      errorCode: windowClosed ? "WHATSAPP_24H_WINDOW_CLOSED" : "WHATSAPP_PROVIDER_REJECTED",
+      providerCode,
+      error: windowClosed
+        ? "A janela de atendimento de 24 horas não está aberta. Envie primeiro uma mensagem do WhatsApp destinatário para o número comercial do Jâmes."
+        : String(packet?.error?.error_user_msg || packet?.error?.message || "A Meta recusou a mensagem.").slice(0, 350)
+    }, 422, origin);
+  }
+  const messageId = String(packet?.messages?.[0]?.id || "");
+  if (!messageId) return json({ ok: false, errorCode: "WHATSAPP_UNCONFIRMED_RESPONSE", error: "A Meta não retornou um identificador de mensagem." }, 502, origin);
+  return json({ ok: true, accepted: true, recipientKey, messageId, provider: "WhatsApp Cloud API", status: "accepted_by_meta" }, 200, origin);
+}
+
 export default {
   async scheduled(controller, env, ctx) {
     ctx.waitUntil(runPlanetaryMonitoring(env).catch(error => { console.error("JAMES_PLANETARY_CRON_FAILED", error?.message || "unknown"); }));
@@ -1044,6 +1119,7 @@ export default {
     const origin = request.headers.get("Origin") || ORIGIN;
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors(origin) });
     const action = new URL(request.url).searchParams.get("action");
+    if (action === "whatsapp-send") return handleWhatsAppSend(request, env, origin);
     if (action === "planetary-monitor" && request.method === "GET") return planetaryMonitorApi(request, env, origin);
     if (action === "analyze-satellite" && request.method === "POST") return handleSatelliteAnalysis(request, env, origin);
     if ((action === "webcams" || action === "webcams-meta" || action === "webcams-place") && request.method === "GET") return handlePublicWebcams(request, env, origin);

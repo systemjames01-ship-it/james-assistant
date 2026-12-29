@@ -19,6 +19,7 @@ const androidCamera = read("android/app/src/main/java/com/james/assistant/JamesC
 const androidSensors = read("android/app/src/main/java/com/james/assistant/JamesSensorMonitor.kt");
 const wrangler = read("wrangler.toml");
 
+if (!mainJs.includes("whatsappTestIntent") || !mainJs.includes("action=whatsapp-send") || !mainJs.includes("whatsappOwnerToken") || !mainJs.includes("recipientKeys") || !worker.includes("handleWhatsAppSend") || !worker.includes("JAMES_WHATSAPP_OWNER_TOKEN") || !worker.includes("WHATSAPP_ALLOWED_RECIPIENTS")) throw new Error("Integração autenticada do WhatsApp não está conectada ao Jâmes.");
 if (!mainJs.includes("genericMessageIntent") || !mainJs.includes("navigator.share") || !mainJs.includes("Prepare somente o texto final da mensagem")) throw new Error("Composição e compartilhamento revisado de mensagens gerais não está conectado.");
 if (!mainJs.includes("function reviewMessageDraft") || !mainJs.includes("messageReviewCancel") || !mainJs.includes("messageReviewEdit") || !mainJs.includes("messageReviewSend") || !mainJs.includes("https://falabr.cgu.gov.br/") || !mainJs.includes("COMUNICAÇÃO NÃO IDENTIFICADA")) throw new Error("Fluxo de revisão, edição e envio de mensagens não está conectado.");
 if (!mainJs.includes("ibamaContactsIntent") || !mainJs.includes("environmentalReportIntent") || !mainJs.includes("openCommand") || !mainJs.includes("imageCreationIntent") || !html.includes("environment-contacts") || !html.includes("0800 061 8080") || !html.includes("falabr.cgu.gov.br") || !html.includes("contactsWindow") || !html.includes("openContactsWindow") || !mainJs.includes("contactsWindow?.showModal()") || !mainJs.includes("mentionsFirearm") || !mainJs.includes("callContactIntent")) throw new Error("Diretório IBAMA/BA ou comandos de denúncia ambiental ausentes.");
@@ -36,7 +37,7 @@ if (!html.includes('data-tab="core"') || !html.includes('data-tab="chat"') ||
     !html.includes('data-room-tool="safety"') || !html.includes('data-room-tool="memory"') || !html.includes('data-room-tool="tasks"')) {
   throw new Error("A interface principal deve ter Núcleo e Chat, painel de controle e núcleo holográfico.");
 }
-if (!html.includes('james-city-monitor.css?v=1.0') || !html.includes('james-city-monitor.js?v=1.0') || !html.includes('james-command-deck.css?v=1.0') || !html.includes('james-desktop.js?v=11.0') || !html.includes('james-world.js?v=11.0') || !html.includes('james.js?v=10.9') || !html.includes('james.css?v=10.7')) {
+if (!html.includes('james-city-monitor.css?v=1.0') || !html.includes('james-city-monitor.js?v=1.0') || !html.includes('james-command-deck.css?v=1.0') || !html.includes('james-desktop.js?v=11.0') || !html.includes('james-world.js?v=11.0') || !html.includes('james.js?v=11.0') || !html.includes('james.css?v=10.7')) {
   throw new Error("As versões atuais dos módulos principais não estão referenciadas no HTML.");
 }
 for (const feature of ["function buildNeural", "function deviceLab", "navigator.geolocation", "navigator.bluetooth", "navigator.wakeLock", "getUserMedia", "deviceorientation"]) {
@@ -48,7 +49,7 @@ if (!desktopJs.includes('data-open="safety"') || desktopJs.includes("appearance"
 if (!desktopCss.includes(".device-grid") || !desktopCss.includes(".device-card")) {
   throw new Error("O laboratório prático do dispositivo foi removido.");
 }
-if (!sw.includes('const CACHE="james-v112"') || !sw.includes("james-city-monitor.css?v=1.0") || !sw.includes("james-city-monitor.js?v=1.0") || !sw.includes("james.js?v=10.9") || !sw.includes("james.css?v=10.7") || !sw.includes("james-command-deck.css?v=1.0") || !sw.includes("james-desktop.js?v=11.0") || !sw.includes("james-experience.css?v=1.0")) {
+if (!sw.includes('const CACHE="james-v113"') || !sw.includes("james-city-monitor.css?v=1.0") || !sw.includes("james-city-monitor.js?v=1.0") || !sw.includes("james.js?v=11.0") || !sw.includes("james.css?v=10.7") || !sw.includes("james-command-deck.css?v=1.0") || !sw.includes("james-desktop.js?v=11.0") || !sw.includes("james-experience.css?v=1.0")) {
   throw new Error("Service worker não está usando o cache atual ou não inclui a experiência visual do Jâmes.");
 }
 for (const feature of ["android.permission.CAMERA", "android.permission.FOREGROUND_SERVICE_CAMERA", "android.permission.WAKE_LOCK", "android.permission.ACCESS_FINE_LOCATION", "android.permission.BLUETOOTH_CONNECT", 'android:name=".JamesCameraMonitorService"', 'android:name=".JamesCameraMonitorStopReceiver"']) {
