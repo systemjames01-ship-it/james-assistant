@@ -11,6 +11,32 @@ const makeRequest = (body) => new Request("https://worker.test/", {
   body: JSON.stringify(body)
 });
 
+test("device context recognizes desktop, iOS and connected TV clients", async () => {
+  const originalFetch = globalThis.fetch;
+  const prompts = [];
+  globalThis.fetch = async (_url, options) => {
+    prompts.push(JSON.parse(options.body).systemInstruction.parts[0].text);
+    return new Response('data: {"candidates":[{"content":{"parts":[{"text":"Contexto de dispositivo recebido."}]}}]}\\n\\n', {
+      status: 200, headers: { "Content-Type": "text/event-stream" }
+    });
+  };
+  try {
+    for (const [platform, expected] of [
+      ["desktop", "computador"],
+      ["ios", "iPhone ou iPad"],
+      ["tv", "televisão ou dispositivo de TV conectado"]
+    ]) {
+      const response = await worker.fetch(makeRequest({
+        message: "Identifique o dispositivo conectado.",
+        deviceContext: { platform, device: { manufacturer: "Test", model: "Client" } }
+      }), { GEMINI_API_KEY: "test-key" });
+      assert.equal(response.status, 200);
+      await response.text();
+      assert.match(prompts.at(-1), new RegExp(expected));
+    }
+  } finally { globalThis.fetch = originalFetch; }
+});
+
 test("public webcam place search geocodes target and returns live camera data", async () => {
   const originalFetch=globalThis.fetch;
   const requested=[];
