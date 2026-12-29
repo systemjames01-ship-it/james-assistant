@@ -393,6 +393,7 @@ class MainActivity : android.app.Activity() {
         addText(panel, "AUTOMAÇÕES E TAREFAS", 11f, COLOR_CYAN, true)
         addText(panel, "Tarefas registradas nesta sessão e lembretes locais que notificam neste aparelho.", 11f, COLOR_MUTED, top = 6)
         addButton(panel, "CRIAR LEMBRETE", secondary = true) { createReminderDialog() }
+        addButton(panel, "ATIVAR ALERTAS DE PRAZOS", secondary = true) { enableTaskDeadlineNotifications(panel) }
         addButton(panel, "ATUALIZAR TAREFAS", secondary = true) { loadTasksInto(panel) }
         page.addView(panel)
         mountScrollable(page)
@@ -693,18 +694,24 @@ class MainActivity : android.app.Activity() {
     }
 
     private fun loadTasksInto(panel: LinearLayout) {
-        panel.removeViews(4, (panel.childCount - 4).coerceAtLeast(0))
+        panel.removeViews(5, (panel.childCount - 5).coerceAtLeast(0))
         executor.execute {
             try {
                 val result = request(WORKER_URL + "/?action=tasks&sessionId=" + sessionId)
                 val tasks = result.optJSONArray("tasks") ?: JSONArray()
                 runOnUiThread {
                     if (tasks.length() == 0) addText(panel, "Nenhuma tarefa registrada.", 11f, COLOR_MUTED, top = 10)
+                    val alertsEnabled = getSharedPreferences("james_task_alerts", MODE_PRIVATE).getBoolean("enabled", false)
                     for (i in 0 until tasks.length()) {
                         val task = tasks.optJSONObject(i) ?: continue
+                        val taskId = task.optInt("id", -1)
                         val title = task.optString("title")
                         val done = task.optString("status") == "completed"
+                        val dueAt = task.optString("due_at").takeIf { it.isNotBlank() && it != "null" }
                         addInfoLine(panel, if (done) "✓ Concluída" else "Em aberto", title)
+                        if (dueAt != null) addInfoLine(panel, "Prazo", dueAt)
+                        if (alertsEnabled && taskId > 0 && !done && dueAt != null) scheduleTaskDeadlineReminder(taskId, title, dueAt)
+                        else if (taskId > 0 && (done || dueAt == null)) cancelTaskDeadlineReminder(taskId)
                     }
                 }
             } catch (error: Exception) {
@@ -1015,6 +1022,56 @@ class MainActivity : android.app.Activity() {
             if (index >= 0 && it.moveToFirst()) return it.getString(index) ?: "anexo"
         }
         return "anexo"
+    }
+
+    private fun enableTaskDeadlineNotifications(panel: LinearLayout) {
+        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), REQ_NOTIFICATIONS)
+            Toast.makeText(this, "Autorize as notificações e toque novamente em ATIVAR ALERTAS DE PRAZOS.", Toast.LENGTH_LONG).show()
+            return
+        }
+        val alarm = getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        if (Build.VERSION.SDK_INT >= 31 && !alarm.canScheduleExactAlarms()) {
+            startActivity(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, android.net.Uri.parse("package:" + packageName)))
+            Toast.makeText(this, "Autorize alarmes no Android e toque novamente para ativar os alertas.", Toast.LENGTH_LONG).show()
+            return
+        }
+        getSharedPreferences("james_task_alerts", MODE_PRIVATE).edit().putBoolean("enabled", true).apply()
+        Toast.makeText(this, "Alertas de prazos ativados neste aparelho.", Toast.LENGTH_LONG).show()
+        loadTasksInto(panel)
+    }
+
+    private fun scheduleTaskDeadlineReminder(taskId: Int, title: String, at: String) {
+        val epochMillis = try { OffsetDateTime.parse(at).toInstant().toEpochMilli() } catch (_: Exception) { return }
+        if (epochMillis <= System.currentTimeMillis()) return
+        val id = 500_000_000 + taskId
+        val storedValue = title + "|" + epochMillis
+        val prefs = getSharedPreferences("james_reminders", MODE_PRIVATE)
+        if (prefs.getString(id.toString(), null) == storedValue) return
+        val intent = Intent(this, ReminderReceiver::class.java).putExtra("title", title).putExtra("id", id)
+        val pending = PendingIntent.getBroadcast(this, id, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val alarm = getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        try {
+            if (Build.VERSION.SDK_INT >= 31 && !alarm.canScheduleExactAlarms()) {
+                alarm.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, epochMillis, pending)
+            } else if (Build.VERSION.SDK_INT >= 23) {
+                alarm.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, epochMillis, pending)
+            } else {
+                alarm.setExact(AlarmManager.RTC_WAKEUP, epochMillis, pending)
+            }
+            prefs.edit().putString(id.toString(), storedValue).apply()
+        } catch (_: Exception) { }
+    }
+
+    private fun cancelTaskDeadlineReminder(taskId: Int) {
+        val id = 500_000_000 + taskId
+        val intent = Intent(this, ReminderReceiver::class.java)
+        val pending = PendingIntent.getBroadcast(this, id, intent, PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE)
+        if (pending != null) {
+            (getSystemService(Context.ALARM_SERVICE) as AlarmManager).cancel(pending)
+            pending.cancel()
+        }
+        getSharedPreferences("james_reminders", MODE_PRIVATE).edit().remove(id.toString()).apply()
     }
 
     private fun createReminderDialog() {
