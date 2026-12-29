@@ -3,7 +3,7 @@ import { getPublicData, collectPlanetaryMonitoring } from "./public-data.js";
 import { generateVapidKeys } from "@mmmike/web-push/vapid";
 import { sendPushNotification } from "@mmmike/web-push/send";
 /* Jâmes Core — text conversation gateway, versioned contract */
-/* Production deploy verification: 2026-12-28 / natural conversation + autonomy core */
+/* Production deploy verification: 2026-12-29 / cross-device session transfer + universal platform core */
 const ORIGIN = "https://systemjames01-ship-it.github.io";
 const MODEL = "gemini-3.8-flash";
 const FALLBACK_MODEL = "gemini-3.5-flash-lite";
