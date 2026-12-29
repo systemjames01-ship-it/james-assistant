@@ -844,6 +844,55 @@ async function handleDeviceTransfer(request, env, origin) {
   }
 }
 
+async function handleDeviceAccess(request, env, origin) {
+  if (!env.DB) return json({ ok: false, errorCode: "D1_NOT_CONFIGURED" }, 503, origin);
+  if (request.method !== "POST") return json({ ok: false, errorCode: "METHOD_NOT_ALLOWED" }, 405, origin);
+  let body;
+  try { body = await request.json(); } catch { return json({ ok: false, errorCode: "INVALID_JSON" }, 400, origin); }
+  const operation = String(body?.operation || "");
+  const digestToken = async value => {
+    const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
+    return [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, "0")).join("");
+  };
+  try {
+    if (operation === "issue") {
+      const sessionId = String(body?.sessionId || "").trim();
+      if (!SESSION_RE.test(sessionId)) return json({ ok: false, errorCode: "INVALID_SESSION" }, 400, origin);
+      const bytes = new Uint8Array(32);
+      crypto.getRandomValues(bytes);
+      const recoveryKey = btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+      const tokenHash = await digestToken(recoveryKey);
+      await env.DB.prepare(
+        "INSERT INTO james_device_recovery_v21 (session_id, token_hash) VALUES (?, ?) ON CONFLICT(session_id) DO UPDATE SET token_hash = excluded.token_hash, created_at = datetime('now'), revoked_at = NULL"
+      ).bind(sessionId, tokenHash).run();
+      return json({ ok: true, recoveryKey, reusable: true, replacesPreviousKey: true }, 201, origin);
+    }
+    if (operation === "recover") {
+      const recoveryKey = String(body?.recoveryKey || "").trim();
+      if (!/^[A-Za-z0-9_-]{40,60}$/.test(recoveryKey)) return json({ ok: false, errorCode: "INVALID_RECOVERY_KEY" }, 400, origin);
+      const tokenHash = await digestToken(recoveryKey);
+      const row = await env.DB.prepare(
+        "SELECT session_id FROM james_device_recovery_v21 WHERE token_hash = ? AND revoked_at IS NULL LIMIT 1"
+      ).bind(tokenHash).first();
+      if (!row?.session_id) return json({ ok: false, errorCode: "RECOVERY_KEY_INVALID_OR_REVOKED" }, 401, origin);
+      return json({ ok: true, sessionId: row.session_id, recovered: true }, 200, origin);
+    }
+    if (operation === "revoke") {
+      const recoveryKey = String(body?.recoveryKey || "").trim();
+      if (!/^[A-Za-z0-9_-]{40,60}$/.test(recoveryKey)) return json({ ok: false, errorCode: "INVALID_RECOVERY_KEY" }, 400, origin);
+      const tokenHash = await digestToken(recoveryKey);
+      const result = await env.DB.prepare(
+        "UPDATE james_device_recovery_v21 SET revoked_at = datetime('now') WHERE token_hash = ? AND revoked_at IS NULL"
+      ).bind(tokenHash).run();
+      return json({ ok: true, revoked: Number(result.meta?.changes || 0) > 0 }, 200, origin);
+    }
+    return json({ ok: false, errorCode: "UNSUPPORTED_OPERATION" }, 400, origin);
+  } catch (error) {
+    console.error("JAMES_DEVICE_ACCESS_FAILED", error?.message || "unknown");
+    return json({ ok: false, errorCode: "DEVICE_ACCESS_UNAVAILABLE" }, 503, origin);
+  }
+}
+
 async function dataApi(request, env, origin, action) {
   if (!env.DB) return json({ ok: false, errorCode: "D1_NOT_CONFIGURED" }, 503, origin);
   const url = new URL(request.url);
@@ -1264,6 +1313,7 @@ export default {
       return new Response(result.body, { status: result.status, headers });
     }
     if (action === "device-transfer") return handleDeviceTransfer(request, env, origin);
+    if (action === "device-access") return handleDeviceAccess(request, env, origin);
     if (action === "generate-image" && request.method === "POST") return handleImageGeneration(request, env, origin);
     if (action && ["history", "tasks", "memories", "clear"].includes(action)) {
       if (request.method !== "GET" && request.method !== "POST") return json({ ok: false, errorCode: "METHOD_NOT_ALLOWED" }, 405, origin);
@@ -1276,6 +1326,7 @@ export default {
       let memoriesReady = false;
       let missionsReady = false;
       let deviceRegistryReady = false;
+      let deviceRecoveryReady = false;
       if (databaseConfigured) {
         const tableExists = async name => {
           const row = await env.DB.prepare(
@@ -1291,6 +1342,8 @@ export default {
         catch { memoriesReady = false; }
         try { missionsReady = await tableExists("james_missions_v21"); }
         catch { missionsReady = false; }
+        try { deviceRecoveryReady = await tableExists("james_device_recovery_v21"); }
+        catch { deviceRecoveryReady = false; }
         try {
           const requiredDeviceTables = [
             "james_sites_v21",
@@ -1314,6 +1367,7 @@ export default {
         memoriesReady,
         missionsReady,
         deviceRegistryReady,
+        deviceRecoveryReady,
         capabilities: [
           "text_chat",
           "browser_conversation_context",
@@ -1331,7 +1385,8 @@ export default {
           ...(tasksReady ? ["persistent_tasks"] : []),
           ...(memoriesReady ? ["explicit_owner_memory"] : []),
           ...(missionsReady ? ["bounded_mission_execution"] : []),
-          ...(deviceRegistryReady ? ["home_site_inventory", "device_registry", "security_event_journal", "approval_gated_device_command_queue"] : [])
+          ...(deviceRegistryReady ? ["home_site_inventory", "device_registry", "security_event_journal", "approval_gated_device_command_queue"] : []),
+          ...(deviceRecoveryReady ? ["cross_device_recovery"] : [])
         ]
       }, 200, origin);
     }

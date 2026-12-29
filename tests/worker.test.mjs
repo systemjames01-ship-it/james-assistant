@@ -105,6 +105,52 @@ test("device session transfer creates a hashed single-use code and consumes it o
   assert.equal((await replay.json()).errorCode, "TRANSFER_EXPIRED_OR_USED");
 });
 
+test("device recovery key restores the same session across devices and can be revoked", async () => {
+  const records = new Map();
+  const db = {
+    prepare(sql) {
+      return {
+        bind(...values) {
+          if (sql.includes("INSERT INTO james_device_recovery_v21")) return { run: async () => {
+            records.set(values[1], { sessionId: values[0], revoked: false });
+            return { meta: { changes: 1 } };
+          }};
+          if (sql.includes("SELECT session_id FROM james_device_recovery_v21")) return { first: async () => {
+            const row = records.get(values[0]);
+            return row && !row.revoked ? { session_id: row.sessionId } : null;
+          }};
+          if (sql.includes("UPDATE james_device_recovery_v21")) return { run: async () => {
+            const row = records.get(values[0]);
+            if (row && !row.revoked) { row.revoked = true; return { meta: { changes: 1 } }; }
+            return { meta: { changes: 0 } };
+          }};
+          throw new Error("Unexpected SQL: " + sql);
+        }
+      };
+    }
+  };
+  const env = { DB: db };
+  const request = body => new Request("https://worker.test/?action=device-access", {
+    method: "POST", headers: { Origin: origin, "Content-Type": "application/json" }, body: JSON.stringify(body)
+  });
+  const issuedResponse = await worker.fetch(request({ operation: "issue", sessionId: "james_shared_session_01" }), env);
+  const issued = await issuedResponse.json();
+  assert.equal(issuedResponse.status, 201);
+  assert.equal(issued.reusable, true);
+  assert.match(issued.recoveryKey, /^[A-Za-z0-9_-]{40,60}$/);
+  assert.equal(records.has(issued.recoveryKey), false);
+  const recover = () => worker.fetch(request({ operation: "recover", recoveryKey: issued.recoveryKey }), env);
+  const first = await recover();
+  assert.equal(first.status, 200);
+  assert.equal((await first.json()).sessionId, "james_shared_session_01");
+  const second = await recover();
+  assert.equal(second.status, 200);
+  const revoked = await worker.fetch(request({ operation: "revoke", recoveryKey: issued.recoveryKey }), env);
+  assert.equal((await revoked.json()).revoked, true);
+  const denied = await recover();
+  assert.equal(denied.status, 401);
+});
+
 test("health reports only capabilities actually available", async () => {
   const response = await worker.fetch(new Request("https://worker.test/"), {});
   const body = await response.json();

@@ -1164,9 +1164,64 @@ $("#pauseMode")?.addEventListener("click",()=>{
   }catch(error){status.textContent="Falha no pareamento: "+error.message}
   finally{button.disabled=false}
  });
+ async function deviceAccessRequest(payload){
+  const response=await fetch(API+"?action=device-access",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload),cache:"no-store"});
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(data.errorCode||"Acesso entre dispositivos indisponível (HTTP "+response.status+").");
+  return data;
+ }
+ $("#deviceCreateRecovery")?.addEventListener("click",async()=>{
+  const button=$("#deviceCreateRecovery"),status=$("#deviceRecoveryStatus"),field=$("#deviceRecoveryKey");
+  button.disabled=true;status.textContent="Criando credencial de recuperação...";
+  try{
+   const data=await deviceAccessRequest({operation:"issue",sessionId:session});
+   field.value=data.recoveryKey;
+   try{await navigator.clipboard.writeText(data.recoveryKey);status.textContent="Chave copiada. Guarde-a num gestor de senhas ou local seguro. Ela funciona em vários aparelhos e substitui a chave anterior."}
+   catch{status.textContent="Chave criada. Copie-a e guarde-a num gestor de senhas ou local seguro. Ela funciona em vários aparelhos e substitui a chave anterior."}
+  }catch(error){status.textContent="Falha: "+error.message}
+  finally{button.disabled=false}
+ });
+ $("#deviceRecoverSession")?.addEventListener("click",async()=>{
+  const button=$("#deviceRecoverSession"),status=$("#deviceRecoveryStatus"),key=$("#deviceRecoveryKey").value.trim();
+  if(!key){status.textContent="Digite sua chave de recuperação.";return}
+  if(!window.confirm("Restaurar neste aparelho a identidade, conversas, memórias e tarefas vinculadas à chave?"))return;
+  button.disabled=true;status.textContent="Validando credencial e restaurando sessão...";
+  try{
+   const data=await deviceAccessRequest({operation:"recover",recoveryKey:key});
+   if(!data.sessionId)throw new Error("O servidor não retornou uma sessão válida.");
+   session=data.sessionId;localStorage.setItem("james_session",session);
+   const cloud=await controlRequest("history");
+   chat=(cloud.messages||[]).map(item=>({role:item.role==="model"?"model":"user",text:String(item.content||"")}));
+   localStorage.setItem(CHAT_KEY,JSON.stringify(chat));
+   renderChat();persist();render();health();
+   status.textContent="Acesso restaurado. Este aparelho agora está conectado à mesma sessão do Jâmes.";
+  }catch(error){status.textContent="Falha na recuperação: "+error.message}
+  finally{button.disabled=false}
+ });
+ let deferredInstallPrompt=null;
+ window.addEventListener("beforeinstallprompt",event=>{event.preventDefault();deferredInstallPrompt=event});
+ $("#deviceInstallApp")?.addEventListener("click",async()=>{
+  const status=$("#deviceInstallStatus");
+  if(deferredInstallPrompt){
+   deferredInstallPrompt.prompt();
+   const choice=await deferredInstallPrompt.userChoice;
+   status.textContent=choice.outcome==="accepted"?"Instalação aceita pelo aparelho.":"Instalação não concluída.";
+   deferredInstallPrompt=null;
+  }else if(window.matchMedia("(display-mode: standalone)").matches){
+   status.textContent="Jâmes já está instalado neste aparelho.";
+  }else if(/iphone|ipad|ipod/i.test(navigator.userAgent)){
+   status.textContent="No Safari: toque em Compartilhar e depois em Adicionar à Tela de Início.";
+  }else{
+   status.textContent="Use o menu do navegador e escolha Instalar aplicativo ou Adicionar à tela inicial, se disponível.";
+  }
+ });
+ window.addEventListener("appinstalled",()=>{const status=$("#deviceInstallStatus");if(status)status.textContent="Jâmes instalado neste aparelho."});
  window.JamesWorkspace={newConversation:fresh,openConversation:open,persist,render};
  let queued=false;
  const observer=new MutationObserver(()=>{if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;if(!busy)persist()})});
  observer.observe(msgs,{childList:true,subtree:true,characterData:true});
  if(chat.length)persist();else render();
+ const launchTab=new URLSearchParams(location.search).get("tab");
+ if(launchTab==="chat")document.querySelector('.tab[data-tab="chat"]')?.click();
+ if(launchTab==="access")setTimeout(()=>$("#settingsButton")?.click(),0);
 })();
