@@ -606,7 +606,7 @@ async function openWebcamsPanel(placeQuery=""){
       status.textContent="Localizando "+place+" e procurando câmeras públicas próximas…";
       const localStatus=$("#jamesCampoAlegreVisualStatus");if(localStatus)localStatus.textContent="Pesquisa direcionada: "+place;
       try{
-        const params=new URLSearchParams({place,limit:"50",offset:"0",radius:"5"});
+        const params=new URLSearchParams({scope:"place",place,limit:"50",offset:"0",radius:"5"});
         const response=await fetch(API+"?action=webcams-place&"+params.toString(),{cache:"no-store"});
         const data=await response.json().catch(()=>({}));
         if(!response.ok||!data.ok)throw new Error(data.error||data.errorCode||"Não foi possível localizar webcams nesse endereço.");
