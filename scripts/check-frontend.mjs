@@ -42,7 +42,7 @@ const chatSection = html.slice(html.indexOf('<section id="chat"'), html.indexOf(
 if (!chatSection.includes('id="form"') || !chatSection.includes('id="messages"') || !chatSection.includes('id="input"') ||
     (html.match(/id="form"/g) || []).length !== 1 || (html.match(/id="messages"/g) || []).length !== 1 ||
     (html.match(/id="input"/g) || []).length !== 1 || html.includes('id="power"') ||
-    !mainJs.includes("function activateJamesTab") || !mainJs.includes('document.querySelectorAll(".tab")')) {
+    !mainJs.includes("function activateJamesTab") || !mainJs.includes('document.querySelectorAll(".tab[data-tab]")')) {
   throw new Error("A aba Comunicação deve conter o único chat funcional, sem botão de energia.");
 }
 if (!html.includes('james-city-monitor.css?v=1.0') || !html.includes('james-city-monitor.js?v=1.0') || html.includes('james-command-deck.css') || !html.includes('james-desktop.js?v=11.1') || !html.includes('james-world.js?v=11.0') || !html.includes('james.js?v=11.5') || !html.includes('james.css?v=10.7')) {
