@@ -212,7 +212,18 @@ function streamWithPersistence(upstream, db, sessionId, userMessage) {
 
 function safeDeviceContext(value) {
   if (!value || typeof value !== "object" || Array.isArray(value)) return "";
-  const platform = value.platform === "android" ? "Android" : value.platform === "web" ? "navegador web" : "";
+  const platformLabels = {
+    android: "Android",
+    web: "navegador web",
+    desktop: "computador",
+    windows: "Windows",
+    macos: "macOS",
+    linux: "Linux",
+    ios: "iPhone ou iPad",
+    tv: "televisão ou dispositivo de TV conectado"
+  };
+  const platformKey = String(value.platform || "").trim().toLowerCase();
+  const platform = platformLabels[platformKey] || "";
   if (!platform) return "";
   const device = value.device && typeof value.device === "object" && !Array.isArray(value.device) ? value.device : {};
   const cleanText = (input, max = 100) => typeof input === "string" ? input.replace(/[\u0000-\u001f]/g, " ").trim().slice(0, max) : "";
