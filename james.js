@@ -73,12 +73,16 @@ function ensureMessageReviewDialog(){
     const button=$("#messageReviewSend");
     button.disabled=true;
     if(destination){const link=document.createElement("a");link.href=destination;link.target="_blank";link.rel="noopener noreferrer";link.click();}
-    const copied=navigator.clipboard?.writeText(message).then(()=>true).catch(()=>false)||Promise.resolve(false);
-    copied.then(ok=>{
-      dialog.close();pendingMessageDraft=null;button.disabled=false;
-      add((ok?"Mensagem copiada. ":"Não foi possível copiar automaticamente. ")+(destination?"Canal oficial aberto: "+label+". Cole o texto no formulário e conclua o envio por lá.":"Revise o canal de destino para concluir o envio.")+" **O Jâmes não confirmou protocolo nem envio ao órgão.**","bot");
-      $("#liveText").textContent="Canal oficial aberto; envio depende da conclusão pelo usuário.";
-    });
+    const finish=(message)=>{dialog.close();pendingMessageDraft=null;button.disabled=false;add(message+" **A entrega deve ser confirmada no aplicativo ou canal escolhido.**","bot");$("#liveText").textContent="A mensagem foi preparada para compartilhamento; confirme a entrega no destino.";};
+    if(destination){
+      const copied=navigator.clipboard?.writeText(message).then(()=>true).catch(()=>false)||Promise.resolve(false);
+      copied.then(ok=>finish((ok?"Mensagem copiada. ":"Não foi possível copiar automaticamente. ")+"Canal oficial aberto: "+label+". Cole o texto no formulário e conclua o envio por lá. **O Jâmes não confirmou protocolo nem envio ao órgão.**"));
+    }else if(navigator.share){
+      navigator.share({title:"Mensagem preparada pelo Jâmes",text:message}).then(()=>finish("Compartilhamento concluído pelo sistema. Verifique se o aplicativo de destino realmente enviou a mensagem.")).catch(error=>{button.disabled=false;if(error?.name==="AbortError"){$("#liveText").textContent="Compartilhamento cancelado; mensagem não enviada.";}else{navigator.clipboard?.writeText(message).then(()=>finish("Mensagem copiada para compartilhamento manual." )).catch(()=>finish("Não foi possível abrir o compartilhamento nem copiar o texto."));}});
+    }else{
+      const copied=navigator.clipboard?.writeText(message).then(()=>true).catch(()=>false)||Promise.resolve(false);
+      copied.then(ok=>finish(ok?"Mensagem copiada. Cole-a no aplicativo do destinatário e confirme o envio.":"Não foi possível copiar. Selecione e copie o texto manualmente."));
+    }
   };
 }
 function reviewMessageDraft({label,url,text,anonymous=true}){
@@ -514,6 +518,9 @@ async function send(t,files=[]){
       add("Preparei o texto para sua conferência. Você pode **Cancelar**, **Editar** ou **Enviar**. O botão Enviar abrirá o Fala.BR e copiará o texto; será necessário colá-lo e concluir o formulário oficial. "+(mentionsFirearm?"A informação sobre espingarda/arma deve ser comunicada separadamente ao Disque Denúncia 181; se houver perigo ou disparos em andamento, ligue 190. ":"")+"Não vou afirmar que foi enviado até existir confirmação do canal oficial.","bot");
       return;
     }
+    const genericMessageIntent=attachments.length===0&&/\\b(escreva|redija|prepare|elabore|crie|mande|envie)\\b/.test(commandText)&&/\\b(mensagem|email|e-mail|sms|texto)\\b/.test(commandText)&&/\\b(para|ao|à|pro|pra)\\b/.test(commandText);
+    const genericRecipientMatch=t.match(/\\b(?:para|ao|à|pro|pra)\\s+([^,.;]+)/i);
+    const genericRecipient=genericRecipientMatch?.[1]?.trim()||"destinatário escolhido no compartilhamento";
     const localReply=attachments.length===0?await localBatteryReply(t):null;
     if(localReply){
       typing.remove();add(localReply,"bot");
@@ -548,7 +555,7 @@ async function send(t,files=[]){
     // no navegador: isso acrescentava até 4,2 s antes de mostrar o erro/fallback.
     for(let attempt=0;attempt<2;attempt++){
       try{
-        r=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:t,sessionId:session,mode:"text",history,attachments,webSearch:webSearchMode,deviceContext:await collectDeviceContext(t),thinkingLevel:"high",customInstructions:localStorage.getItem("james_custom_instructions")||"",responseStyle:localStorage.getItem("james_response_style")||"balanced"}),cache:"no-store"});
+        r=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:genericMessageIntent?t+"\\n\\nPrepare somente o texto final da mensagem para "+genericRecipient+". Não inclua explicações, cabeçalhos de assistente ou dados pessoais do remetente. Não invente fatos; use [informação não fornecida] quando necessário. O texto será revisado pelo usuário antes de qualquer compartilhamento.",sessionId:session,mode:"text",history,attachments,webSearch:webSearchMode,deviceContext:await collectDeviceContext(t),thinkingLevel:"high",customInstructions:localStorage.getItem("james_custom_instructions")||"",responseStyle:localStorage.getItem("james_response_style")||"balanced"}),cache:"no-store"});
         break;
       }catch(error){
         lastError=error;
@@ -596,6 +603,7 @@ async function send(t,files=[]){
     $("#latency").textContent="1º trecho "+Math.round(firstChunkAt-started)+"ms"+(backendParts.length?" · "+backendParts.join(" · "):"")+(serverThinkingLevel?" · raciocínio "+serverThinkingLevel.toUpperCase():"")+" · total "+Math.round(performance.now()-started)+"ms";
     $("#liveText").textContent="Resposta concluída.";
     renderActions(contextActions(t));
+    if(genericMessageIntent)reviewMessageDraft({label:"Compartilhar com: "+genericRecipient,url:null,text:fullText.replace(/\\*\\*/g,""),anonymous:false});
     if(on&&speechBuffer.trim()){extractSpeechChunks(speechBuffer,true).chunks.forEach(queueSpeech);speechBuffer="";}else if(localStorage.getItem("james_speak_replies")==="true"){speak(fullText)}
   }catch(e){
     typing.remove();
