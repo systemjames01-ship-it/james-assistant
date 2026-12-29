@@ -247,6 +247,38 @@ test("mission planner can execute NOAA space-weather data", async () => {
   } finally { globalThis.fetch = originalFetch; }
 });
 
+test("task-only mission accepts exactly one create_task step", async () => {
+  const originalFetch = globalThis.fetch;
+  const statements = [];
+  const db = { prepare(sql) { return { bind(...values) {
+    statements.push({ sql, values });
+    if (sql.includes("INSERT INTO james_missions_v21")) return { run: async () => ({ meta: { last_row_id: 93 } }) };
+    if (sql.includes("INSERT INTO james_tasks_v21")) return { run: async () => ({ meta: { last_row_id: 94 } }) };
+    return { run: async () => ({ meta: { changes: 1 } }) };
+  }}; } };
+  globalThis.fetch = async () => new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify({
+    steps: [
+      { tool: "web_search", input: { query: "unrelated" } },
+      { tool: "create_task", input: { title: "Comprar água", details: "Lembrete explícito" } },
+      { tool: "create_task", input: { title: "Tarefa extra", details: "" } }
+    ]
+  }) }] } }] }), { status: 200, headers: { "Content-Type": "application/json" } });
+  try {
+    const response = await worker.fetch(new Request("https://worker.test/?action=mission", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ sessionId: "james_task_only_1", objective: "Me lembre de comprar água", taskOnly: true })
+    }), { GEMINI_API_KEY: "test-key", DB: db });
+    const body = await response.json();
+    assert.equal(response.status, 200);
+    assert.equal(body.status, "completed");
+    assert.equal(body.plan.length, 1);
+    assert.equal(body.plan[0].tool, "create_task");
+    assert.equal(body.results.length, 1);
+    assert.equal(body.results[0].title, "Comprar água");
+    assert.equal(statements.filter(item => item.sql.includes("INSERT INTO james_tasks_v21")).length, 1);
+  } finally { globalThis.fetch = originalFetch; }
+});
+
 test("mission endpoint rejects invalid sessions and does not call the model", async () => {
   const originalFetch = globalThis.fetch;
   let called = false;
