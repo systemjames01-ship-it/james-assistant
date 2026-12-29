@@ -1318,7 +1318,9 @@ test("push config generates and persists VAPID keys without exposing the private
   let storedConfig = null;
   const db = {
     prepare(sql) {
-      return {
+      const statement = {
+        first: async () => sql.includes("SELECT config_json") && storedConfig ? { config_json: storedConfig } : null,
+        run: async () => ({ success: true }),
         bind(value) {
           return {
             first: async () => sql.includes("SELECT config_json") && storedConfig ? { config_json: storedConfig } : null,
@@ -1326,6 +1328,7 @@ test("push config generates and persists VAPID keys without exposing the private
           };
         }
       };
+      return statement;
     }
   };
   const response = await worker.fetch(new Request("https://worker.test/?action=push-config", { headers: { Origin: origin } }), { DB: db });
