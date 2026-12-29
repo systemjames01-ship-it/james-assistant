@@ -1,0 +1,169 @@
+/* JÂMES — CINEMATIC VISOR HUD
+   Inspired by the asymmetrical, transparent, layered interface language in the supplied Iron Man HUD references.
+   No moving scan beam. Existing application controls and behavior remain intact. */
+:root{--visor-cyan:#63dfff;--visor-ice:#e8fbff;--visor-blue:#168bc7}
+html,body{background:#000!important}
+body{background:#000!important;color:#e8faff!important}
+.space,.noise{opacity:.12!important}
+.frame{border-color:rgba(69,205,246,.12)!important;box-shadow:none!important}
+body:before{display:none!important}
+.app{background:transparent!important}
+.topbar{
+ background:linear-gradient(90deg,rgba(0,0,0,.94),rgba(0,13,23,.66),rgba(0,0,0,.94))!important;
+ border:0!important;border-bottom:1px solid rgba(72,206,247,.25)!important;
+ box-shadow:0 7px 28px rgba(0,0,0,.6)!important;
+}
+.topbar:before{content:"";position:absolute;left:0;top:0;width:38%;height:1px;background:linear-gradient(90deg,#b9f8ff,transparent);box-shadow:0 0 8px #38cfff}
+.topbar:after{content:"";position:absolute;right:1%;top:10px;width:110px;height:28px;border-top:1px solid rgba(93,221,255,.45);border-right:1px solid rgba(93,221,255,.3);transform:skewX(-28deg)}
+.brand h1{font-weight:500!important;letter-spacing:.13em!important;text-shadow:0 0 14px rgba(67,211,255,.42)!important}
+.brand .eyebrow{letter-spacing:.3em!important;color:#68d8f5!important}
+.settings-button,.power{border:1px solid rgba(87,216,251,.42)!important;border-radius:2px!important;background:rgba(0,12,21,.55)!important;box-shadow:0 0 16px rgba(0,163,220,.1)!important}
+.statusline{background:rgba(0,0,0,.82)!important;border:0!important;border-bottom:1px solid rgba(70,201,239,.16)!important;color:#74aec0!important}
+.tabs{background:rgba(0,0,0,.86)!important;border-color:rgba(74,203,242,.18)!important}
+.tab{background:transparent!important;border-radius:0!important;color:#6f9faf!important}
+.tab.active{color:#d9f9ff!important;border-bottom:1px solid #75eaff!important;text-shadow:0 0 10px rgba(71,212,255,.5)!important}
+#core .hero-grid{grid-template-columns:minmax(0,1fr) minmax(255px,300px)!important;gap:10px!important}
+#core .core-stage{
+ overflow:hidden!important;position:relative;isolation:isolate;
+ border:0!important;border-radius:0!important;
+ background:
+  radial-gradient(ellipse at 50% 49%,rgba(0,76,112,.12),transparent 37%),
+  linear-gradient(90deg,rgba(0,0,0,.12),rgba(0,7,13,.12),rgba(0,0,0,.12))!important;
+ box-shadow:none!important;
+}
+#core .core-stage:before{
+ content:"";position:absolute;inset:10px 8px;z-index:1;pointer-events:none;
+ border:0!important;
+ background:
+  linear-gradient(90deg,#69e6ff 0 58px,transparent 58px) left top/100% 1px no-repeat,
+  linear-gradient(90deg,transparent calc(100% - 58px),#69e6ff calc(100% - 58px)) right top/100% 1px no-repeat,
+  linear-gradient(90deg,#69e6ff 0 24px,transparent 24px) left bottom/100% 1px no-repeat,
+  linear-gradient(90deg,transparent calc(100% - 24px),#69e6ff calc(100% - 24px)) right bottom/100% 1px no-repeat;
+ opacity:.42;
+}
+#core .core-stage:after{
+ content:"";position:absolute;inset:0;z-index:0;pointer-events:none;opacity:.72;
+ background:
+  radial-gradient(ellipse at 0% 52%,transparent 0 14%,rgba(41,191,239,.12) 14.1% 14.25%,transparent 14.4% 19%,rgba(41,191,239,.08) 19.1% 19.2%,transparent 19.4%),
+  radial-gradient(ellipse at 100% 48%,transparent 0 15%,rgba(41,191,239,.11) 15.1% 15.25%,transparent 15.4% 21%,rgba(41,191,239,.07) 21.1% 21.2%,transparent 21.4%),
+  linear-gradient(90deg,transparent 0 3%,rgba(61,202,245,.18) 3.05%,transparent 3.12% 96.8%,rgba(61,202,245,.18) 96.9%,transparent 97%);
+}
+#core .stage-head,#core .stage-footer{position:relative;z-index:3;border-color:rgba(89,212,246,.2)!important;background:rgba(0,0,0,.36)!important;color:#78cde0!important;letter-spacing:.2em!important}
+#core .stage-head:before{content:"◉ / ";color:#b5f7ff;text-shadow:0 0 10px #35d5ff}
+#core .holo{
+ height:clamp(460px,59vw,680px)!important;min-height:460px!important;
+ overflow:hidden!important;background:transparent!important;border:0!important;box-shadow:none!important;
+}
+#core .holo:before{
+ content:"";position:absolute;inset:0;z-index:1;pointer-events:none;opacity:.95;
+ background:
+  radial-gradient(ellipse at 50% 50%,transparent 0 25%,rgba(74,215,255,.1) 25.1% 25.2%,transparent 25.4% 34%,rgba(74,215,255,.07) 34.1% 34.2%,transparent 34.4%),
+  radial-gradient(ellipse at 0% 50%,transparent 0 32%,rgba(56,204,246,.2) 32.1% 32.25%,transparent 32.5% 38%,rgba(56,204,246,.1) 38.1% 38.2%,transparent 38.5%),
+  radial-gradient(ellipse at 100% 50%,transparent 0 32%,rgba(56,204,246,.18) 32.1% 32.25%,transparent 32.5% 38%,rgba(56,204,246,.1) 38.1% 38.2%,transparent 38.5%),
+  linear-gradient(90deg,transparent 49.94%,rgba(74,207,245,.12) 50%,transparent 50.06%),
+  linear-gradient(0deg,transparent 49.94%,rgba(74,207,245,.1) 50%,transparent 50.06%);
+ mask-image:radial-gradient(ellipse at center,#000 30%,rgba(0,0,0,.9) 58%,transparent 83%);
+}
+#core .holo:after{display:none!important;content:none!important;animation:none!important}
+#core .grid-disc{display:none!important}
+#core .orbit{display:block!important;border-color:rgba(75,211,248,.22)!important;opacity:.5!important}
+#core .orbit-1{width:31%;height:31%;border-style:dotted!important}
+#core .orbit-2{width:48%;height:48%;border-left-color:transparent!important;border-right-color:transparent!important;animation:none!important}
+#core .orbit-3{width:67%;height:67%;border-top-color:rgba(125,234,255,.38)!important;border-bottom-color:transparent!important;animation:none!important}
+#core .orbit-4{width:86%;height:86%;border-style:dashed!important;opacity:.16!important}
+#core .crosshair,#core .beam{opacity:.16!important}
+#core .reticle{color:#9beeff!important;text-shadow:0 0 8px #21bde9!important;opacity:.65}
+#core .arc-reactor.arc-hologram{width:min(285px,37vw)!important;z-index:4!important;filter:drop-shadow(0 0 26px rgba(38,196,255,.58))!important}
+#core .arc-hologram:before{opacity:.48!important}
+#core .arc-hologram:after{display:none!important;animation:none!important;content:none!important}
+#core .arc-hologram .reactor-3d-canvas{filter:drop-shadow(0 0 16px rgba(50,210,255,.65))!important}
+#core .data-tag{
+ z-index:5!important;min-width:130px!important;padding:8px 11px!important;
+ border:0!important;border-left:1px solid rgba(91,224,255,.68)!important;
+ border-top:1px solid rgba(91,224,255,.24)!important;border-radius:0!important;
+ background:linear-gradient(105deg,rgba(0,18,30,.5),rgba(0,0,0,.08))!important;
+ box-shadow:none!important;backdrop-filter:blur(2px)!important;
+ color:#69c6df!important;font-size:8px!important;letter-spacing:.2em!important;
+}
+#core .data-tag:after{content:"";position:absolute;right:-20px;top:-1px;width:20px;height:1px;background:rgba(91,224,255,.55)}
+#core .data-tag b{color:#e3fbff!important;font-weight:500!important;font-size:10px!important;text-shadow:0 0 8px rgba(57,211,255,.35)}
+#core .tag-a{left:3%!important;top:16%!important}
+#core .tag-b{right:3%!important;top:24%!important}
+#core .tag-c{left:4%!important;bottom:20%!important}
+#core .tag-d{right:3%!important;bottom:14%!important}
+.orbital-dock{z-index:8!important}
+.orbital-tool{
+ min-width:76px!important;width:auto!important;min-height:36px!important;padding:5px 9px!important;
+ display:flex!important;flex-direction:row!important;gap:6px!important;align-items:center!important;
+ border:0!important;border-bottom:1px solid rgba(92,220,255,.45)!important;border-radius:0!important;
+ background:linear-gradient(90deg,rgba(0,20,34,.6),rgba(0,0,0,.04))!important;
+ clip-path:none!important;box-shadow:none!important;backdrop-filter:blur(2px)!important;
+ color:#d8faff!important;
+}
+.orbital-tool:before{width:4px!important;height:4px!important;left:2px!important;top:2px!important;border-color:#b4f6ff!important}
+.orbital-tool span{font-size:15px!important;color:#7be7ff!important;text-shadow:0 0 9px #28caff!important}
+.orbital-tool b{font-size:7px!important;letter-spacing:.18em!important;color:#b8edfa!important}
+.orbital-tool:hover{background:rgba(0,77,108,.25)!important;box-shadow:0 0 12px rgba(55,204,245,.12)!important}
+.tool-web{left:5%!important;top:8%!important}.tool-image{right:5%!important;top:10%!important}
+.tool-files{left:1%!important;top:45%!important}.tool-voice{right:1%!important;top:46%!important}
+.tool-vision{left:6%!important;bottom:9%!important}.tool-lab{right:6%!important;bottom:8%!important}
+.tool-device{top:0!important}.tool-safety{bottom:0!important}
+.core-utility-rail{background:rgba(0,0,0,.42)!important;border-color:rgba(69,201,242,.2)!important}
+.core-utility-rail button{border:0!important;border-bottom:1px solid rgba(83,211,246,.28)!important;border-radius:0!important;background:transparent!important;color:#9ed9e8!important}
+#core .mission{gap:8px!important}
+#core .panel,#core .metrics>div{
+ border:0!important;border-top:1px solid rgba(85,209,244,.32)!important;border-radius:0!important;
+ background:linear-gradient(100deg,rgba(0,17,28,.55),rgba(0,0,0,.32))!important;
+ box-shadow:none!important;
+}
+#core .panel:before{width:36px!important;background:#9cf1ff!important;box-shadow:0 0 7px #3ad7ff!important}
+#core .panel-label{color:#72d4eb!important;letter-spacing:.22em!important}
+#core .status-big{color:#e7fbff!important;text-shadow:0 0 14px rgba(54,208,255,.34)!important}
+#core .main-command,#core .secondary-command{
+ border:0!important;border-top:1px solid rgba(89,217,248,.4)!important;border-bottom:1px solid rgba(89,217,248,.25)!important;
+ border-radius:0!important;background:rgba(0,25,41,.42)!important;box-shadow:none!important;
+}
+#core .metrics>div{border-left:1px solid rgba(85,210,244,.22)!important;padding:10px!important}
+#core #visualStage{border:1px solid rgba(79,206,243,.22)!important;border-radius:0!important;background:rgba(0,9,16,.42)!important}
+#core .livebar{border:0!important;border-top:1px solid rgba(75,203,241,.22)!important;border-bottom:1px solid rgba(75,203,241,.22)!important;border-radius:0!important;background:rgba(0,0,0,.7)!important}
+#chat .room-workspace{background:#000!important}
+#chat .room-left,#chat .room-right,#chat .room-chat{
+ border:0!important;border-radius:0!important;background:rgba(0,0,0,.86)!important;
+ box-shadow:none!important;
+}
+#chat .room-left,#chat .room-right{border-right:1px solid rgba(72,200,241,.18)!important}
+#chat .room-chat{border:1px solid rgba(72,200,241,.18)!important}
+#chat .room-chat-head,#chat .composer-wrap{background:rgba(0,8,14,.82)!important;border-color:rgba(72,200,241,.22)!important}
+#chat .room-panel,#chat .room-card,#chat .holo-blueprint,#chat .control-card,#chat .lab-project{
+ border:1px solid rgba(77,207,244,.2)!important;border-radius:0!important;
+ background:rgba(0,13,22,.46)!important;box-shadow:none!important;
+}
+#chat input,#chat textarea,#chat select{border-radius:0!important;border-color:rgba(78,209,244,.28)!important;background:rgba(0,0,0,.72)!important}
+#chat button{border-radius:0!important}
+button:focus-visible{outline:1px solid #baf6ff!important;outline-offset:3px}
+@media(max-width:850px){
+ #core .hero-grid{grid-template-columns:1fr!important}
+ #core .holo{height:clamp(430px,112vw,560px)!important;min-height:430px!important}
+ #core .arc-reactor.arc-hologram{width:min(245px,48vw)!important}
+ #core .data-tag{min-width:90px!important;padding:6px!important;font-size:6px!important}
+ #core .data-tag b{font-size:8px!important}
+ .orbital-tool{min-width:0!important;width:auto!important;padding:4px 6px!important}
+ .orbital-tool b{font-size:6px!important}
+}
+@media(max-width:520px){
+ #core .holo{height:440px!important;min-height:440px!important}
+ #core .arc-reactor.arc-hologram{width:205px!important}
+ #core .tag-a{left:1%!important;top:17%!important}
+ #core .tag-b{right:1%!important;top:25%!important}
+ #core .tag-c{left:1%!important;bottom:20%!important}
+ #core .tag-d{right:1%!important;bottom:15%!important}
+ .orbital-tool{padding:3px 4px!important}
+ .orbital-tool span{font-size:12px!important}
+ .orbital-tool b{font-size:5px!important;letter-spacing:.1em!important}
+ .tool-web{left:2%!important;top:8%!important}.tool-image{right:2%!important;top:9%!important}
+ .tool-files{left:0!important;top:45%!important}.tool-voice{right:0!important;top:46%!important}
+ .tool-vision{left:2%!important;bottom:9%!important}.tool-lab{right:2%!important;bottom:8%!important}
+}
+@media(prefers-reduced-motion:reduce){
+ #core .orbit,#core .arc-hologram:before{animation:none!important}
+}
