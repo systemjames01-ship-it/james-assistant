@@ -414,6 +414,7 @@ async function send(t,files=[]){
       $("#liveText").textContent="Comando de interface executado.";
       return;
     }
+    const environmentalReportIntent=attachments.length===0&&/\b(denuncie|denunciar|denuncia|comunicar crime|registrar ocorrencia|faca uma denuncia|fazer uma denuncia)\b/.test(commandText)&&/\b(ambiental|ibama|inema|desmatamento|queimada|poluicao|trafico de animais|maus tratos|caca ilegal|pesca ilegal|crime contra animais|espingarda|arma de fogo|tiros)\b/.test(commandText);
     const callContactIntent=attachments.length===0&&/\b(ligue|ligar|telefone|telefonar|chame)\b/.test(commandText)&&/\b(ibama|inema)\b/.test(commandText);
     if(callContactIntent&&!environmentalReportIntent){
       typing.remove();contactsWindow?.showModal();
@@ -435,7 +436,6 @@ async function send(t,files=[]){
       $("#liveText").textContent="Diretório oficial de contatos ambientais exibido.";
       return;
     }
-    const environmentalReportIntent=attachments.length===0&&/\b(denuncie|denunciar|denuncia|comunicar crime|registrar ocorrencia|faca uma denuncia|fazer uma denuncia)\b/.test(commandText)&&/\b(ambiental|ibama|inema|desmatamento|queimada|poluicao|trafico de animais|maus tratos|caca ilegal|pesca ilegal|crime contra animais|espingarda|arma de fogo|tiros)\b/.test(commandText);
     if(environmentalReportIntent){
       const mentionsFirearm=/\b(espingarda|arma de fogo|armado|disparos|tiros|porte ilegal)\b/.test(commandText);
       const asksCall=/\b(ligue|ligar|telefonar|telefone|chame)\b/.test(commandText);
