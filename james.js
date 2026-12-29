@@ -290,6 +290,18 @@ async function send(t,files=[]){
   const typing=document.createElement("div"); typing.className="msg bot typing"; typing.setAttribute("aria-label","Jâmes está respondendo"); msgs.appendChild(typing); msgs.scrollTop=msgs.scrollHeight;
   let bubble=null,fullText="",firstChunkAt=null,responseData={},speechBuffer="",serverTiming="",serverThinkingLevel="";
   try{
+    const normalizedCameraRequest=t.normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase();
+    const liveCameraIntent=/\\b(camera|cameras|webcam|webcams|cftv)\\b/.test(normalizedCameraRequest)&&/\\b(ao vivo|tempo real|agora|transmissao|live)\\b/.test(normalizedCameraRequest);
+    if(liveCameraIntent&&attachments.length===0){
+      const placeQuery=t.replace(/^\\s*(j[aâ]mes[, ]*)?/i,"").replace(/\\b(busque|buscar|pesquise|pesquisar|abra|abrir|mostre|mostrar|encontre|encontrar|imagens?|fotos?|de|das?|do|dos|camera|cameras|webcam|webcams|cftv|ao vivo|em tempo real|agora|por favor|na|no|nas|nos|em)\\b/gi," ").replace(/[,.!?]+/g," ").replace(/\\s+/g," ").trim();
+      const result=await openWebcamsPanel(placeQuery||t);
+      typing.remove();
+      if(result?.error)add("Não consegui abrir as câmeras públicas: "+result.error,"bot");
+      else if(result?.count)add("Painel de câmeras aberto para "+result.place+". "+result.count+" fonte(s) pública(s) encontrada(s), "+result.liveCount+" com transmissão ao vivo. Os vídeos disponíveis já estão carregados no painel.","bot");
+      else add("Painel aberto. Não encontrei webcams públicas cadastradas para esse endereço. Câmeras privadas do supermercado só podem ser acessadas com autorização e integração fornecida pelo responsável.","bot");
+      $("#liveText").textContent="Busca de câmeras concluída.";
+      return;
+    }
     const localReply=attachments.length===0?await localBatteryReply(t):null;
     if(localReply){
       typing.remove();add(localReply,"bot");
@@ -467,7 +479,7 @@ document.querySelectorAll("[data-room-action]").forEach(button=>button.addEventL
   const tab=document.querySelector('.tab[data-tab="'+name+'"]');if(tab)tab.click();
 }));
 
-function openWebcamsPanel(){
+async function openWebcamsPanel(placeQuery=""){
   let panel=$("#jamesWebcamsPanel");
   if(!panel){
     panel=document.createElement("section");panel.id="jamesWebcamsPanel";panel.className="james-webcams-panel";
@@ -568,8 +580,10 @@ function openWebcamsPanel(){
       const loc=cam.location||{},place=document.createElement("small");place.textContent=[loc.city,loc.region,loc.country].filter(Boolean).join(", ")||"Localização informada pelo provedor";card.appendChild(place);
       const current=cam.images?.current||{},sizes=cam.images?.sizes||{},candidate=current.preview||current.icon||current.thumbnail||sizes.thumbnail?.url||sizes.medium?.url||sizes.preview?.url||"",imageValue=typeof candidate==="string"?candidate:(candidate?.url||"");
       if(imageValue){const img=document.createElement("img");img.loading="lazy";img.src=imageValue;img.alt="Imagem pública de "+(cam.title||"webcam");img.referrerPolicy="no-referrer";card.appendChild(img)}
+      const livePlayer=typeof cam.player?.live==="string"?cam.player.live:(cam.player?.live?.embed||cam.player?.live?.url||"");
       const live=Boolean(cam.player?.live),state=document.createElement("small");state.className="james-webcam-state";state.textContent=live?"TRANSMISSÃO AO VIVO DISPONÍVEL":(cam.status==="active"?"ATIVA · IMAGEM RECENTE":"IMAGEM / ESTADO DO PROVEDOR");card.appendChild(state);
-      const link=cam.urls?.detail||"https://www.windy.com/webcams",open=document.createElement("a");open.href=link;open.target="_blank";open.rel="noopener";open.textContent=live?"ABRIR TRANSMISSÃO ↗":"ABRIR CÂMERA ↗";card.appendChild(open);host.appendChild(card);
+      if(live&&livePlayer){const frame=document.createElement("iframe");frame.src=livePlayer;frame.title="Transmissão pública ao vivo: "+(cam.title||"webcam");frame.loading="lazy";frame.allow="autoplay; fullscreen; picture-in-picture";frame.allowFullscreen=true;frame.referrerPolicy="strict-origin-when-cross-origin";frame.className="james-webcam-live-player";card.appendChild(frame)}
+      const link=cam.urls?.detail||"https://www.windy.com/webcams",open=document.createElement("a");open.href=link;open.target="_blank";open.rel="noopener";open.textContent=live?"ABRIR TRANSMISSÃO NA WINDY ↗":"ABRIR CÂMERA ↗";card.appendChild(open);host.appendChild(card);
     };
     const runSearch=async(params,append=false)=>{
       if(!append){activeQuery=params;nextOffset=0;host.replaceChildren()}
@@ -586,6 +600,31 @@ function openWebcamsPanel(){
       }catch(error){status.textContent=error.message;more.hidden=true;const localStatus=$("#jamesCampoAlegreVisualStatus");if(localStatus&&activeQuery?.scope==="nearby")localStatus.textContent="Busca de webcams locais indisponível: "+(error.message||"falha na consulta")+". O painel não recebeu imagens de câmeras nesta tentativa.";const help=document.createElement("p");help.className="james-webcam-diagnostic";help.textContent="Diagnóstico: "+(error.message||"falha na consulta")+". Nenhuma câmera foi simulada.";host.appendChild(help)}
     };
     panel._runLocalWebcamSearch=()=>{const localStatus=$("#jamesCampoAlegreVisualStatus");if(localStatus)localStatus.textContent="Consultando webcams públicas cadastradas em um raio de até 250 km…";runSearch({scope:"nearby",lat:"-9.5165",lon:"-43.0105",radius:"250"});};
+    panel._runPlaceWebcamSearch=async place=>{
+      const status=$("#jamesWebcamsStatus"),host=$("#jamesWebcamsResults"),more=$("#jamesWebcamsMore"),wallCount=$("#jamesCameraWallCount");
+      host.replaceChildren();more.hidden=true;if(wallCount)wallCount.textContent="BUSCA POR LOCAL";
+      status.textContent="Localizando "+place+" e procurando câmeras públicas próximas…";
+      const localStatus=$("#jamesCampoAlegreVisualStatus");if(localStatus)localStatus.textContent="Pesquisa direcionada: "+place;
+      try{
+        const params=new URLSearchParams({place,limit:"50",offset:"0",radius:"5"});
+        const response=await fetch(API+"?action=webcams-place&"+params.toString(),{cache:"no-store"});
+        const data=await response.json().catch(()=>({}));
+        if(!response.ok||!data.ok)throw new Error(data.error||data.errorCode||"Não foi possível localizar webcams nesse endereço.");
+        const cams=Array.isArray(data.webcams)?data.webcams:[];cams.forEach(render);
+        const liveCount=cams.filter(cam=>Boolean(cam.player?.live)).length;
+        const resolved=data.place?.displayName||place;
+        status.textContent=cams.length+" câmera(s) pública(s) em até "+(data.place?.radiusKm||5)+" km de "+resolved+". "+liveCount+" com transmissão ao vivo identificada.";
+        if(wallCount)wallCount.textContent=cams.length+" CÂMERA(S) ENCONTRADA(S)";
+        if(localStatus)localStatus.textContent=status.textContent;
+        if(!cams.length){const empty=document.createElement("p");empty.textContent="Nenhuma webcam pública cadastrada foi encontrada nesse raio. Isso não significa que não existam câmeras privadas; elas não são acessíveis por este catálogo.";host.appendChild(empty)}
+        if(cams.length&&!panel._webcamRefreshTimer)panel._webcamRefreshTimer=setInterval(()=>{if(panel.classList.contains("open"))panel._runPlaceWebcamSearch(place)},8*60*1000);
+        return {count:cams.length,liveCount,place:resolved};
+      }catch(error){
+        status.textContent=error.message;const diagnostic=document.createElement("p");diagnostic.className="james-webcam-diagnostic";diagnostic.textContent="Busca ao vivo não concluída: "+error.message;host.appendChild(diagnostic);if(localStatus)localStatus.textContent=error.message;
+        return {error:error.message,count:0,liveCount:0};
+      }
+    };
+
     more.onclick=()=>{if(nextOffset!==null)runSearch(activeQuery,true)};
     $("#jamesWebcamsLocate").onclick=()=>{
       if(!navigator.geolocation){status.textContent="Geolocalização indisponível neste navegador.";return}
@@ -611,8 +650,11 @@ function openWebcamsPanel(){
   }
   panel.classList.add("open");
   panel._loadPlanetaryMonitor?.();
-  panel._runLocalWebcamSearch?.();
+  let placeResult=null;
+  if(placeQuery)placeResult=await panel._runPlaceWebcamSearch?.(placeQuery);
+  else panel._runLocalWebcamSearch?.();
   if(!panel._planetaryRefreshTimer)panel._planetaryRefreshTimer=setInterval(()=>{if(panel.classList.contains("open"))panel._loadPlanetaryMonitor?.()},60000);
+  return placeResult;
 }
 document.querySelectorAll("[data-room-tool]").forEach(button=>button.addEventListener("click",()=>{
   if(button.dataset.roomTool==="webcams"){openWebcamsPanel();return;}
