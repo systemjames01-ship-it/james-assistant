@@ -1032,7 +1032,7 @@ class MainActivity : android.app.Activity() {
         }
         val alarm = getSystemService(Context.ALARM_SERVICE) as AlarmManager
         if (Build.VERSION.SDK_INT >= 31 && !alarm.canScheduleExactAlarms()) {
-            startActivity(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARMS, android.net.Uri.parse("package:" + packageName)))
+            startActivity(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, android.net.Uri.parse("package:" + packageName)))
             Toast.makeText(this, "Autorize alarmes no Android e toque novamente para ativar os alertas.", Toast.LENGTH_LONG).show()
             return
         }
