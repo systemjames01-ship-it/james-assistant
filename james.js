@@ -384,6 +384,21 @@ async function send(t,files=[]){
       $("#liveText").textContent="Busca de câmeras concluída.";
       return;
     }
+    const commandText=t.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+    const ibamaContactsIntent=attachments.length===0&&/\b(contatos?|telefone|telefones|email|e-mail|endereco|falar|contatar|contato)\b/.test(commandText)&&/\b(ibama|inema|meio ambiente)\b/.test(commandText);
+    if(ibamaContactsIntent){
+      typing.remove();
+      add("CONTATOS OFICIAIS · IBAMA / BAHIA\n\n**IBAMA — Linha Verde (denúncias e orientação)**\n0800 061 8080 · ligação gratuita · segunda a sexta, 7h às 19h.\n[Fala.BR — registrar denúncia ou comunicação sem identificação](https://falabr.cgu.gov.br/)\n\n**Superintendência do IBAMA na Bahia — Salvador**\nTelefone: (71) 3190-8635\nE-mail: supes.ba@ibama.gov.br\nEndereço: 1ª Avenida, 160, 1º andar, Centro Administrativo da Bahia, Salvador/BA.\nHorário: 8h às 12h e 13h às 17h.\n\n**Área técnica / fiscalização (Ditec / Dipam)**\nDitec: (71) 3190-1683, 3190-1752 ou 3190-1781 · ditec.ba@ibama.gov.br\nDipam: (71) 3190-1683, 3190-1690 ou 3190-1670 · difis.ba@ibama.gov.br\n\n**Resgate e triagem de animais silvestres**\nCetas Salvador: (71) 3190-8632 · cetas.ba@ibama.gov.br\nCetas Porto Seguro: (73) 3191-4448 · cetas.portoseguro.ba@ibama.gov.br\n\n**Órgão ambiental estadual — INEMA**\nDisque Denúncia: 0800 071 1400 · denuncia@inema.ba.gov.br. O governo estadual também divulgou canal temporário (71) 3510-0607; confirme disponibilidade antes de depender dele.\n\nOs contatos são canais oficiais publicados pelos órgãos; horários e disponibilidade podem mudar. Para emergência em andamento, use também o serviço público de emergência adequado.","bot");
+      $("#liveText").textContent="Diretório oficial de contatos ambientais exibido.";
+      return;
+    }
+    const environmentalReportIntent=attachments.length===0&&/\b(denuncie|denunciar|denuncia|comunicar crime|registrar ocorrencia)\b/.test(commandText)&&/\b(ambiental|ibama|inema|desmatamento|queimada|poluicao|trafico de animais|maus tratos|caca ilegal|pesca ilegal|crime contra animais)\b/.test(commandText);
+    if(environmentalReportIntent){
+      typing.remove();
+      add("INICIANDO PROCEDIMENTO DE DENÚNCIA AMBIENTAL\n\nO canal oficial do IBAMA permite registrar denúncia identificada ou uma **comunicação sem identificação do denunciante**. A comunicação sem identificação é o caminho adequado quando você quer anonimato. O canal online é o [Fala.BR](https://falabr.cgu.gov.br/) e o telefone da Linha Verde é **0800 061 8080**, de segunda a sexta, das 7h às 19h.\n\nPosso organizar seu relato, identificar quais informações ajudam a fiscalização (município, local/ponto de referência, tipo de ocorrência, data e evidências) e preparar o texto. **Não vou enviar uma denúncia em seu nome nem afirmar que ela foi protocolada:** o Fala.BR não oferece, nos canais públicos consultados, uma integração automática de protocolo para o Jâmes. A etapa final deverá ser confirmada no canal oficial. Não inclua seu nome ou contato se quiser fazer uma comunicação sem identificação.\n\nDescreva o que está acontecendo e onde. Se houver risco imediato a pessoas ou animais, acione também o serviço de emergência competente.","bot");
+      $("#liveText").textContent="Orientação para denúncia ambiental apresentada.";
+      return;
+    }
     const localReply=attachments.length===0?await localBatteryReply(t):null;
     if(localReply){
       typing.remove();add(localReply,"bot");
