@@ -45,7 +45,7 @@
       const response=await fetch(imageUrl(item),{cache:"no-store",mode:"cors",credentials:"omit"});
       if(!response.ok)throw new Error("A fonte não liberou a leitura da imagem (HTTP "+response.status+").");
       const blob=await response.blob();
-      if(!/^image\\/(jpeg|png|webp)$/.test(blob.type)||blob.size>5*1024*1024)throw new Error("A imagem precisa ser JPG, PNG ou WebP de até 5 MB.");
+      if(!/^image\/(jpeg|png|webp)$/.test(blob.type)||blob.size>5*1024*1024)throw new Error("A imagem precisa ser JPG, PNG ou WebP de até 5 MB.");
       const file=new File([blob],(item.name||"camera").replace(/[^a-z0-9_-]+/gi,"-").slice(0,45)+".jpg",{type:blob.type});
       const transfer=new DataTransfer();transfer.items.add(file);$("#attachments").files=transfer.files;
       $("#input").value="Jâmes, analise esta imagem da câmera "+item.name+" em "+item.location+". Descreva somente o que está visível, informe limitações e não identifique pessoas.";
