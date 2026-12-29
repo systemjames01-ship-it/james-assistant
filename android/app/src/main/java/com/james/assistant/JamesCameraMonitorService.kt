@@ -103,7 +103,7 @@ class JamesCameraMonitorService : Service() {
         val launch = packageManager.getLaunchIntentForPackage(packageName)
         val openPending = launch?.let { PendingIntent.getActivity(this, 9303, it, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE) }
         return NotificationCompat.Builder(this, CHANNEL)
-            .setSmallIcon(android.R.drawable.ic_menu_camera)
+            .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle("Jâmes · câmera de segurança")
             .setContentText(message)
             .setOngoing(ongoing)
@@ -183,7 +183,7 @@ class JamesCameraMonitorService : Service() {
         if (lastMotionRatio > .18f && now - lastAlertAt > 15_000) {
             lastAlertAt = now
             val alert = NotificationCompat.Builder(this, CHANNEL)
-                .setSmallIcon(android.R.drawable.ic_dialog_info)
+                .setSmallIcon(R.drawable.ic_notification)
                 .setContentTitle("Jâmes · movimento detectado")
                 .setContentText("Alteração visual relevante detectada pela câmera local.")
                 .setAutoCancel(true)
