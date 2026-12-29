@@ -1326,27 +1326,48 @@ async function handleWhatsAppSend(request, env, origin) {
 }
 
 
-function buildModuleRegistry(env) {
+async function buildModuleRegistry(env) {
   const ai = Boolean(env.GEMINI_API_KEY);
-  const db = Boolean(env.DB);
   const browser = Boolean(env.BROWSER?.quickAction);
+  const tableExists = async name => {
+    if (!env.DB?.prepare) return false;
+    try {
+      const row = await env.DB.prepare(
+        "SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?"
+      ).bind(name).first();
+      return Boolean(row);
+    } catch {
+      return false;
+    }
+  };
+  const tableGroups = {
+    memory: ["james_conversation_messages_v21", "james_memories_v21"],
+    mission: ["james_missions_v21", "james_tasks_v21"],
+    home: ["james_sites_v21", "james_devices_v21", "james_device_events_v21", "james_device_commands_v21"],
+    recovery: ["james_device_recovery_v21"]
+  };
+  const tableState = {};
+  for (const [key, names] of Object.entries(tableGroups)) {
+    const checks = await Promise.all(names.map(tableExists));
+    tableState[key] = checks.every(Boolean) ? "available" : checks.some(Boolean) ? "partial" : "blocked";
+  }
   const modules = [
-    { id: "core-intelligence", name: "Núcleo de inteligência", domain: "core", status: ai ? "available" : "blocked", requires: ["GEMINI_API_KEY"], permissions: ["ai.process"], description: "Conversação, raciocínio e coordenação por modelos de IA." },
-    { id: "persistent-memory", name: "Memória persistente", domain: "core", status: db ? "partial" : "blocked", requires: ["D1", "james_memories_v21"], permissions: ["memory.read", "memory.write"], description: "Histórico e memórias vinculados à sessão; requer confirmação das tabelas D1." },
-    { id: "web-research", name: "Pesquisa na Internet", domain: "knowledge", status: browser ? "available" : "blocked", requires: ["BROWSER"], permissions: ["web.read"], description: "Pesquisa e leitura de páginas públicas." },
-    { id: "vision", name: "Visão computacional", domain: "perception", status: ai ? "available" : "blocked", requires: ["GEMINI_API_KEY", "camera permission on client"], permissions: ["media.camera", "ai.process"], description: "Análise de imagens enviadas; câmera depende de permissão explícita no dispositivo." },
-    { id: "image-generation", name: "Geração e edição de imagens", domain: "creation", status: ai ? "available" : "blocked", requires: ["GEMINI_API_KEY"], permissions: ["ai.generate_image"], description: "Geração e edição pelo endpoint multimodal existente." },
-    { id: "mission-executor", name: "Planejamento e missões", domain: "automation", status: ai && db ? "partial" : "blocked", requires: ["GEMINI_API_KEY", "D1", "supported mission tools"], permissions: ["mission.plan", "task.write", "web.read"], description: "Execução limitada a ferramentas permitidas; não é autonomia irrestrita." },
-    { id: "public-intelligence", name: "Dados públicos e monitoramento", domain: "knowledge", status: "available", requires: ["public data providers"], permissions: ["public_data.read"], description: "Consultas meteorológicas, ambientais, sísmicas e de clima espacial." },
-    { id: "home-security", name: "Segurança residencial", domain: "security", status: db ? "partial" : "blocked", requires: ["D1", "configured site and device records"], permissions: ["security.events.read", "device.commands.request"], description: "Registros e fila de comandos; não implica acesso automático a câmeras ou dispositivos." },
-    { id: "cross-device-access", name: "Acesso entre dispositivos", domain: "identity", status: db ? "partial" : "blocked", requires: ["D1 recovery tables", "owner credentials"], permissions: ["session.recover"], description: "Transferência e recuperação de sessão; autenticação continua necessária em aparelhos compartilhados." },
-    { id: "voice-interface", name: "Interface de voz", domain: "interface", status: "partial", requires: ["browser speech APIs", "microphone permission"], permissions: ["media.microphone", "audio.output"], description: "Recursos de voz executados pelo navegador e sujeitos às permissões do aparelho." },
+    { id: "core-intelligence", name: "Núcleo de inteligência", domain: "core", status: ai ? "available" : "blocked", requires: ["GEMINI_API_KEY"], permissions: ["ai.process"], description: "Provedor de IA configurado; a disponibilidade de cada modelo e cota é verificada durante a solicitação." },
+    { id: "persistent-memory", name: "Memória persistente", domain: "core", status: tableState.memory, requires: ["D1", ...tableGroups.memory], permissions: ["memory.read", "memory.write"], description: "Histórico e memórias explícitas; estado baseado na presença real das tabelas D1 necessárias." },
+    { id: "web-research", name: "Pesquisa na Internet", domain: "knowledge", status: browser ? "available" : "blocked", requires: ["BROWSER.quickAction"], permissions: ["web.read"], description: "Pesquisa e leitura de páginas públicas pelo conector de navegador configurado." },
+    { id: "vision", name: "Visão computacional", domain: "perception", status: ai ? "available" : "blocked", requires: ["GEMINI_API_KEY", "camera permission on client"], permissions: ["media.camera", "ai.process"], description: "Análise de imagens enviadas; a câmera depende de permissão explícita no dispositivo." },
+    { id: "image-generation", name: "Geração e edição de imagens", domain: "creation", status: ai ? "available" : "blocked", requires: ["GEMINI_API_KEY", "image model quota"], permissions: ["ai.generate_image"], description: "Endpoint de geração configurado; disponibilidade e cota do modelo são confirmadas em cada geração." },
+    { id: "mission-executor", name: "Planejamento e missões", domain: "automation", status: ai && tableState.mission !== "blocked" ? tableState.mission : "blocked", requires: ["GEMINI_API_KEY", ...tableGroups.mission, "supported mission tools"], permissions: ["mission.plan", "task.write", "web.read"], description: "Execução limitada a ferramentas permitidas e tabelas D1 verificadas; não é autonomia irrestrita." },
+    { id: "public-intelligence", name: "Dados públicos e monitoramento", domain: "knowledge", status: "available", requires: ["public data providers"], permissions: ["public_data.read"], description: "Adaptadores para fontes públicas meteorológicas, ambientais, sísmicas e de clima espacial." },
+    { id: "home-security", name: "Segurança residencial", domain: "security", status: tableState.home === "blocked" ? "blocked" : "partial", requires: ["D1", ...tableGroups.home], permissions: ["security.events.read", "device.commands.request"], description: "Inventário e fila de comandos; não implica acesso automático a câmeras ou dispositivos." },
+    { id: "cross-device-access", name: "Acesso entre dispositivos", domain: "identity", status: tableState.recovery === "blocked" ? "blocked" : "partial", requires: ["D1", ...tableGroups.recovery, "owner credentials"], permissions: ["session.recover"], description: "Recuperação de sessão depende da tabela de recuperação e de credenciais do proprietário." },
+    { id: "voice-interface", name: "Interface de voz", domain: "interface", status: "partial", requires: ["browser speech APIs", "microphone permission"], permissions: ["media.microphone", "audio.output"], description: "Recursos de voz executados pelo cliente e sujeitos às APIs e permissões do aparelho." },
     { id: "offline-node", name: "Nó local e modo offline", domain: "distributed", status: "partial", requires: ["service worker", "cached app assets"], permissions: ["device.storage"], description: "A interface pode carregar recursos em cache; o núcleo remoto e a IA não ficam disponíveis sem rede." },
-    { id: "device-control", name: "Controle de dispositivos", domain: "hardware", status: "blocked", requires: ["authenticated device connector", "paired hardware"], permissions: ["device.read", "device.command"], description: "Integração física real ainda depende de conectores e dispositivos compatíveis configurados." }
+    { id: "device-control", name: "Controle de dispositivos", domain: "hardware", status: "blocked", requires: ["authenticated device connector", "paired hardware"], permissions: ["device.read", "device.command"], description: "Integração física real depende de conectores autenticados e dispositivos compatíveis configurados." }
   ];
   return {
     product: "Sistema Operacional Jâmes",
-    version: "capability-registry-v1",
+    version: "capability-registry-v2",
     generatedAt: new Date().toISOString(),
     summary: {
       available: modules.filter(item => item.status === "available").length,
@@ -1372,7 +1393,7 @@ export default {
     if (action === "planetary-monitor" && request.method === "GET") return planetaryMonitorApi(request, env, origin);
     if (action === "analyze-satellite" && request.method === "POST") return handleSatelliteAnalysis(request, env, origin);
     if ((action === "webcams" || action === "webcams-meta" || action === "webcams-place") && request.method === "GET") return handlePublicWebcams(request, env, origin);
-    if (action === "modules" && request.method === "GET") return json({ ok: true, registry: buildModuleRegistry(env) }, 200, origin, { "Cache-Control": "no-store" });
+    if (action === "modules" && request.method === "GET") return json({ ok: true, registry: await buildModuleRegistry(env) }, 200, origin, { "Cache-Control": "no-store" });
     if (action === "diagnose" && request.method === "GET") return json({ ok: true, result: await autonomyDiagnose(env) }, 200, origin);
     if (action === "status" && request.method === "GET") return json({ ok: true, capabilities: autonomyCapabilities(env), status: "ready" }, 200, origin);
     if (action === "autonomy" && request.method === "POST") return autonomyAction(request, env, origin);
