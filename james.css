@@ -749,3 +749,12 @@ body{background:radial-gradient(ellipse at 52% 38%,#0a2c42 0,#041523 34%,#02070d
   background:#02070d;
   margin:10px 0;
 }
+
+/* Conversas: exclusão individual e limpeza do histórico local */
+.chat-history-actions{display:flex;align-items:center;gap:5px}
+.chat-history-actions button{width:27px;height:27px;display:grid;place-items:center;border:1px solid #1a5368;background:#061b29;color:#7eddeb;font-size:15px;cursor:pointer}
+.chat-history-actions button:hover,.chat-history-delete:hover{border-color:#e58b9a;color:#ffd5dc;background:#321923}
+.chat-history-row{display:flex;align-items:stretch;gap:4px;margin:3px 0}
+.chat-history-row .chat-history-item{flex:1;min-width:0;margin:0}
+.chat-history-delete{flex:0 0 28px;width:28px;border:1px solid #183f50;background:#061722;color:#8aabb5;font-size:18px;cursor:pointer}
+.chat-history-delete:focus-visible,.chat-history-actions button:focus-visible{outline:2px solid #67eaff;outline-offset:2px}
