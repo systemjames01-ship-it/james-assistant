@@ -38,7 +38,7 @@ if (!html.includes('data-tab="core"') || !html.includes('data-tab="chat"') ||
     !html.includes('data-room-tool="safety"') || !html.includes('data-room-tool="memory"') || !html.includes('data-room-tool="tasks"')) {
   throw new Error("A interface principal deve ter Núcleo e Chat, painel de controle e núcleo holográfico.");
 }
-if (!html.includes('james-city-monitor.css?v=1.0') || !html.includes('james-city-monitor.js?v=1.0') || !html.includes('james-command-deck.css?v=1.0') || !html.includes('james-desktop.js?v=11.0') || !html.includes('james-world.js?v=11.0') || !html.includes('james.js?v=11.2') || !html.includes('james.css?v=10.7')) {
+if (!html.includes('james-city-monitor.css?v=1.0') || !html.includes('james-city-monitor.js?v=1.0') || !html.includes('james-command-deck.css?v=1.0') || !html.includes('james-desktop.js?v=11.0') || !html.includes('james-world.js?v=11.0') || !html.includes('james.js?v=11.3') || !html.includes('james.css?v=10.7')) {
   throw new Error("As versões atuais dos módulos principais não estão referenciadas no HTML.");
 }
 for (const feature of ["function buildNeural", "function deviceLab", "navigator.geolocation", "navigator.bluetooth", "navigator.wakeLock", "getUserMedia", "deviceorientation"]) {
