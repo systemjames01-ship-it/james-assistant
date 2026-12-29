@@ -9,6 +9,9 @@ let busy=false;
 let webSearchMode=false,imageMode=false;
 let healthTimer=null;
 let lastHealth=0;
+let lastProactiveCheck=0;
+const PROACTIVE_SEEN_KEY="james_proactive_seen_v1";
+let proactiveSeen=(()=>{try{return JSON.parse(localStorage.getItem(PROACTIVE_SEEN_KEY)||"{}")}catch{return {}}})();
 let speechQueue=[],speechActive=false;
 function formatMessage(value){
   const escapeHtml=text=>String(text).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
@@ -186,15 +189,64 @@ function renderAutonomy(data){
   if(grid){grid.replaceChildren();checks.forEach(c=>{const row=document.createElement("div");row.className="data-row";row.innerHTML="<span>"+c.name+"</span><b>"+(c.ok?"ONLINE":"PENDENTE")+"</b>";grid.appendChild(row)})}
   if($("#jamesAutonomyReadout"))$("#jamesAutonomyReadout").textContent="Motor autônomo: "+(data?.capabilities?"ATIVO":"RECOVERY")+" · "+new Date().toLocaleTimeString("pt-BR");
 }
+function proactiveAnnounce(key,message){
+  if(!on||!message||proactiveSeen[key])return false;
+  proactiveSeen[key]=Date.now();
+  const entries=Object.entries(proactiveSeen).sort((a,b)=>b[1]-a[1]).slice(0,80);
+  proactiveSeen=Object.fromEntries(entries);
+  try{localStorage.setItem(PROACTIVE_SEEN_KEY,JSON.stringify(proactiveSeen))}catch{}
+  add("JÂMES · INICIATIVA\\n"+message,"bot");
+  if("Notification"in window&&Notification.permission==="granted"){
+    try{new Notification("Jâmes · alerta proativo",{body:message.slice(0,180),icon:"./assets/icon-192.png"})}catch{}
+  }
+  return true;
+}
 async function proactivePulse(){
   if(!on||busy)return;
+  const now=Date.now();
+  if(now-lastProactiveCheck<5*60*1000)return;
+  lastProactiveCheck=now;
+  try{
+    if(navigator.getBattery){
+      const battery=await navigator.getBattery();
+      const level=Math.round(battery.level*100);
+      if(level<=20&&!battery.charging){
+        proactiveAnnounce("battery-low-"+Math.floor(level/5),"A bateria deste aparelho está em "+level+"% e não está carregando. Sugiro conectar o carregador agora para evitar que o Jâmes fique indisponível.");
+      }
+    }
+  }catch{}
+  try{
+    const response=await fetch(API+"?action=planetary-monitor&limit=30",{cache:"no-store"});
+    const data=await response.json().catch(()=>({}));
+    if(!response.ok||!data.ok)return;
+    const completed=Date.parse((data.latestRun?.completed_at||"").replace(" ","T")+"Z");
+    if(!Number.isFinite(completed)||Date.now()-completed>45*60*1000)return;
+    const weather=(data.events||[]).find(item=>item.category==="local_weather"&&item.source==="Open-Meteo · Campo Alegre de Lourdes");
+    if(!weather)return;
+    const daily=weather.details?.daily||{},dates=daily.time||[];
+    for(let i=0;i<Math.min(3,dates.length);i++){
+      const rain=Number(daily.precipitation_probability_max?.[i]);
+      const wind=Number(daily.wind_speed_10m_max?.[i]);
+      const heat=Number(daily.temperature_2m_max?.[i]);
+      const date=dates[i];
+      const issues=[];
+      if(Number.isFinite(rain)&&rain>=80)issues.push("probabilidade de chuva de "+rain+"%");
+      if(Number.isFinite(wind)&&wind>=55)issues.push("vento previsto de "+wind+" km/h");
+      if(Number.isFinite(heat)&&heat>=39)issues.push("temperatura máxima prevista de "+heat+" °C");
+      if(!issues.length)continue;
+      const readable=new Date(date+"T12:00:00").toLocaleDateString("pt-BR",{weekday:"long",day:"2-digit",month:"long"});
+      proactiveAnnounce("weather-"+date+"-"+issues.join("|"),"A previsão para Campo Alegre de Lourdes em "+readable+" indica "+issues.join(", ")+". Recomendo se preparar com antecedência. São dados de previsão meteorológica, não uma medição local nem uma confirmação de ocorrência.");
+    }
+  }catch{}
   try{
     const d=await autonomyControl("status");
     const caps=d.capabilities||{};
     const active=Object.values(caps).reduce((n,v)=>n+(typeof v==="object"?Object.values(v).filter(Boolean).length:0),0);
-    if($("#autonomyNote"))$("#autonomyNote").textContent="Estado consultado: "+active+" capacidades reportadas pelo Worker. A verificação ocorre enquanto a interface está ativa.";
+    if($("#autonomyNote"))$("#autonomyNote").textContent="Ciclo de iniciativa executado · "+active+" capacidades reportadas · "+new Date().toLocaleTimeString("pt-BR");
   }catch{}
 }
+window.addEventListener("offline",()=>{if(on)proactiveAnnounce("network-offline-"+Math.floor(Date.now()/60000),"A conexão deste aparelho caiu. Vou preservar o que já está salvo localmente; recursos que dependem da Internet podem ficar indisponíveis.")});
+window.addEventListener("online",()=>{if(on)proactiveAnnounce("network-online-"+Math.floor(Date.now()/60000),"A conexão com a Internet foi restabelecida. Os serviços online podem voltar a ser utilizados.")});
 function fileToDataUrl(file){return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve({name:file.name,dataUrl:String(reader.result)});reader.onerror=()=>reject(new Error("Não foi possível ler a imagem."));reader.readAsDataURL(file)})}
 async function collectDeviceContext(message){
   const normalized=String(message||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
