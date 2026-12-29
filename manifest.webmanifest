@@ -1,12 +1,12 @@
 {
-  "name": "Jâmes",
+  "name": "Sistema Operacional Jâmes",
   "short_name": "Jâmes",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "background_color": "#02070d",
   "theme_color": "#02070d",
-  "description": "Assistente pessoal Jâmes com acesso multiplataforma, sincronização e recuperação segura entre dispositivos.",
+  "description": "Sistema operacional pessoal inteligente Jâmes: núcleo central, módulos especializados e acesso multiplataforma.",
   "icons": [
     {
       "src": "icons/james-icon.svg?v=2",
