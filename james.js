@@ -428,11 +428,23 @@ async function send(t,files=[]){
       $("#liveText").textContent="Diretório oficial de contatos ambientais exibido.";
       return;
     }
-    const environmentalReportIntent=attachments.length===0&&/\b(denuncie|denunciar|denuncia|comunicar crime|registrar ocorrencia)\b/.test(commandText)&&/\b(ambiental|ibama|inema|desmatamento|queimada|poluicao|trafico de animais|maus tratos|caca ilegal|pesca ilegal|crime contra animais)\b/.test(commandText);
+    const environmentalReportIntent=attachments.length===0&&/\\b(denuncie|denunciar|denuncia|comunicar crime|registrar ocorrencia|faca uma denuncia|fazer uma denuncia)\\b/.test(commandText)&&/\\b(ambiental|ibama|inema|desmatamento|queimada|poluicao|trafico de animais|maus tratos|caca ilegal|pesca ilegal|crime contra animais|espingarda|arma de fogo|tiros)\\b/.test(commandText);
     if(environmentalReportIntent){
+      const mentionsFirearm=/\\b(espingarda|arma de fogo|armado|disparos|tiros|porte ilegal)\\b/.test(commandText);
+      const asksCall=/\\b(ligue|ligar|telefonar|telefone|chame)\\b/.test(commandText);
+      const localityMatch=t.match(/\\b(?:na localidade|na comunidade|no povoado|no distrito|na fazenda|no sitio|no sítio|em)\\s+([^,.;]+)/i);
+      const locality=localityMatch?.[1]?.trim();
+      const asksAnonymous=/\\b(anonima|anonimo|sem me identificar|sem identificacao)\\b/.test(commandText);
       typing.remove();
-      add("INICIANDO PROCEDIMENTO DE DENÚNCIA AMBIENTAL\n\nO canal oficial do IBAMA permite registrar denúncia identificada ou uma **comunicação sem identificação do denunciante**. A comunicação sem identificação é o caminho adequado quando você quer anonimato. O canal online é o [Fala.BR](https://falabr.cgu.gov.br/) e o telefone da Linha Verde é **0800 061 8080**, de segunda a sexta, das 7h às 19h.\n\nPosso organizar seu relato, identificar quais informações ajudam a fiscalização (município, local/ponto de referência, tipo de ocorrência, data e evidências) e preparar o texto. **Não vou enviar uma denúncia em seu nome nem afirmar que ela foi protocolada:** o Fala.BR não oferece, nos canais públicos consultados, uma integração automática de protocolo para o Jâmes. A etapa final deverá ser confirmada no canal oficial. Não inclua seu nome ou contato se quiser fazer uma comunicação sem identificação.\n\nDescreva o que está acontecendo e onde. Se houver risco imediato a pessoas ou animais, acione também o serviço de emergência competente.","bot");
-      $("#liveText").textContent="Orientação para denúncia ambiental apresentada.";
+      if(asksCall||/\\b(contatos do ibama|contatos ambientais|contatos importantes)\\b/.test(commandText))contactsWindow?.showModal();
+      const channels=mentionsFirearm
+        ?"**Arma de fogo / espingarda:** o canal adequado para denúncia anônima de crime e porte ilegal de arma na Bahia é o Disque Denúncia 181, com atendimento 24 horas. Se houver ameaça ou disparos acontecendo agora, afaste-se e ligue 190.\n\n**Desmatamento:** encaminhe também ao IBAMA (Linha Verde 0800 061 8080, seg–sex, 7h–19h) ou ao INEMA (0800 071 1400 / denuncia@inema.ba.gov.br), que informa aceitar denúncias anônimas."
+        :"**Desmatamento:** IBAMA (Linha Verde 0800 061 8080, seg–sex, 7h–19h; Fala.BR aceita comunicação sem identificação) e INEMA Bahia (0800 071 1400 / denuncia@inema.ba.gov.br; canal estadual informa aceitar denúncias anônimas).";
+      const next=locality
+        ?"Recebi a localidade informada: **"+locality+"**. Para montar um relato útil, diga quando ocorreu (data ou período) e se a atividade está acontecendo neste momento."
+        :"Qual é o município e a localidade exata ou ponto de referência onde isso está acontecendo? Não preciso do seu nome nem dos seus dados pessoais para preparar um relato sem identificação.";
+      add("**FLUXO DE DENÚNCIA ANÔNIMA INICIADO**\n\n"+channels+"\n\n"+(asksAnonymous?"Você pediu para não se identificar. Vou manter o texto sem nome, telefone ou endereço do denunciante. ":"")+(mentionsFirearm?"Vou separar a informação sobre a espingarda do relato ambiental, para encaminhar cada fato ao órgão competente. ":"")+"Se você mencionar o nome de uma pessoa, o texto será redigido como **suspeita/informação a ser apurada**, nunca como culpa comprovada. Não confronte a pessoa nem tente obter provas colocando-se em risco.\n\n"+next+"\n\n**Importante:** posso preparar o relato e abrir os canais oficiais. O navegador não permite que eu faça uma ligação silenciosa, fale por você ou garanta que o órgão atenderá imediatamente. A chamada e o envio final dependem da confirmação no canal oficial; não direi que a denúncia foi protocolada sem confirmação.","bot");
+      $("#liveText").textContent="Fluxo assistido de denúncia anônima iniciado.";
       return;
     }
     const localReply=attachments.length===0?await localBatteryReply(t):null;
