@@ -403,10 +403,11 @@ async function send(t,files=[]){
         [/^espaco pessoal$/, "space"],
         [/^(laboratorio|lab)$/, "lab"],
         [/^configuracoes$/, "control"],
-        [/^(contatos do ibama|contatos ambientais)$/, "safety"]
+        [/^(contatos do ibama|contatos ambientais|contatos importantes|agenda de contatos)$/, "contacts"]
       ];
       const route=routes.find(([pattern])=>pattern.test(target))?.[1];
       if(route==="webcams")await openWebcamsPanel();
+      else if(route==="contacts")contactsWindow?.showModal();
       else if(route==="safety"||route==="device"||route==="memory"||route==="tasks"||route==="space"||route==="lab"||route==="control"||route==="chat"||route==="search"||route==="image"||route==="attach"||route==="voice"||route==="vision")window.JamesDesktop?.open(route);
       typing.remove();
       add("Comando executado: abrindo "+target+".","bot");
@@ -533,6 +534,10 @@ async function send(t,files=[]){
 }
 async function turnOn(){on=true;ensureAutonomyPanel();startedAt=Date.now();$("#power").classList.add("on");$("#powerText").textContent="ONLINE";$("#coreStatus").textContent="ONLINE";$("#coreMode").textContent="ACTIVE";$("#coreMessage").textContent="Interface neural iniciada. Sensores aguardando autorização.";setState("CORE / ONLINE");await resilientHealth();$("#liveText").textContent="Link neural estabelecido."; if(healthTimer)clearInterval(healthTimer); healthTimer=setInterval(()=>{if(on&&!busy){resilientHealth();proactivePulse()}},30000)}
 function turnOff(){on=false; if(healthTimer)clearInterval(healthTimer); healthTimer=null;voiceMode=false;stopListening();$("#power").classList.remove("on");$("#powerText").textContent="STANDBY";$("#coreStatus").textContent="STANDBY";$("#coreMode").textContent="DORMANT";$("#coreMessage").textContent="O núcleo está em repouso. Ligue o sistema para iniciar a interface.";setState("CORE / STANDBY");$("#per").textContent="STANDBY";if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}$("#mVoice").textContent="OFF";$("#mVision").textContent="OFF";$("#liveText").textContent="Jâmes aguardando comando.";stopSpeech()}
+const contactsWindow=$("#contactsWindow");
+$("#openContactsWindow")?.addEventListener("click",()=>contactsWindow?.showModal());
+$("#closeContactsWindow")?.addEventListener("click",()=>contactsWindow?.close());
+contactsWindow?.addEventListener("click",event=>{if(event.target===contactsWindow)contactsWindow.close()});
 const safetyLocationButton=$("#getSafetyLocation");
 if(safetyLocationButton)safetyLocationButton.addEventListener("click",()=>{
   const status=$("#safetyLocationStatus");
