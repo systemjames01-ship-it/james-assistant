@@ -1172,7 +1172,7 @@ $("#pauseMode")?.addEventListener("click",()=>{
  }
  $("#deviceCreateRecovery")?.addEventListener("click",async()=>{
   const button=$("#deviceCreateRecovery"),status=$("#deviceRecoveryStatus"),pin=$("#deviceSetupPin").value,password=$("#deviceSetupPassword").value;
-  if(!/^\\d{7}$/.test(pin)||password.length<8){status.textContent="Informe o PIN de 7 algarismos e uma senha com pelo menos 8 caracteres.";return}
+  if(!/^\d{7}$/.test(pin)||password.length<8){status.textContent="Informe o PIN de 7 algarismos e uma senha com pelo menos 8 caracteres.";return}
   button.disabled=true;status.textContent="Protegendo suas credenciais...";
   try{
    await deviceAccessRequest({operation:"set_credentials",sessionId:session,pin,password});
@@ -1183,7 +1183,7 @@ $("#pauseMode")?.addEventListener("click",()=>{
  });
  $("#deviceRecoverSession")?.addEventListener("click",async()=>{
   const button=$("#deviceRecoverSession"),status=$("#deviceRecoveryStatus"),pin=$("#deviceRecoveryPin").value,password=$("#deviceRecoveryPassword").value;
-  if(!/^\\d{7}$/.test(pin)||!password){status.textContent="Digite o PIN e a senha cadastrados.";return}
+  if(!/^\d{7}$/.test(pin)||!password){status.textContent="Digite o PIN e a senha cadastrados.";return}
   button.disabled=true;status.textContent="Validando acesso e restaurando sua sessão...";
   try{
    const data=await deviceAccessRequest({operation:"recover_credentials",pin,password});
