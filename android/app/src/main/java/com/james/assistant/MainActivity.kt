@@ -614,6 +614,10 @@ class MainActivity : android.app.Activity() {
         if (sending) return
         val text = prompt.text?.toString()?.trim().orEmpty()
         if (text.isEmpty() && pendingAttachments.isEmpty()) return
+        if (pendingAttachments.isEmpty() && handleLocalIconCommand(text)) {
+            prompt.setText("")
+            return
+        }
         val outgoingAttachments = JSONArray()
         pendingAttachments.forEach { outgoingAttachments.put(it) }
         pendingAttachments.clear()
@@ -675,6 +679,41 @@ class MainActivity : android.app.Activity() {
                 runOnUiThread { sending = false }
             }
         }
+    }
+
+    // Comandos locais de aparência: executados no Android, sem enviar mensagem ao Worker.
+    private fun handleLocalIconCommand(message: String): Boolean {
+        val normalized = java.text.Normalizer.normalize(message.lowercase(Locale("pt", "BR")), java.text.Normalizer.Form.NFD)
+            .replace("\\p{Mn}+".toRegex(), "")
+        val asksIcon = Regex("\\b(icone|icon)\\b").containsMatchIn(normalized) &&
+            Regex("\\b(mude|mudar|troque|trocar|altere|alterar|quero|deixe|coloque|volte|retorne|restaure)\\b").containsMatchIn(normalized)
+        if (!asksIcon) return false
+        val color = when {
+            Regex("\\b(ciano|turquesa)\\b").containsMatchIn(normalized) -> "ciano"
+            Regex("\\b(vermelho|vermelha|red)\\b").containsMatchIn(normalized) -> "vermelho"
+            Regex("\\b(dourado|dourada|ouro)\\b").containsMatchIn(normalized) -> "dourado"
+            Regex("\\b(azul|padrao|original)\\b").containsMatchIn(normalized) -> "azul"
+            else -> null
+        }
+        if (color == null) {
+            Toast.makeText(this, "Diga: azul, ciano, vermelho ou dourado.", Toast.LENGTH_LONG).show()
+            return true
+        }
+        val aliases = linkedMapOf("azul" to "LauncherBlue", "ciano" to "LauncherCyan", "vermelho" to "LauncherRed", "dourado" to "LauncherGold")
+        try {
+            val target = aliases[color] ?: return false
+            val pm = packageManager
+            val targetComponent = android.content.ComponentName(this, "$packageName.$target")
+            pm.setComponentEnabledSetting(targetComponent, PackageManager.COMPONENT_ENABLED_STATE_ENABLED, PackageManager.DONT_KILL_APP)
+            aliases.values.filter { it != target }.forEach { alias ->
+                pm.setComponentEnabledSetting(android.content.ComponentName(this, "$packageName.$alias"), PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP)
+            }
+            Toast.makeText(this, "Ícone do Jâmes alterado para $color.", Toast.LENGTH_LONG).show()
+            setStatus("ÍCONE ALTERADO · ${color.uppercase(Locale("pt", "BR"))}")
+        } catch (error: Exception) {
+            Toast.makeText(this, "Não foi possível alterar o ícone: " + (error.message ?: "erro"), Toast.LENGTH_LONG).show()
+        }
+        return true
     }
 
     private fun localBatteryReply(message: String): String? {
