@@ -1,0 +1,26 @@
+/* Jâmes city camera wall */
+.james-city-monitor{margin:18px 0;padding:15px;border:1px solid rgba(66,211,239,.35);background:linear-gradient(145deg,rgba(4,25,37,.96),rgba(2,10,17,.96));box-shadow:inset 0 0 28px rgba(31,191,224,.06)}
+.james-city-monitor-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.james-city-monitor-head b{display:block;color:#c9f8ff;font-size:11px;letter-spacing:1.4px}
+.james-city-monitor-head small,.james-city-camera-foot{display:block;color:#6d9eac;font-size:8px;line-height:1.6;margin-top:5px}
+#jamesCityCameraCount{color:#71e9f8;font-size:8px;letter-spacing:1px;text-align:right}
+.james-city-monitor-note{color:#89aeb8;font-size:9px;line-height:1.6;margin:12px 0}
+.james-city-camera-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:12px 0}
+.james-city-camera-form input{min-width:0;width:100%;box-sizing:border-box;padding:11px;border:1px solid #1a4c5d;background:#03121c;color:#e2fbff;font:inherit;font-size:9px}
+.james-city-camera-form button,.james-city-camera-toolbar button,.james-city-camera-actions button,.james-city-camera-actions a{border:1px solid #26758a;background:#062330;color:#91effa;padding:10px 9px;font:inherit;font-size:8px;letter-spacing:.7px;text-align:center;text-decoration:none;cursor:pointer}
+.james-city-camera-form button{grid-column:1/-1}
+.james-city-camera-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:12px 0;color:#81adba;font-size:8px}
+#jamesCityCameraStatus{line-height:1.5}
+.james-city-camera-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+.james-city-camera-card{min-width:0;padding:9px;border:1px solid #174556;background:rgba(2,13,21,.9)}
+.james-city-camera-card-head{display:grid;gap:4px;margin-bottom:8px}
+.james-city-camera-card-head b{color:#d4faff;font-size:10px;overflow-wrap:anywhere}
+.james-city-camera-card-head small,.james-city-camera-stamp{color:#6fa5b2;font-size:8px;line-height:1.5}
+.james-city-camera-image{display:block;width:100%;aspect-ratio:16/9;object-fit:contain;background:#01070b;border:1px solid #123a49}
+.james-city-camera-stamp{display:block;margin:7px 0;overflow-wrap:anywhere}
+.james-city-camera-actions{display:flex;flex-wrap:wrap;gap:5px}
+.james-city-camera-actions button,.james-city-camera-actions a{flex:1 1 auto;padding:8px 5px;font-size:7px}
+.james-city-camera-actions .james-city-camera-remove{border-color:#62414a;color:#d7a1a9;background:#211218}
+.james-city-camera-empty{grid-column:1/-1;padding:18px;border:1px dashed #285463;color:#82aab5;font-size:9px;text-align:center}
+.james-city-camera-foot{margin-top:12px}
+@media(max-width:600px){.james-city-camera-form,.james-city-camera-grid{grid-template-columns:1fr}.james-city-camera-toolbar{align-items:stretch;flex-direction:column}.james-city-camera-toolbar button{width:100%}}

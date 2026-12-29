@@ -7,6 +7,7 @@ const desktopJs = read("james-desktop.js");
 const desktopCss = read("james-desktop.css");
 const commandDeckCss = read("james-command-deck.css");
 const mainJs = read("james.js");
+const cityMonitorJs = read("james-city-monitor.js");
 if (!html.includes('id="imagePreviewTray"') || !html.includes("CRIAR / EDITAR IMAGEM") || !mainJs.includes("function renderAttachmentPreviews") || !mainJs.includes("image-preview-remove") || !mainJs.includes("Analise as imagens e arquivos anexados")) throw new Error("O fluxo visual deve oferecer prévia, remoção e análise de imagens.");
 const worldJs = read("james-world.js");
 const worker = read("worker.js");
@@ -18,7 +19,7 @@ const androidCamera = read("android/app/src/main/java/com/james/assistant/JamesC
 const androidSensors = read("android/app/src/main/java/com/james/assistant/JamesSensorMonitor.kt");
 const wrangler = read("wrangler.toml");
 
-for (const [name, source] of [["james.js", mainJs], ["james-desktop.js", desktopJs], ["james-world.js", worldJs]]) {
+for (const [name, source] of [["james.js", mainJs], ["james-desktop.js", desktopJs], ["james-world.js", worldJs], ["james-city-monitor.js", cityMonitorJs]]) {
   new vm.Script(source, { filename: name });
 }
 if (!manifest.name?.includes("Jâmes") || manifest.display !== "standalone") {
@@ -32,7 +33,7 @@ if (!html.includes('data-tab="core"') || !html.includes('data-tab="chat"') ||
     !html.includes('data-room-tool="safety"') || !html.includes('data-room-tool="memory"') || !html.includes('data-room-tool="tasks"')) {
   throw new Error("A interface principal deve ter Núcleo e Chat, painel de controle e núcleo holográfico.");
 }
-if (!html.includes('james-command-deck.css?v=1.0') || !html.includes('james-desktop.js?v=11.0') || !html.includes('james-world.js?v=11.0') || !html.includes('james.js?v=10.5') || !html.includes('james.css?v=10.7')) {
+if (!html.includes('james-city-monitor.css?v=1.0') || !html.includes('james-city-monitor.js?v=1.0') || !html.includes('james-command-deck.css?v=1.0') || !html.includes('james-desktop.js?v=11.0') || !html.includes('james-world.js?v=11.0') || !html.includes('james.js?v=10.5') || !html.includes('james.css?v=10.7')) {
   throw new Error("As versões atuais dos módulos principais não estão referenciadas no HTML.");
 }
 for (const feature of ["function buildNeural", "function deviceLab", "navigator.geolocation", "navigator.bluetooth", "navigator.wakeLock", "getUserMedia", "deviceorientation"]) {
@@ -44,7 +45,7 @@ if (!desktopJs.includes('data-open="safety"') || desktopJs.includes("appearance"
 if (!desktopCss.includes(".device-grid") || !desktopCss.includes(".device-card")) {
   throw new Error("O laboratório prático do dispositivo foi removido.");
 }
-if (!sw.includes('const CACHE="james-v106"') || !sw.includes("james.js?v=10.5") || !sw.includes("james.css?v=10.7") || !sw.includes("james-command-deck.css?v=1.0") || !sw.includes("james-desktop.js?v=11.0") || !sw.includes("james-experience.css?v=1.0")) {
+if (!sw.includes('const CACHE="james-v107"') || !sw.includes("james-city-monitor.css?v=1.0") || !sw.includes("james-city-monitor.js?v=1.0") || !sw.includes("james.js?v=10.5") || !sw.includes("james.css?v=10.7") || !sw.includes("james-command-deck.css?v=1.0") || !sw.includes("james-desktop.js?v=11.0") || !sw.includes("james-experience.css?v=1.0")) {
   throw new Error("Service worker não está usando o cache atual ou não inclui a experiência visual do Jâmes.");
 }
 for (const feature of ["android.permission.CAMERA", "android.permission.FOREGROUND_SERVICE_CAMERA", "android.permission.WAKE_LOCK", "android.permission.ACCESS_FINE_LOCATION", "android.permission.BLUETOOTH_CONNECT", 'android:name=".JamesCameraMonitorService"', 'android:name=".JamesCameraMonitorStopReceiver"']) {
@@ -60,6 +61,7 @@ if (!androidCamera.includes("PendingIntent.getBroadcast(this, 9302") || !android
   throw new Error("Monitoramento nativo ou leituras de sensores incompletos.");
 }
 if (!wrangler.includes('binding = "DB"') || !wrangler.includes('database_name = "james-memory"')) throw new Error("O binding D1 não está declarado no Wrangler.");
+if (!cityMonitorJs.includes("MONITORAMENTO URBANO") || !cityMonitorJs.includes("ANALISAR COM JÂMES") || !cityMonitorJs.includes("REFRESH_MS=120000")) throw new Error("Mural de câmeras da cidade incompleto.");
 if (!mainJs.includes("getSafetyLocation") || !mainJs.includes("navigator.geolocation")) throw new Error("Consulta de localização consentida ausente.");
 if (!mainJs.includes("async function collectDeviceContext") || !mainJs.includes("deviceContext:await collectDeviceContext(t)") || !worker.includes("CONTEXTO ATUAL DO DISPOSITIVO") || !worker.includes("IMEI")) throw new Error("Relatório de telemetria do aparelho não está conectado ao chat com limites de acesso explícitos.");
 if (!html.includes('id="safetyCenter"') || !html.includes('href="tel:190"') || !html.includes('href="tel:192"') || !html.includes('href="tel:193"')) throw new Error("Central de emergência ausente ou incompleta.");
