@@ -436,6 +436,22 @@ async function localBatteryReply(message){
 }
 async function send(t,files=[]){
   t=String(t||"").trim(); if((!t&&!files.length)||busy)return;
+  const pushTestIntent=files.length===0&&!imageMode&&/\\b(notifica[cç][aã]o|alerta)\\b/i.test(t)&&/\\b(teste|testar|de teste)\\b/i.test(t);
+  if(pushTestIntent){
+    add(t,"user");busy=true;
+    const sendButton=$("#form button");if(sendButton)sendButton.disabled=true;
+    try{
+      if(!window.JamesPush?.enable)throw new Error("O módulo de notificações ainda não carregou. Atualize a página e tente novamente.");
+      const result=await window.JamesPush.enable();
+      add(result.ok
+        ?(result.testNotificationAccepted?"Permissão concedida. Enviei a notificação de teste ao serviço do Android. Ela deve aparecer na barra de notificações, junto com as notificações dos outros aplicativos.":"O celular foi registrado, mas o serviço não confirmou o envio do teste.")
+        :"Não consegui ativar a notificação: "+result.message,"bot");
+      $("#liveText").textContent=result.ok?"Teste de notificação solicitado.":"Ativação de notificações não concluída.";
+    }catch(error){add("Não consegui ativar a notificação: "+error.message,"bot")}
+    finally{busy=false;if(sendButton)sendButton.disabled=false;window.JamesWorkspace?.persist()}
+    return;
+  }
+
   if(imageMode){await generateImage(t,files);return}
   if(files.length>3){add("Envie no máximo três imagens por vez.");return}
   if(files.some(file=>{const mime=file.type||"";const size=file.size||0;const image=["image/jpeg","image/png","image/webp"].includes(mime);const pdf=mime==="application/pdf";const textFile=/^(text\/|application\/(json|xml))/.test(mime)||/\.(txt|md|csv|json|html|css|js|ts|py|java|c|cpp|xml|yaml|yml|log)$/i.test(file.name||"");return !(image||pdf||textFile)||(image&&size>5*1024*1024)||(pdf&&size>10*1024*1024)||(textFile&&size>1024*1024)})){add("Arquivos aceitos: imagens até 5 MB, PDF até 10 MB e documentos de texto/código até 1 MB.");return}
