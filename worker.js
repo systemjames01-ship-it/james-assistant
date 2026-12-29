@@ -856,7 +856,7 @@ async function handleDeviceAccess(request, env, origin) {
   };
   const deriveCredential = async (pin, password, saltHex) => {
     const salt = Uint8Array.from(saltHex.match(/.{2}/g).map(pair => parseInt(pair, 16)));
-    const material = await crypto.subtle.importKey("raw", new TextEncoder().encode(pin + "\\0" + password), "PBKDF2", false, ["deriveBits"]);
+    const material = await crypto.subtle.importKey("raw", new TextEncoder().encode(pin + "\0" + password), "PBKDF2", false, ["deriveBits"]);
     const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt, iterations: 210000 }, material, 256);
     return [...new Uint8Array(bits)].map(byte => byte.toString(16).padStart(2, "0")).join("");
   };
@@ -866,7 +866,7 @@ async function handleDeviceAccess(request, env, origin) {
       const pin = String(body?.pin || "");
       const password = String(body?.password || "");
       if (!SESSION_RE.test(sessionId)) return json({ ok: false, errorCode: "INVALID_SESSION" }, 400, origin);
-      if (!/^\\d{7}$/.test(pin) || password.length < 8 || password.length > 128) return json({ ok: false, errorCode: "INVALID_CREDENTIAL_FORMAT" }, 400, origin);
+      if (!/^\d{7}$/.test(pin) || password.length < 8 || password.length > 128) return json({ ok: false, errorCode: "INVALID_CREDENTIAL_FORMAT" }, 400, origin);
       const existing = await env.DB.prepare("SELECT session_id FROM james_device_credentials_v21 WHERE id = 1").first();
       if (existing) return json({ ok: false, errorCode: "CREDENTIALS_ALREADY_SET" }, 409, origin);
       const salt = new Uint8Array(16); crypto.getRandomValues(salt);
@@ -878,7 +878,7 @@ async function handleDeviceAccess(request, env, origin) {
     if (operation === "recover_credentials") {
       const pin = String(body?.pin || "");
       const password = String(body?.password || "");
-      if (!/^\\d{7}$/.test(pin) || password.length < 8 || password.length > 128) return json({ ok: false, errorCode: "INVALID_CREDENTIAL_FORMAT" }, 400, origin);
+      if (!/^\d{7}$/.test(pin) || password.length < 8 || password.length > 128) return json({ ok: false, errorCode: "INVALID_CREDENTIAL_FORMAT" }, 400, origin);
       const ip = request.headers.get("CF-Connecting-IP") || "unknown-client";
       const attemptKey = await digestToken("james-recovery:" + ip);
       const gate = await env.DB.prepare(
