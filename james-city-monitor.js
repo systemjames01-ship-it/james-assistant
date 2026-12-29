@@ -4,7 +4,7 @@
  const KEY="james_city_camera_sources_v1";
  const REFRESH_MS=120000;
  const MAX_CAMERAS=30;
- const $=(root,selector)=>root.querySelector(selector);
+ const $=(root,selector)=>selector?root.querySelector(selector):document.querySelector(root);
  const safeUrl=value=>{
   try{const url=new URL(String(value||"").trim());return ["https:","http:"].includes(url.protocol)&&!url.username&&!url.password?url.href:""}catch{return ""}
  };
