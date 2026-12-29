@@ -1,0 +1,97 @@
+/* JÂMES — visual reference core: eight ice-blue segments, dotted inner ring, white energy center. */
+:root{--bg:#000!important}
+html,body{background:#000!important}
+body{
+ background:#000!important;
+ background-image:none!important;
+}
+.space,.noise,.frame{display:none!important}
+.app{background:#000!important}
+.core-stage,.hero-grid,.view,#core{background:#000!important}
+.holo{
+ background:#000!important;
+ background-image:none!important;
+ border:0!important;
+ box-shadow:none!important;
+}
+.holo .grid-disc,.holo .orbit,.holo .crosshair,.holo .beam,.holo .reticle{display:none!important}
+.arc-reactor.arc-hologram{
+ width:min(330px,78vw)!important;
+ aspect-ratio:1!important;
+ height:auto!important;
+ position:relative!important;
+ display:grid!important;
+ place-items:center!important;
+ overflow:visible!important;
+ background:transparent!important;
+ filter:drop-shadow(0 0 18px rgba(88,213,255,.62))!important;
+}
+.arc-reactor.arc-hologram:before{
+ content:""!important;
+ position:absolute!important;
+ inset:1%!important;
+ border:0!important;
+ border-radius:50%!important;
+ background:conic-gradient(
+  from -22.5deg,
+  #dffaff 0deg 25deg,transparent 25deg 45deg,
+  #dffaff 45deg 70deg,transparent 70deg 90deg,
+  #dffaff 90deg 115deg,transparent 115deg 135deg,
+  #dffaff 135deg 160deg,transparent 160deg 180deg,
+  #dffaff 180deg 205deg,transparent 205deg 225deg,
+  #dffaff 225deg 250deg,transparent 250deg 270deg,
+  #dffaff 270deg 295deg,transparent 295deg 315deg,
+  #dffaff 315deg 340deg,transparent 340deg 360deg
+ )!important;
+ -webkit-mask:radial-gradient(circle,transparent 0 66%,#000 67% 86%,transparent 87%)!important;
+ mask:radial-gradient(circle,transparent 0 66%,#000 67% 86%,transparent 87%)!important;
+ box-shadow:none!important;
+ opacity:.98!important;
+ filter:drop-shadow(0 0 5px #9deaff) drop-shadow(0 0 13px #168dff)!important;
+ animation:referenceSegments 5s ease-in-out infinite!important;
+}
+.arc-reactor.arc-hologram:after{
+ content:""!important;
+ position:absolute!important;
+ inset:0!important;
+ border:0!important;
+ border-radius:50%!important;
+ background:repeating-conic-gradient(from 0deg,rgba(220,250,255,.98) 0deg .65deg,transparent .65deg 2.15deg)!important;
+ -webkit-mask:radial-gradient(circle,transparent 0 56%,#000 57% 61%,transparent 62%)!important;
+ mask:radial-gradient(circle,transparent 0 56%,#000 57% 61%,transparent 62%)!important;
+ box-shadow:none!important;
+ opacity:.95!important;
+}
+.arc-reactor.arc-hologram .energy-orb{
+ width:54%!important;height:54%!important;
+ border:0!important;border-radius:50%!important;
+ overflow:visible!important;
+ background:radial-gradient(circle,#fff 0 43%,#f2fdff 49%,#c4f5ff 57%,#75dfff 65%,rgba(30,164,255,.45) 72%,transparent 78%)!important;
+ box-shadow:0 0 9px 2px #fff,0 0 22px 8px rgba(150,233,255,.95),0 0 48px 15px rgba(24,145,255,.72)!important;
+ animation:referenceCorePulse 3.4s ease-in-out infinite!important;
+}
+.arc-reactor.arc-hologram .energy-orb:before,
+.arc-reactor.arc-hologram .energy-orb:after,
+.arc-reactor.arc-hologram .reactor-ring,
+.arc-reactor.arc-hologram .reactor-spokes{display:none!important}
+.arc-reactor.arc-hologram .reactor-center{
+ width:72%!important;height:72%!important;
+ background:radial-gradient(circle,#fff 0 58%,#f4ffff 70%,#d5faff 100%)!important;
+ box-shadow:0 0 8px 2px #fff,0 0 20px 8px #c7f6ff,0 0 38px 13px rgba(74,190,255,.82)!important;
+}
+.arc-reactor.arc-hologram #avatarState{
+ bottom:-30px!important;color:#dffaff!important;
+ text-shadow:0 0 10px #fff,0 0 22px #36bfff!important;
+}
+@keyframes referenceCorePulse{
+ 0%,100%{filter:brightness(.96);transform:scale(.985)}
+ 50%{filter:brightness(1.14);transform:scale(1.015)}
+}
+@keyframes referenceSegments{0%,100%{opacity:.86}50%{opacity:1}}
+@media(max-width:700px){
+ .arc-reactor.arc-hologram{width:min(300px,78vw)!important}
+ .holo{background:#000!important}
+}
+@media(prefers-reduced-motion:reduce){
+ .arc-reactor.arc-hologram:before,.arc-reactor.arc-hologram .energy-orb{animation:none!important}
+}
