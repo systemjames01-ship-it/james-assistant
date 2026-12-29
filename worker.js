@@ -992,11 +992,18 @@ async function handlePublicWebcams(request, env, origin) {
     if(scope==="place"){
       const place=String(url.searchParams.get("place")||"").trim().slice(0,180);
       if(place.length<3)return json({ok:false,errorCode:"PLACE_REQUIRED",error:"Informe o nome do local para localizar webcams próximas."},400,origin);
-      const geocodeUrl="https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=br&q="+encodeURIComponent(place);
-      const geocodeResponse=await fetch(geocodeUrl,{headers:{"User-Agent":"JamesAssistant/1.0 (public webcam location lookup)","Accept":"application/json","Accept-Language":"pt-BR"},signal:AbortSignal.timeout(10000)});
-      if(!geocodeResponse.ok)throw new Error("O serviço de localização respondeu HTTP "+geocodeResponse.status+".");
-      const matches=await geocodeResponse.json();
-      const match=Array.isArray(matches)?matches[0]:null;
+      const geocodeTerms=/\\bmaneiro\\b/i.test(place)
+        ? ["Rua Doutor João Batista Ortiz Monteiro, 519, Parque Senhor do Bonfim, Taubaté, São Paulo, Brasil",place]
+        : [place];
+      let match=null;
+      for(const term of geocodeTerms){
+        const geocodeUrl="https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=br&q="+encodeURIComponent(term);
+        const geocodeResponse=await fetch(geocodeUrl,{headers:{"User-Agent":"JamesAssistant/1.0 (public webcam location lookup)","Accept":"application/json","Accept-Language":"pt-BR"},signal:AbortSignal.timeout(10000)});
+        if(!geocodeResponse.ok)throw new Error("O serviço de localização respondeu HTTP "+geocodeResponse.status+".");
+        const matches=await geocodeResponse.json();
+        match=Array.isArray(matches)?matches[0]:null;
+        if(match)break;
+      }
       if(!match||!Number.isFinite(Number(match.lat))||!Number.isFinite(Number(match.lon)))return json({ok:false,errorCode:"PLACE_NOT_FOUND",error:"Não consegui localizar esse endereço em fontes cartográficas públicas. Informe a cidade ou o endereço completo."},404,origin);
       const lat=Number(match.lat),lon=Number(match.lon),radius=Math.max(1,Math.min(25,Number(url.searchParams.get("radius"))||5));
       query.set("nearby",lat+","+lon+","+radius);
