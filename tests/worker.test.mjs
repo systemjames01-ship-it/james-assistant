@@ -566,8 +566,10 @@ test("natural language street-photo request automatically invokes web search and
       message: "Jâmes, busque imagens da rua do supermercado Maneiro em SP"
     }), { GEMINI_API_KEY: "test-key", BROWSER: browser });
     assert.equal(response.status, 200);
-    assert.equal(browserCalls, 2);
+    assert.equal(browserCalls, 4);
     assert.match(systemText, /FONTE DE PESQUISA/);
+    assert.match(systemText, /Google Images/);
+    assert.match(systemText, /Bing Images/);
     assert.match(systemText, /PESQUISA VISUAL SOLICITADA PELO USUÁRIO/);
     assert.match(systemText, /tbm=isch/);
     assert.match(systemText, /maps\/search/);
