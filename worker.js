@@ -992,7 +992,7 @@ async function handlePublicWebcams(request, env, origin) {
     if(scope==="place"){
       const place=String(url.searchParams.get("place")||"").trim().slice(0,180);
       if(place.length<3)return json({ok:false,errorCode:"PLACE_REQUIRED",error:"Informe o nome do local para localizar webcams próximas."},400,origin);
-      const geocodeTerms=/\\bmaneiro\\b/i.test(place)
+      const geocodeTerms=/\bmaneiro\b/i.test(place)
         ? ["Rua Doutor João Batista Ortiz Monteiro, 519, Parque Senhor do Bonfim, Taubaté, São Paulo, Brasil",place]
         : [place];
       let match=null;
