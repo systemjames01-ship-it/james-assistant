@@ -39,6 +39,22 @@
     const actions=make("div","james-city-camera-actions");
     const refresh=make("button","","ATUALIZAR");refresh.type="button";refresh.addEventListener("click",()=>loadOne(item,card,true));actions.append(refresh);
     if(item.sourceUrl){const source=make("a","","FONTE ↗");source.href=item.sourceUrl;source.target="_blank";source.rel="noopener noreferrer";actions.append(source)}
+    const analyze=make("button","","ANALISAR COM JÂMES");analyze.type="button";analyze.addEventListener("click",async()=>{
+     analyze.disabled=true;analyze.textContent="PREPARANDO…";
+     try{
+      const response=await fetch(imageUrl(item),{cache:"no-store",mode:"cors",credentials:"omit"});
+      if(!response.ok)throw new Error("A fonte não liberou a leitura da imagem (HTTP "+response.status+").");
+      const blob=await response.blob();
+      if(!/^image\\/(jpeg|png|webp)$/.test(blob.type)||blob.size>5*1024*1024)throw new Error("A imagem precisa ser JPG, PNG ou WebP de até 5 MB.");
+      const file=new File([blob],(item.name||"camera").replace(/[^a-z0-9_-]+/gi,"-").slice(0,45)+".jpg",{type:blob.type});
+      const transfer=new DataTransfer();transfer.items.add(file);$("#attachments").files=transfer.files;
+      $("#input").value="Jâmes, analise esta imagem da câmera "+item.name+" em "+item.location+". Descreva somente o que está visível, informe limitações e não identifique pessoas.";
+      renderAttachmentPreviews();panel.classList.remove("open");
+      document.querySelector('.tab[data-tab="chat"]')?.click();
+      $("#form").requestSubmit();
+     }catch(error){status.textContent="Não foi possível enviar a imagem para análise: "+error.message+" A fonte pode bloquear leitura externa (CORS)."}
+     finally{analyze.disabled=false;analyze.textContent="ANALISAR COM JÂMES"}
+    });actions.append(analyze);
     const remove=make("button","james-city-camera-remove","REMOVER");remove.type="button";remove.addEventListener("click",()=>{items=items.filter(entry=>entry.id!==item.id);save(items);render();status.textContent="Fonte removida deste aparelho."});actions.append(remove);
     card.append(actions);grid.append(card);
     if(item.lastStatus==="error")stamp.textContent="Falha na última carga · última imagem recebida: "+formatDate(item.lastImageAt);
@@ -71,7 +87,7 @@
   $("#jamesCityCameraRefresh",section).addEventListener("click",refreshAll);
   render();
   timer=setInterval(()=>{if(panel.classList.contains("open"))refreshAll()},REFRESH_MS);
-  panel.addEventListener("click",event=>{if(event.target.closest("#jamesWebcamsClose")){clearInterval(timer);timer=null}});
+
   panel._cityCameraRefresh=refreshAll;
  }
  const observer=new MutationObserver(()=>{const panel=document.querySelector("#jamesWebcamsPanel");if(panel)mount(panel)});
