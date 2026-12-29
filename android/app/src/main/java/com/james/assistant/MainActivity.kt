@@ -468,7 +468,8 @@ class MainActivity : android.app.Activity() {
                                     .setPositiveButton("CONFIRMAR") { _, _ ->
                                         executor.execute {
                                             try {
-                                                bridge.callService(entity, !currentOn)
+                                                val targetOn = if (entity.domain == "lock") entity.state != "locked" else !currentOn
+                                                bridge.callService(entity, targetOn)
                                                 runOnUiThread { Toast.makeText(this, "Comando enviado: " + entity.name, Toast.LENGTH_SHORT).show(); showEntities() }
                                             } catch (error: Exception) {
                                                 runOnUiThread { Toast.makeText(this, "Falha no comando: " + (error.message ?: "erro"), Toast.LENGTH_LONG).show() }
