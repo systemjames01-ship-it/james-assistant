@@ -21,7 +21,7 @@ test("public webcam place search geocodes target and returns live camera data", 
     throw new Error("Unexpected URL "+target);
   };
   try{
-    const response=await worker.fetch(new Request("https://worker.test/?action=webcams-place&place=Supermercado%20Maneiro%20Taubate&radius=5",{headers:{Origin:origin}}),{WINDY_WEBCAMS_API_KEY:"test-windy-key"});
+    const response=await worker.fetch(new Request("https://worker.test/?action=webcams-place&scope=place&place=Supermercado%20Maneiro%20Taubate&radius=5",{headers:{Origin:origin}}),{WINDY_WEBCAMS_API_KEY:"test-windy-key"});
     const body=await response.json();
     assert.equal(response.status,200);
     assert.equal(body.scope,"place");
