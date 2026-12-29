@@ -57,7 +57,7 @@ if (!desktopJs.includes('data-open="safety"') || desktopJs.includes("appearance"
 if (!desktopCss.includes(".device-grid") || !desktopCss.includes(".device-card")) {
   throw new Error("O laboratório prático do dispositivo foi removido.");
 }
-if (!sw.includes('const CACHE="james-v122"') || !sw.includes("james-city-monitor.css?v=1.0") || !sw.includes("james-city-monitor.js?v=1.0") || !sw.includes("james-push.js?v=2.0") || !sw.includes("james.js?v=11.5") || !sw.includes("james-communication-cleanup.css?v=3.0") || !sw.includes("james.css?v=10.7") || sw.includes("james-command-deck.css") || !sw.includes("james-desktop.js?v=11.1") || !sw.includes("james-experience.css?v=1.0")) {
+if (!sw.includes('const CACHE="james-v123"') || !sw.includes("james-city-monitor.css?v=1.0") || !sw.includes("james-city-monitor.js?v=1.0") || !sw.includes("james-push.js?v=2.0") || !sw.includes("james.js?v=11.5") || !sw.includes("james-communication-cleanup.css?v=4.0") || !sw.includes("james.css?v=10.7") || sw.includes("james-command-deck.css") || !sw.includes("james-desktop.js?v=11.1") || !sw.includes("james-experience.css?v=1.0")) {
   throw new Error("Service worker não está usando o cache atual ou não inclui a experiência visual do Jâmes.");
 }
 for (const feature of ["android.permission.CAMERA", "android.permission.FOREGROUND_SERVICE_CAMERA", "android.permission.WAKE_LOCK", "android.permission.ACCESS_FINE_LOCATION", "android.permission.BLUETOOTH_CONNECT", 'android:name=".JamesCameraMonitorService"', 'android:name=".JamesCameraMonitorStopReceiver"']) {
@@ -83,7 +83,8 @@ if (html.includes("HOLOGRAPHIC MANUAL CONTROL") || html.includes("SECURE <b>YES<
 read("docs/PORTABLE_LAB.md");
 read("docs/DAILY_COMPANION_AUDIT.md");
 read("icons/james-icon.svg");
-if (desktopJs.includes('className="james-chat-dock"') || desktopJs.includes("chatDock.append(roomChat)") || html.includes("james-command-deck.css") || !html.includes('id="chat" class="view"') || !html.includes('james-communication-cleanup.css?v=3.0')) throw new Error("O chat deve permanecer exclusivamente na aba Comunicação, sem dock no núcleo.");
+if (desktopJs.includes('className="james-chat-dock"') || desktopJs.includes("chatDock.append(roomChat)") || html.includes("james-command-deck.css") || !html.includes('id="chat" class="view"') || !html.includes('james-communication-cleanup.css?v=4.0')) throw new Error("O chat deve permanecer exclusivamente na aba Comunicação, sem dock no núcleo.");
+if (!html.includes("james-communication-cleanup.css?v=4.0") || !read("james-communication-cleanup.css").includes("#chat #messages .msg{font-size:clamp(16px,1.35vw,18px)") || !read("james-communication-cleanup.css").includes("max-width:none!important")) throw new Error("Layout amplo e tipografia legível da Comunicação ausentes.");
 console.log("Jâmes frontend check passed: orbital ARC core with a dedicated Communication chat tab, emergency support, device APIs, Android sensors/camera service, PWA cache and documentation.");
 
 if (!read("index.html").includes('id="jamesPushEnable"') || !read("james-push.js").includes("push-subscribe") || !read("sw.js").includes('addEventListener("push"') || !read("worker.js").includes("sendPushNotification")) {

@@ -47,3 +47,52 @@
 #chat .room-workspace{display:block!important}
 #chat .room-chat{display:flex!important;flex-direction:column!important}
 #core .james-chat-dock,.james-chat-dock{display:none!important}
+
+
+/* v4 — spacious, readable, full-viewport communication workspace */
+html,body{min-height:100%;width:100%}
+body{font-size:16px}
+.app{width:100%!important;max-width:none!important;margin:0!important;padding:clamp(16px,2.4vw,34px) clamp(16px,3.2vw,48px) 28px!important}
+.topbar{min-height:64px}
+.brand h1{font-size:clamp(34px,4vw,48px)!important}
+.eyebrow{font-size:11px!important;letter-spacing:2px}
+.statusline{font-size:11px!important;min-height:40px!important;letter-spacing:1.2px!important}
+.tabs{gap:12px!important;margin:18px 0 22px!important}
+.tab{min-height:54px!important;padding:12px 18px!important}
+.tab b{font-size:14px!important;letter-spacing:1.4px!important}
+.tab span{font-size:11px!important}
+#chat.view.active{width:100%!important;min-height:calc(100dvh - 180px)!important}
+#chat .room-workspace{width:100%!important;min-height:calc(100dvh - 180px)!important}
+#chat .room-chat{width:100%!important;min-height:calc(100dvh - 180px)!important;padding:clamp(14px,2.4vw,30px)!important;gap:12px!important}
+#chat .room-chat-head{padding:4px 0 14px!important}
+#chat .room-chat-head h2{font-size:clamp(23px,2.3vw,30px)!important;line-height:1.25!important}
+#chat .chat-history-panel{padding:12px 16px!important;margin-bottom:8px!important}
+#chat .chat-history-list{max-height:112px!important}
+#chat #messages{width:100%!important;min-height:48vh!important;padding:clamp(12px,2vw,26px)!important;gap:18px!important;scroll-behavior:smooth}
+#chat #messages .msg{font-size:clamp(16px,1.35vw,18px)!important;line-height:1.7!important;padding:15px 18px!important;max-width:min(88%,960px)!important;border-radius:16px!important;margin:8px 0!important}
+#chat .composer-wrap{width:100%!important;padding-top:14px!important}
+#chat .composer{width:100%!important;min-height:64px!important;gap:12px!important;padding:12px 16px!important;border-radius:20px!important}
+#chat #input{font-size:17px!important;line-height:1.55!important;min-height:42px!important;padding:10px 8px!important}
+#chat .composer-tools button,#chat .room-chat-actions button,#chat .action-rail button{min-height:44px!important;font-size:14px!important;padding:10px 14px!important}
+#chat .composer-tools{gap:10px!important;margin-top:12px!important}
+#chat .room-chat-actions{gap:12px!important}
+@media(min-width:1000px){
+ #chat .room-chat{padding-left:clamp(30px,5vw,80px)!important;padding-right:clamp(30px,5vw,80px)!important}
+ #chat #messages{padding-left:clamp(24px,5vw,90px)!important;padding-right:clamp(24px,5vw,90px)!important}
+}
+@media(max-width:600px){
+ .app{padding:12px 12px 20px!important}
+ .topbar{gap:10px!important}
+ .statusline{gap:9px!important;font-size:9px!important;letter-spacing:.6px!important}
+ .tabs{gap:8px!important;margin:12px 0 14px!important}
+ .tab{min-height:50px!important;padding:10px 8px!important}
+ .tab b{font-size:12px!important;letter-spacing:.7px!important}
+ #chat.view.active,#chat .room-workspace,#chat .room-chat{min-height:calc(100dvh - 155px)!important}
+ #chat .room-chat{padding:12px!important;gap:10px!important}
+ #chat .room-chat-head h2{font-size:23px!important}
+ #chat #messages{min-height:48vh!important;padding:8px 2px!important;gap:14px!important}
+ #chat #messages .msg{max-width:96%!important;font-size:16px!important;line-height:1.65!important;padding:13px 14px!important}
+ #chat .composer{min-height:60px!important;padding:8px 10px!important}
+ #chat #input{font-size:16px!important}
+ #chat .composer-tools button,#chat .room-chat-actions button,#chat .action-rail button{min-height:42px!important;font-size:13px!important;padding:9px 11px!important}
+}
