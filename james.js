@@ -290,10 +290,10 @@ async function send(t,files=[]){
   const typing=document.createElement("div"); typing.className="msg bot typing"; typing.setAttribute("aria-label","Jâmes está respondendo"); msgs.appendChild(typing); msgs.scrollTop=msgs.scrollHeight;
   let bubble=null,fullText="",firstChunkAt=null,responseData={},speechBuffer="",serverTiming="",serverThinkingLevel="";
   try{
-    const normalizedCameraRequest=t.normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase();
-    const liveCameraIntent=/\\b(camera|cameras|webcam|webcams|cftv)\\b/.test(normalizedCameraRequest)&&/\\b(ao vivo|tempo real|agora|transmissao|live)\\b/.test(normalizedCameraRequest);
+    const normalizedCameraRequest=t.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+    const liveCameraIntent=/\b(camera|cameras|webcam|webcams|cftv)\b/.test(normalizedCameraRequest)&&/\b(ao vivo|tempo real|agora|transmissao|live)\b/.test(normalizedCameraRequest);
     if(liveCameraIntent&&attachments.length===0){
-      const placeQuery=t.replace(/^\\s*(j[aâ]mes[, ]*)?/i,"").replace(/\\b(busque|buscar|pesquise|pesquisar|abra|abrir|mostre|mostrar|encontre|encontrar|imagens?|fotos?|de|das?|do|dos|camera|cameras|webcam|webcams|cftv|ao vivo|em tempo real|agora|por favor|na|no|nas|nos|em)\\b/gi," ").replace(/[,.!?]+/g," ").replace(/\\s+/g," ").trim();
+      const placeQuery=t.replace(/^\s*(j[aâ]mes[, ]*)?/i,"").replace(/\b(busque|buscar|pesquise|pesquisar|abra|abrir|mostre|mostrar|encontre|encontrar|imagens?|fotos?|de|das?|do|dos|camera|cameras|webcam|webcams|cftv|ao vivo|em tempo real|agora|por favor|na|no|nas|nos|em)\b/gi," ").replace(/[,.!?]+/g," ").replace(/\s+/g," ").trim();
       const result=await openWebcamsPanel(placeQuery||t);
       typing.remove();
       if(result?.error)add("Não consegui abrir as câmeras públicas: "+result.error,"bot");
