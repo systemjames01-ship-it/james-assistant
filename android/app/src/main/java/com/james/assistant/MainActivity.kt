@@ -694,7 +694,7 @@ class MainActivity : android.app.Activity() {
     }
 
     private fun loadTasksInto(panel: LinearLayout) {
-        panel.removeViews(4, (panel.childCount - 4).coerceAtLeast(0))
+        panel.removeViews(5, (panel.childCount - 4).coerceAtLeast(0))
         executor.execute {
             try {
                 val result = request(WORKER_URL + "/?action=tasks&sessionId=" + sessionId)
