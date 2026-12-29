@@ -296,7 +296,7 @@ async function send(t,files=[]){
     const liveCameraIntent=mentionsCamera&&(/\\b(ao vivo|tempo real|agora|transmissao|live)\\b/.test(normalizedCameraRequest)||nearbyCameraIntent);
     if(liveCameraIntent&&attachments.length===0){
       const placeQuery=t.replace(/^\\s*(j[aâ]mes[, ]*)?/i,"").replace(/\\b(busque|buscar|pesquise|pesquisar|abra|abrir|acesse|acessar|mostre|mostrar|encontre|encontrar|imagens?|fotos?|das?|dos?|de|do|da|camera|cameras|webcam|webcams|cftv|monitoramento|seguranca|segurancas|vigilancia|mais|proxim[oa]s?|perto|proximidade|ao vivo|tempo real|agora|transmissao|por favor|na|no|nas|nos|em|aqui)\\b/gi," ").replace(/[,.!?]+/g," ").replace(/\\s+/g," ").trim();
-      const result=await openWebcamsPanel(placeQuery||t);
+      const result=await openWebcamsPanel(placeQuery);
       typing.remove();
       if(result?.error)add("Não consegui abrir as câmeras públicas: "+result.error,"bot");
       else if(result?.count)add("Painel de câmeras aberto para "+result.place+". "+result.count+" fonte(s) pública(s) encontrada(s), "+result.liveCount+" com transmissão ao vivo. Os vídeos disponíveis já estão carregados no painel.","bot");
@@ -601,7 +601,8 @@ async function openWebcamsPanel(placeQuery=""){
         if(!cams.length&&!append){const empty=document.createElement("p");empty.textContent="Nenhuma câmera encontrada nesse filtro. Experimente outro país ou continente.";host.appendChild(empty)}
       }catch(error){status.textContent=error.message;more.hidden=true;const localStatus=$("#jamesCampoAlegreVisualStatus");if(localStatus&&activeQuery?.scope==="nearby")localStatus.textContent="Busca de webcams locais indisponível: "+(error.message||"falha na consulta")+". O painel não recebeu imagens de câmeras nesta tentativa.";const help=document.createElement("p");help.className="james-webcam-diagnostic";help.textContent="Diagnóstico: "+(error.message||"falha na consulta")+". Nenhuma câmera foi simulada.";host.appendChild(help)}
     };
-    panel._runLocalWebcamSearch=()=>{const localStatus=$("#jamesCampoAlegreVisualStatus");if(localStatus)localStatus.textContent="Consultando webcams públicas cadastradas em um raio de até 250 km…";runSearch({scope:"nearby",lat:"-9.5165",lon:"-43.0105",radius:"250"});};
+    panel._runNearbyWebcamSearch=(lat,lon)=>{const localStatus=$("#jamesCampoAlegreVisualStatus");if(localStatus)localStatus.textContent="Consultando webcams públicas próximas à localização autorizada…";return runSearch({scope:"nearby",lat:String(lat),lon:String(lon),radius:$("#jamesWebcamsRadius")?.value||"25"});};
+    panel._runLocalWebcamSearch=()=>panel._runNearbyWebcamSearch("-9.5165","-43.0105");
     panel._runPlaceWebcamSearch=async place=>{
       const status=$("#jamesWebcamsStatus"),host=$("#jamesWebcamsResults"),more=$("#jamesWebcamsMore"),wallCount=$("#jamesCameraWallCount");
       host.replaceChildren();more.hidden=true;if(wallCount)wallCount.textContent="BUSCA POR LOCAL";
@@ -654,7 +655,12 @@ async function openWebcamsPanel(placeQuery=""){
   panel._loadPlanetaryMonitor?.();
   let placeResult=null;
   if(placeQuery)placeResult=await panel._runPlaceWebcamSearch?.(placeQuery);
-  else panel._runLocalWebcamSearch?.();
+  else if(navigator.geolocation?.getCurrentPosition){
+    const status=$("#jamesWebcamsStatus");if(status)status.textContent="Obtendo sua localização para procurar câmeras públicas próximas…";
+    const position=await new Promise(resolve=>navigator.geolocation.getCurrentPosition(pos=>resolve({lat:pos.coords.latitude,lon:pos.coords.longitude}),()=>resolve(null),{enableHighAccuracy:false,timeout:8000,maximumAge:300000}));
+    if(position)placeResult=await panel._runNearbyWebcamSearch?.(position.lat,position.lon);
+    else {if(status)status.textContent="Localização não autorizada ou indisponível. Usando a região de referência configurada no Jâmes.";panel._runLocalWebcamSearch?.();}
+  }else panel._runLocalWebcamSearch?.();
   if(!panel._planetaryRefreshTimer)panel._planetaryRefreshTimer=setInterval(()=>{if(panel.classList.contains("open"))panel._loadPlanetaryMonitor?.()},60000);
   return placeResult;
 }
