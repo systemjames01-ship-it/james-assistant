@@ -1365,14 +1365,438 @@ async function buildModuleRegistry(env) {
     { id: "offline-node", name: "Nó local e modo offline", domain: "distributed", status: "partial", requires: ["service worker", "cached app assets"], permissions: ["device.storage"], description: "A interface pode carregar recursos em cache; o núcleo remoto e a IA não ficam disponíveis sem rede." },
     { id: "device-control", name: "Controle de dispositivos", domain: "hardware", status: "blocked", requires: ["authenticated device connector", "paired hardware"], permissions: ["device.read", "device.command"], description: "Integração física real depende de conectores autenticados e dispositivos compatíveis configurados." }
   ];
+  const specialistModules = [
+  {
+    "id": "physics-engineering",
+    "name": "Física e engenharia",
+    "domain": "science",
+    "status": "planned",
+    "requires": [
+      "specialist runtime",
+      "validated data or tools"
+    ],
+    "permissions": [
+      "module.execute"
+    ],
+    "description": "Cálculos, modelos físicos e apoio a problemas de engenharia; requer motores de cálculo e validação."
+  },
+  {
+    "id": "mathematics",
+    "name": "Matemática avançada",
+    "domain": "science",
+    "status": "planned",
+    "requires": [
+      "specialist runtime",
+      "validated data or tools"
+    ],
+    "permissions": [
+      "module.execute"
+    ],
+    "description": "Álgebra, cálculo, estatística, otimização e verificação simbólica."
+  },
+  {
+    "id": "materials-science",
+    "name": "Ciência dos materiais",
+    "domain": "science",
+    "status": "planned",
+    "requires": [
+      "specialist runtime",
+      "validated data or tools"
+    ],
+    "permissions": [
+      "module.execute"
+    ],
+    "description": "Propriedades, seleção e comparação de materiais com fontes técnicas."
+  },
+  {
+    "id": "chemistry",
+    "name": "Química",
+    "domain": "science",
+    "status": "planned",
+    "requires": [
+      "specialist runtime",
+      "validated data or tools"
+    ],
+    "permissions": [
+      "module.execute"
+    ],
+    "description": "Modelagem e consulta química segura, com validação de fontes e limites de segurança."
+  },
+  {
+    "id": "medicine",
+    "name": "Medicina e apoio clínico",
+    "domain": "health",
+    "status": "planned",
+    "requires": [
+      "specialist runtime",
+      "validated data or tools"
+    ],
+    "permissions": [
+      "module.execute"
+    ],
+    "description": "Síntese de literatura e apoio informativo; não substitui profissionais nem decide tratamentos."
+  },
+  {
+    "id": "biology",
+    "name": "Biologia e biotecnologia",
+    "domain": "science",
+    "status": "planned",
+    "requires": [
+      "specialist runtime",
+      "validated data or tools"
+    ],
+    "permissions": [
+      "module.execute"
+    ],
+    "description": "Conhecimento biológico e análise de literatura científica com salvaguardas."
+  },
+  {
+    "id": "ballistics",
+    "name": "Balística e dinâmica de projéteis",
+    "domain": "science",
+    "status": "planned",
+    "requires": [
+      "specialist runtime",
+      "validated data or tools"
+    ],
+    "permissions": [
+      "module.execute"
+    ],
+    "description": "Análise acadêmica e forense segura; sem otimização de armas ou dano."
+  },
+  {
+    "id": "forensics",
+    "name": "Análise forense",
+    "domain": "security",
+    "status": "planned",
+    "requires": [
+      "specialist runtime",
+      "validated data or tools"
+    ],
+    "permissions": [
+      "module.execute"
+    ],
+    "description": "Métodos de preservação, correlação e análise de evidências digitais e físicas."
+  },
+  {
+    "id": "cyber-defense",
+    "name": "Defesa cibernética",
+    "domain": "security",
+    "status": "planned",
+    "requires": [
+      "specialist runtime",
+      "validated data or tools"
+    ],
+    "permissions": [
+      "module.execute"
+    ],
+    "description": "Monitoramento, detecção, resposta e fortalecimento de sistemas autorizados."
+  },
+  {
+    "id": "penetration-testing",
+    "name": "Testes de intrusão autorizados",
+    "domain": "security",
+    "status": "planned",
+    "requires": [
+      "specialist runtime",
+      "validated data or tools"
+    ],
+    "permissions": [
+      "module.execute"
+    ],
+    "description": "Avaliação de segurança apenas em ativos próprios ou com autorização verificável."
+  },
+  {
+    "id": "network-intelligence",
+    "name": "Inteligência de redes",
+    "domain": "security",
+    "status": "planned",
+    "requires": [
+      "specialist runtime",
+      "validated data or tools"
+    ],
+    "permissions": [
+      "module.execute"
+    ],
+    "description": "Mapeamento e diagnóstico de redes autorizadas, sem acesso não consentido."
+  },
+  {
+    "id": "robotics-control",
+    "name": "Robótica e braços mecânicos",
+    "domain": "hardware",
+    "status": "planned",
+    "requires": [
+      "specialist runtime",
+      "validated data or tools"
+    ],
+    "permissions": [
+      "module.execute"
+    ],
+    "description": "Planejamento e controle de robôs compatíveis após conexão, calibração e autorização."
+  },
+  {
+    "id": "robotics-simulation",
+    "name": "Simulação robótica",
+    "domain": "engineering",
+    "status": "planned",
+    "requires": [
+      "specialist runtime",
+      "validated data or tools"
+    ],
+    "permissions": [
+      "module.execute"
+    ],
+    "description": "Simulação de cinemática, dinâmica, sensores e trajetórias em ambiente virtual."
+  },
+  {
+    "id": "cad-3d",
+    "name": "CAD e modelagem 3D",
+    "domain": "engineering",
+    "status": "planned",
+    "requires": [
+      "specialist runtime",
+      "validated data or tools"
+    ],
+    "permissions": [
+      "module.execute"
+    ],
+    "description": "Criação, edição e exportação de modelos 3D e desenhos técnicos."
+  },
+  {
+    "id": "holographic-interface",
+    "name": "Interface holográfica",
+    "domain": "interface",
+    "status": "planned",
+    "requires": [
+      "specialist runtime",
+      "validated data or tools"
+    ],
+    "permissions": [
+      "module.execute"
+    ],
+    "description": "Visualização espacial e interação projetada; depende de hardware de exibição compatível."
+  },
+  {
+    "id": "physics-simulation",
+    "name": "Simulações físicas avançadas",
+    "domain": "engineering",
+    "status": "planned",
+    "requires": [
+      "specialist runtime",
+      "validated data or tools"
+    ],
+    "permissions": [
+      "module.execute"
+    ],
+    "description": "Simulações numéricas com parâmetros, limites e validação de resultados."
+  },
+  {
+    "id": "electronics",
+    "name": "Eletrônica e circuitos",
+    "domain": "engineering",
+    "status": "planned",
+    "requires": [
+      "specialist runtime",
+      "validated data or tools"
+    ],
+    "permissions": [
+      "module.execute"
+    ],
+    "description": "Análise e projeto de circuitos, placas e sistemas embarcados."
+  },
+  {
+    "id": "aerospace",
+    "name": "Aeroespacial e mecânica orbital",
+    "domain": "engineering",
+    "status": "planned",
+    "requires": [
+      "specialist runtime",
+      "validated data or tools"
+    ],
+    "permissions": [
+      "module.execute"
+    ],
+    "description": "Modelos e cálculos aeroespaciais com verificação técnica."
+  },
+  {
+    "id": "geospatial",
+    "name": "Geoespacial e cartografia",
+    "domain": "knowledge",
+    "status": "planned",
+    "requires": [
+      "specialist runtime",
+      "validated data or tools"
+    ],
+    "permissions": [
+      "module.execute"
+    ],
+    "description": "Análise de mapas, coordenadas e dados geográficos com fontes."
+  },
+  {
+    "id": "meteorology",
+    "name": "Meteorologia e clima",
+    "domain": "knowledge",
+    "status": "planned",
+    "requires": [
+      "specialist runtime",
+      "validated data or tools"
+    ],
+    "permissions": [
+      "module.execute"
+    ],
+    "description": "Análise e previsão baseada em provedores meteorológicos disponíveis."
+  },
+  {
+    "id": "energy-systems",
+    "name": "Energia e infraestrutura",
+    "domain": "engineering",
+    "status": "planned",
+    "requires": [
+      "specialist runtime",
+      "validated data or tools"
+    ],
+    "permissions": [
+      "module.execute"
+    ],
+    "description": "Análise de consumo, geração, armazenamento e resiliência energética."
+  },
+  {
+    "id": "computer-vision",
+    "name": "Visão computacional avançada",
+    "domain": "perception",
+    "status": "planned",
+    "requires": [
+      "specialist runtime",
+      "validated data or tools"
+    ],
+    "permissions": [
+      "module.execute"
+    ],
+    "description": "Detecção, classificação e interpretação de imagens e vídeo fornecidos com permissão."
+  },
+  {
+    "id": "speech-intelligence",
+    "name": "Fala e áudio",
+    "domain": "perception",
+    "status": "planned",
+    "requires": [
+      "specialist runtime",
+      "validated data or tools"
+    ],
+    "permissions": [
+      "module.execute"
+    ],
+    "description": "Reconhecimento, síntese e análise de áudio conforme permissões do dispositivo."
+  },
+  {
+    "id": "knowledge-graph",
+    "name": "Grafo de conhecimento",
+    "domain": "core",
+    "status": "planned",
+    "requires": [
+      "specialist runtime",
+      "validated data or tools"
+    ],
+    "permissions": [
+      "module.execute"
+    ],
+    "description": "Relacionamento de fatos, entidades, fontes e memória com rastreabilidade."
+  },
+  {
+    "id": "long-horizon-planning",
+    "name": "Planejamento de longo prazo",
+    "domain": "automation",
+    "status": "planned",
+    "requires": [
+      "specialist runtime",
+      "validated data or tools"
+    ],
+    "permissions": [
+      "module.execute"
+    ],
+    "description": "Decomposição, acompanhamento e revisão de objetivos em missões verificáveis."
+  },
+  {
+    "id": "agent-coordination",
+    "name": "Coordenação de agentes especialistas",
+    "domain": "automation",
+    "status": "planned",
+    "requires": [
+      "specialist runtime",
+      "validated data or tools"
+    ],
+    "permissions": [
+      "module.execute"
+    ],
+    "description": "Orquestração de módulos com delegação, limites, revisão e registro de ações."
+  },
+  {
+    "id": "self-evaluation",
+    "name": "Autoavaliação e verificação",
+    "domain": "core",
+    "status": "planned",
+    "requires": [
+      "specialist runtime",
+      "validated data or tools"
+    ],
+    "permissions": [
+      "module.execute"
+    ],
+    "description": "Testes, crítica de resultados, medição de incerteza e prevenção de afirmações não verificadas."
+  },
+  {
+    "id": "agi-research",
+    "name": "Pesquisa e avaliação de inteligência geral",
+    "domain": "research",
+    "status": "planned",
+    "requires": [
+      "specialist runtime",
+      "validated data or tools"
+    ],
+    "permissions": [
+      "module.execute"
+    ],
+    "description": "Bancada experimental para avaliar generalização; não declara AGI nem consciência."
+  },
+  {
+    "id": "autonomous-systems",
+    "name": "Sistemas autônomos supervisionados",
+    "domain": "automation",
+    "status": "planned",
+    "requires": [
+      "specialist runtime",
+      "validated data or tools"
+    ],
+    "permissions": [
+      "module.execute"
+    ],
+    "description": "Execução de tarefas com permissões explícitas, limites e confirmação humana quando necessária."
+  },
+  {
+    "id": "digital-twin",
+    "name": "Gêmeos digitais",
+    "domain": "engineering",
+    "status": "planned",
+    "requires": [
+      "specialist runtime",
+      "validated data or tools"
+    ],
+    "permissions": [
+      "module.execute"
+    ],
+    "description": "Modelos digitais de equipamentos e ambientes conectados a dados autorizados."
+  }
+];
+  modules.push(...specialistModules);
   return {
     product: "Sistema Operacional Jâmes",
-    version: "capability-registry-v2",
+    version: "capability-registry-v3",
     generatedAt: new Date().toISOString(),
     summary: {
       available: modules.filter(item => item.status === "available").length,
       partial: modules.filter(item => item.status === "partial").length,
       blocked: modules.filter(item => item.status === "blocked").length,
+      planned: modules.filter(item => item.status === "planned").length,
       total: modules.length
     },
     modules
