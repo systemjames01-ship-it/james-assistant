@@ -150,7 +150,7 @@ test("mission endpoint plans and executes only allowlisted steps, persisting che
     }
   };
   globalThis.fetch = async (_url, options) => new Response(JSON.stringify({
-    candidates: [{ content: { parts: [{ text: JSON.stringify({ steps: [{ tool: "create_task", input: { title: "Verificar contingência", details: "Testar recuperação" } }, { tool: "diagnose", input: {} }] }) }] } }]
+    candidates: [{ content: { parts: [{ text: JSON.stringify({ steps: [{ tool: "create_task", input: { title: "Verificar contingência", details: "Testar recuperação", dueAt: "2027-01-15T18:30:00.000Z" } }, { tool: "diagnose", input: {} }] }) }] } }]
   }), { status: 200, headers: { "Content-Type": "application/json" } });
   const request = new Request("https://worker.test/?action=mission", {
     method: "POST", headers: { Origin: origin, "Content-Type": "application/json" },
@@ -163,7 +163,9 @@ test("mission endpoint plans and executes only allowlisted steps, persisting che
     assert.equal(body.status, "completed");
     assert.equal(body.missionId, 77);
     assert.equal(body.results.length, 2);
-    assert.ok(statements.some(item => item.sql.includes("INSERT INTO james_tasks_v21")));
+    const taskInsert = statements.find(item => item.sql.includes("INSERT INTO james_tasks_v21"));
+    assert.ok(taskInsert);
+    assert.equal(taskInsert.values[3], "2027-01-15T18:30:00.000Z");
     assert.equal(statements.filter(item => item.sql.includes("UPDATE james_missions_v21")).length, 4);
   } finally { globalThis.fetch = originalFetch; }
 });
