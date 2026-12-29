@@ -556,7 +556,7 @@ async function send(t,files=[]){
       add("Preparei a mensagem de teste para as duas contas. Antes do primeiro envio, cada conta precisa enviar uma mensagem ao número comercial do Jâmes para abrir a janela de atendimento de 24 horas. A chave de autorização e os dados da API precisam estar configurados no Worker.","bot");
       return;
     }
-    const genericMessageIntent=attachments.length===0&&/\\b(escreva|redija|prepare|elabore|crie|mande|envie)\\b/.test(commandText)&&/\\b(mensagem|email|e-mail|sms|texto)\\b/.test(commandText)&&/\\b(para|ao|à|pro|pra)\\b/.test(commandText);
+    const genericMessageIntent=attachments.length===0&&/\b(escreva|redija|prepare|elabore|crie|mande|envie)\b/.test(commandText)&&/\\b(mensagem|email|e-mail|sms|texto)\\b/.test(commandText)&&/\\b(para|ao|à|pro|pra)\\b/.test(commandText);
     const genericRecipientMatch=t.match(/\b(?:para|ao|à|pro|pra)\s+([^,.;]+)/i);
     const genericRecipient=genericRecipientMatch?.[1]?.trim()||"destinatário escolhido no compartilhamento";
     const localReply=attachments.length===0?await localBatteryReply(t):null;
