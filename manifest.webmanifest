@@ -6,13 +6,41 @@
   "display": "standalone",
   "background_color": "#02070d",
   "theme_color": "#02070d",
-  "description": "Assistente pessoal Jâmes.",
+  "description": "Assistente pessoal Jâmes com acesso multiplataforma, sincronização e recuperação segura entre dispositivos.",
   "icons": [
     {
       "src": "icons/james-icon.svg?v=2",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Conversar com Jâmes",
+      "short_name": "Chat",
+      "description": "Abrir o canal de comunicação do Jâmes",
+      "url": "./?tab=chat",
+      "icons": [
+        {
+          "src": "icons/james-icon.svg?v=2",
+          "sizes": "any",
+          "type": "image/svg+xml"
+        }
+      ]
+    },
+    {
+      "name": "Configurar acesso entre dispositivos",
+      "short_name": "Acesso",
+      "description": "Conectar ou recuperar acesso em outro aparelho",
+      "url": "./?tab=access",
+      "icons": [
+        {
+          "src": "icons/james-icon.svg?v=2",
+          "sizes": "any",
+          "type": "image/svg+xml"
+        }
+      ]
     }
   ]
 }
