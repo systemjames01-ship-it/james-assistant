@@ -84,7 +84,7 @@ read("docs/PORTABLE_LAB.md");
 read("docs/DAILY_COMPANION_AUDIT.md");
 read("icons/james-icon.svg");
 if (desktopJs.includes('className="james-chat-dock"') || desktopJs.includes("chatDock.append(roomChat)") || html.includes("james-command-deck.css") || !html.includes('id="chat" class="view"') || !html.includes('james-communication-cleanup.css?v=3.0')) throw new Error("O chat deve permanecer exclusivamente na aba Comunicação, sem dock no núcleo.");
-console.log("Jâmes frontend check passed: single-screen orbital ARC command deck, always-visible chat, emergency support, device APIs, Android sensors/camera service, PWA cache and documentation.");
+console.log("Jâmes frontend check passed: orbital ARC core with a dedicated Communication chat tab, emergency support, device APIs, Android sensors/camera service, PWA cache and documentation.");
 
 if (!read("index.html").includes('id="jamesPushEnable"') || !read("james-push.js").includes("push-subscribe") || !read("sw.js").includes('addEventListener("push"') || !read("worker.js").includes("sendPushNotification")) {
   throw new Error("A integração de notificações push não está completa no frontend/Worker.");
