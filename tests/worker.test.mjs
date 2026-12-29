@@ -150,7 +150,7 @@ test("mission endpoint plans and executes only allowlisted steps, persisting che
     }
   };
   globalThis.fetch = async (_url, options) => new Response(JSON.stringify({
-    candidates: [{ content: { parts: [{ text: JSON.stringify({ steps: [{ tool: "create_task", input: { title: "Verificar contingência", details: "Testar recuperação" } }, { tool: "diagnose", input: {} }] }) }] } }]
+    candidates: [{ content: { parts: [{ text: JSON.stringify({ steps: [{ tool: "create_task", input: { title: "Verificar contingência", details: "Testar recuperação", dueAt: "2027-01-15T18:30:00.000Z" } }, { tool: "diagnose", input: {} }] }) }] } }]
   }), { status: 200, headers: { "Content-Type": "application/json" } });
   const request = new Request("https://worker.test/?action=mission", {
     method: "POST", headers: { Origin: origin, "Content-Type": "application/json" },
@@ -163,7 +163,9 @@ test("mission endpoint plans and executes only allowlisted steps, persisting che
     assert.equal(body.status, "completed");
     assert.equal(body.missionId, 77);
     assert.equal(body.results.length, 2);
-    assert.ok(statements.some(item => item.sql.includes("INSERT INTO james_tasks_v21")));
+    const taskInsert = statements.find(item => item.sql.includes("INSERT INTO james_tasks_v21"));
+    assert.ok(taskInsert);
+    assert.equal(taskInsert.values[3], "2027-01-15T18:30:00.000Z");
     assert.equal(statements.filter(item => item.sql.includes("UPDATE james_missions_v21")).length, 4);
   } finally { globalThis.fetch = originalFetch; }
 });
@@ -684,6 +686,26 @@ test("owner-approved explicit memories are injected into Gemini context", async 
     assert.match(sentBody.systemInstruction.parts[0].text, /project_name: Jâmes/);
     await response.text();
   } finally { globalThis.fetch = originalFetch; }
+});
+
+test("task API persists explicit ISO deadlines and rejects invalid due dates", async () => {
+  const calls = [];
+  const db = { prepare(sql) { return { bind(...values) { calls.push({ sql, values }); return { run: async () => ({ meta: { last_row_id: 44, changes: 1 } }), all: async () => ({ results: [] }) }; } }; } };
+  const sessionId = "james_deadline_test";
+  const dueAt = "2027-01-15T18:30:00.000Z";
+  const created = await worker.fetch(new Request("https://worker.test/?action=tasks&sessionId="+sessionId, {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ title: "Revisar iniciativa", details: "Conferir execução", dueAt })
+  }), { DB: db });
+  assert.equal(created.status, 201);
+  assert.equal((await created.json()).dueAt, dueAt);
+  assert.ok(calls.some(call => call.sql.includes("due_at") && call.values[3] === dueAt));
+  const invalid = await worker.fetch(new Request("https://worker.test/?action=tasks&sessionId="+sessionId, {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ title: "Prazo inválido", dueAt: "amanhã cedo" })
+  }), { DB: db });
+  assert.equal(invalid.status, 400);
+  assert.equal((await invalid.json()).errorCode, "INVALID_TASK");
 });
 
 test("session purge removes messages, tasks and explicit memories only for that session", async () => {
