@@ -70,6 +70,14 @@ export function runSpecialistOperation(body = {}) {
     if (typeof result === "number") result=round(result);
     return { ok:true,module,operation,result,unit,explanation,limitations:["Modelo idealizado; não substitui medição, validação experimental nem análise profissional de segurança."] };
   }
+  if (module === "robotics-simulation" && operation === "two_link_arm") {
+    const l1=positive(p.link1Mm,"link1Mm"), l2=positive(p.link2Mm,"link2Mm");
+    const a1=finite(p.joint1Deg,"joint1Deg")*Math.PI/180, a2=finite(p.joint2Deg,"joint2Deg")*Math.PI/180;
+    const x=l1*Math.cos(a1)+l2*Math.cos(a1+a2), y=l1*Math.sin(a1)+l2*Math.sin(a1+a2);
+    result={endEffectorMm:{x:round(x),y:round(y)},joint1Deg:round(p.joint1Deg),joint2Deg:round(p.joint2Deg),reachMm:round(Math.hypot(x,y)),maximumReachMm:round(l1+l2)};
+    explanation="Cinemática direta de braço planar de dois elos; calcula a posição da extremidade a partir dos ângulos articulares.";
+    return {ok:true,module,operation,result,unit:"mm, graus",explanation,limitations:["Simulação matemática 2D; não controla hardware, não considera colisões, torque, folgas, dinâmica ou limites reais das juntas."]};
+  }
   if (module === "cad-3d" && operation === "box") {
     const x=positive(p.widthMm,"widthMm"), y=positive(p.depthMm,"depthMm"), z=positive(p.heightMm,"heightMm");
     if ([x,y,z].some(v=>v>10000)) throw new Error("Dimensões máximas: 10.000 mm.");
@@ -84,6 +92,7 @@ export function specialistOperations() {
     mathematics:["quadratic","statistics"],
     "physics-engineering":["force","kinetic_energy","potential_energy","momentum","density","pressure","speed","acceleration"],
     "physics-simulation":["motion_simulation"],
+    "robotics-simulation":["two_link_arm"],
     electronics:["ohms_law","electrical_power"],
     "cad-3d":["box"]
   };
