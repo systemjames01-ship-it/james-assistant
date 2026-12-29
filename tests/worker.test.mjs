@@ -163,6 +163,7 @@ test("mission endpoint plans and executes only allowlisted steps, persisting che
     assert.equal(body.status, "completed");
     assert.equal(body.missionId, 77);
     assert.equal(body.results.length, 2);
+    assert.equal(body.results[0].title, "Verificar contingência");
     const taskInsert = statements.find(item => item.sql.includes("INSERT INTO james_tasks_v21"));
     assert.ok(taskInsert);
     assert.equal(taskInsert.values[3], "2027-01-15T18:30:00.000Z");
