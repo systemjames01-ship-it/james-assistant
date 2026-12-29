@@ -549,7 +549,7 @@ async function send(t,files=[]){
       add("Preparei o texto para sua conferência. Você pode **Cancelar**, **Editar** ou **Enviar**. O botão Enviar abrirá o Fala.BR e copiará o texto; será necessário colá-lo e concluir o formulário oficial. "+(mentionsFirearm?"A informação sobre espingarda/arma deve ser comunicada separadamente ao Disque Denúncia 181; se houver perigo ou disparos em andamento, ligue 190. ":"")+"Não vou afirmar que foi enviado até existir confirmação do canal oficial.","bot");
       return;
     }
-    const whatsappTestIntent=attachments.length===0&&/\\bwhats?app\\b/.test(commandText)&&/\\b(mensagem|mande|envie|teste|testar)\\b/.test(commandText)&&/\\b(dois|duas|ambos|ambas|meus|minhas)\\b/.test(commandText);
+    const whatsappTestIntent=attachments.length===0&&/\bwhats?app\b/.test(commandText)&&/\b(mensagem|mande|envie|teste|testar)\b/.test(commandText)&&/\b(dois|duas|ambos|ambas|meus|minhas)\b/.test(commandText);
     if(whatsappTestIntent){
       typing.remove();
       reviewMessageDraft({label:"seus dois números de WhatsApp",url:null,text:"Olá! Esta é uma mensagem de teste enviada pelo Jâmes.",anonymous:false,whatsapp:true,recipientKeys:["whatsapp1","whatsapp2"]});
