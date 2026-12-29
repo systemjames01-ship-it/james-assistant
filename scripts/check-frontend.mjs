@@ -19,6 +19,7 @@ const androidCamera = read("android/app/src/main/java/com/james/assistant/JamesC
 const androidSensors = read("android/app/src/main/java/com/james/assistant/JamesSensorMonitor.kt");
 const wrangler = read("wrangler.toml");
 
+if (!mainJs.includes(String.raw`/\\b(mensagem|email|e-mail|sms|texto)\\b/`) || !mainJs.includes(String.raw`/\\b(para|ao|à|pro|pra)\\b/`)) throw new Error("Expressões de destinatário/mensagem do compartilhamento genérico estão inválidas.");
 if (!mainJs.includes("whatsappTestIntent") || !mainJs.includes("action=whatsapp-send") || !mainJs.includes("whatsappOwnerToken") || !mainJs.includes("recipientKeys") || !worker.includes("handleWhatsAppSend") || !worker.includes("JAMES_WHATSAPP_OWNER_TOKEN") || !worker.includes("WHATSAPP_ALLOWED_RECIPIENTS")) throw new Error("Integração autenticada do WhatsApp não está conectada ao Jâmes.");
 if (!mainJs.includes("genericMessageIntent") || !mainJs.includes("navigator.share") || !mainJs.includes("Prepare somente o texto final da mensagem")) throw new Error("Composição e compartilhamento revisado de mensagens gerais não está conectado.");
 if (!mainJs.includes("function reviewMessageDraft") || !mainJs.includes("messageReviewCancel") || !mainJs.includes("messageReviewEdit") || !mainJs.includes("messageReviewSend") || !mainJs.includes("https://falabr.cgu.gov.br/") || !mainJs.includes("COMUNICAÇÃO NÃO IDENTIFICADA")) throw new Error("Fluxo de revisão, edição e envio de mensagens não está conectado.");
