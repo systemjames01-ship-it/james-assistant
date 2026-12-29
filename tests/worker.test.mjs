@@ -557,7 +557,7 @@ test("natural language street-photo request automatically invokes web search and
   const browser = {
     quickAction: async (_action, args) => {
       browserCalls++;
-      assert.match(args.url, /google\\.com\\/search|bing\\.com\\/search/);
+      assert.match(args.url, /google\.com\/search|bing\.com\/search/);
       return { text: async () => JSON.stringify({ success: true, result: { markdown: "Supermercado Maneiro, Taubaté, SP. https://example.com/maneiro" } }) };
     }
   };
@@ -570,7 +570,7 @@ test("natural language street-photo request automatically invokes web search and
     assert.match(systemText, /FONTE DE PESQUISA/);
     assert.match(systemText, /PESQUISA VISUAL SOLICITADA PELO USUÁRIO/);
     assert.match(systemText, /tbm=isch/);
-    assert.match(systemText, /maps\\/search/);
+    assert.match(systemText, /maps\/search/);
     assert.match(systemText, /Street View/);
     await response.text();
   } finally { globalThis.fetch = originalFetch; }
