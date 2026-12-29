@@ -26,7 +26,7 @@ function open(id){
  if(id==="device"){deviceLab();return}
  if(id==="vision"){$("#quickVision")?.click();return}
  if(id==="space"){$("#jamesSpaceDock [data-space=panel]")?.click();return}
- if(id==="chat"){$("#input")?.focus();return}
+ if(id==="chat"){$(".tab[data-tab=\"chat\"]")?.click();$("#input")?.focus({preventScroll:true});return}
  const map={
   search:["Pesquisa na web","A pesquisa será ativada no canal de comunicação.","PESQUISA ATIVADA",()=>{if($("#webSearchToggle")?.getAttribute("aria-pressed")!=="true")$("#webSearchToggle")?.click();$("#input")?.focus()}],
   image:["Geração de imagem","O modo de criação visual será ativado no canal de comunicação.","GERADOR ATIVADO",()=>{if($("#imageModeToggle")?.getAttribute("aria-pressed")!=="true")$("#imageModeToggle")?.click();$("#input")?.focus()}],
@@ -36,11 +36,6 @@ function open(id){
  if(map[id]){const [, , ,fn]=map[id];fn()}
 }
 dock.addEventListener("click",e=>{const b=e.target.closest("[data-open]");if(b)open(b.dataset.open)});$("#settingsButton")?.addEventListener("click",e=>{e.preventDefault();open("control")});$("#settingsFromChat")?.addEventListener("click",e=>{e.preventDefault();open("control")});document.addEventListener("click",e=>{const b=e.target.closest("[data-open-lab]");if(b){e.preventDefault();open("lab")}});
-const core=$("#core"),hero=$("#core .hero-grid"),roomChat=$(".room-chat"),history=$(".chat-history-panel");
-if(core&&hero&&roomChat){
- if(history){const head=$(".room-chat-head",roomChat);if(head)head.append(history)}
- const chatDock=document.createElement("section");chatDock.className="james-chat-dock";chatDock.setAttribute("aria-label","Canal de comunicação Jâmes");
- chatDock.append(roomChat);core.append(chatDock);
-}
+// The conversation stays inside #chat; never move it into the core view.
 document.querySelectorAll(".holo").forEach(buildNeural);window.JamesDesktop={open};
 })();
