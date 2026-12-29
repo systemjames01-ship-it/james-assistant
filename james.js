@@ -477,11 +477,11 @@ async function send(t,files=[]){
   let bubble=null,fullText="",firstChunkAt=null,responseData={},speechBuffer="",serverTiming="",serverThinkingLevel="";
   try{
     const normalizedCameraRequest=t.normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase();
-    const mentionsCamera=/\b(camera|cameras|webcam|webcams|cftv|monitoramento)\b/.test(normalizedCameraRequest);
-    const nearbyCameraIntent=/\b(proxim[oa]s?|perto|proximidade|mais perto|mais proxima|mais proximo|nas proximidades|perto de mim|ao redor|aqui perto|seguranca|vigilancia)\b/.test(normalizedCameraRequest);
-    const liveCameraIntent=mentionsCamera&&(/\b(ao vivo|tempo real|agora|transmissao|live)\b/.test(normalizedCameraRequest)||nearbyCameraIntent);
+    const mentionsCamera=/\\b(camera|cameras|webcam|webcams|cftv|monitoramento)\\b/.test(normalizedCameraRequest);
+    const nearbyCameraIntent=/\\b(proxim[oa]s?|perto|proximidade|mais perto|mais proxima|mais proximo|nas proximidades|perto de mim|ao redor|aqui perto|seguranca|vigilancia)\\b/.test(normalizedCameraRequest);
+    const liveCameraIntent=mentionsCamera&&(/\\b(ao vivo|tempo real|agora|transmissao|live)\\b/.test(normalizedCameraRequest)||nearbyCameraIntent);
     if(liveCameraIntent&&attachments.length===0){
-      const placeQuery=t.replace(/^\\s*(j[aâ]mes[, ]*)?/i,"").replace(/\b(busque|buscar|pesquise|pesquisar|abra|abrir|acesse|acessar|mostre|mostrar|encontre|encontrar|imagens?|fotos?|das?|dos?|de|do|da|camera|cameras|webcam|webcams|cftv|monitoramento|seguranca|segurancas|vigilancia|mais|proxim[oa]s?|perto|proximidade|ao vivo|tempo real|agora|transmissao|por favor|na|no|nas|nos|em|aqui)\b/gi," ").replace(/[,.!?]+/g," ").replace(/\\s+/g," ").trim();
+      const placeQuery=t.replace(/^\\s*(j[aâ]mes[, ]*)?/i,"").replace(/\\b(busque|buscar|pesquise|pesquisar|abra|abrir|acesse|acessar|mostre|mostrar|encontre|encontrar|imagens?|fotos?|das?|dos?|de|do|da|camera|cameras|webcam|webcams|cftv|monitoramento|seguranca|segurancas|vigilancia|mais|proxim[oa]s?|perto|proximidade|ao vivo|tempo real|agora|transmissao|por favor|na|no|nas|nos|em|aqui)\\b/gi," ").replace(/[,.!?]+/g," ").replace(/\\s+/g," ").trim();
       const result=await openWebcamsPanel(placeQuery);
       typing.remove();
       if(result?.error)add("Não consegui abrir as câmeras públicas: "+result.error,"bot");
@@ -583,7 +583,7 @@ async function send(t,files=[]){
       return;
     }
     const reminderText=t.normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase();
-    const reminderIntent=attachments.length===0&&/\b(me lembre|me lembra|lembre[- ]me|crie (?:um )?lembrete|agende (?:um )?lembrete|quero que voce me lembre|nao me deixe esquecer|registre uma tarefa)\b/.test(reminderText);
+    const reminderIntent=attachments.length===0&&/\\b(me lembre|me lembra|lembre[- ]me|crie (?:um )?lembrete|agende (?:um )?lembrete|quero que voce me lembre|nao me deixe esquecer|registre uma tarefa)\\b/.test(reminderText);
     if(reminderIntent){
       const timezone=Intl.DateTimeFormat().resolvedOptions().timeZone||"UTC";
       const temporalContext="Referência temporal do aparelho: "+new Date().toLocaleString("pt-BR")+"; fuso: "+timezone+"; instante ISO: "+new Date().toISOString()+".";
@@ -598,7 +598,7 @@ async function send(t,files=[]){
         return;
       }
       const dueLabel=createdTask.dueAt?" para "+new Date(createdTask.dueAt).toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"}):" sem data e horário definidos";
-      add("Lembrete registrado: "+(createdTask.title||t.replace(/^.*?\b(?:de|para)\\s+/i,""))+dueLabel+"."+(createdTask.dueAt?" Vou avisar quando estiver próximo do prazo, conforme as permissões e o estado do aplicativo.":" Informe um dia e horário se quiser que eu programe um alerta de vencimento."),"bot");
+      add("Lembrete registrado: "+(createdTask.title||t.replace(/^.*?\\b(?:de|para)\\s+/i,""))+dueLabel+"."+(createdTask.dueAt?" Vou avisar quando estiver próximo do prazo, conforme as permissões e o estado do aplicativo.":" Informe um dia e horário se quiser que eu programe um alerta de vencimento."),"bot");
       $("#latency").textContent="MISSÃO REGISTRADA · "+Math.round(performance.now()-started)+"ms";
       $("#liveText").textContent="Lembrete salvo na memória persistente.";
       if($("#taskList"))refreshTasks().catch(()=>{});
