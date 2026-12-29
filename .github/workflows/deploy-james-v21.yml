@@ -129,6 +129,25 @@ jobs:
             throw new Error("O Worker respondeu, mas o teste de comunicação não recebeu o texto esperado: " + generatedText.slice(0, 1000));
           }
           console.log("Comunicação de texto confirmada.");
+
+          const webcamUrl = new URL(base);
+          webcamUrl.searchParams.set("action", "webcams-place");
+          webcamUrl.searchParams.set("scope", "place");
+          webcamUrl.searchParams.set("place", "Supermercado Maneiro, Taubaté, São Paulo");
+          webcamUrl.searchParams.set("radius", "5");
+          const webcamResponse = await fetch(webcamUrl, { headers, signal: AbortSignal.timeout(30000) });
+          const webcamData = await webcamResponse.json().catch(() => ({}));
+          if (!webcamResponse.ok || !webcamData.ok || webcamData.scope !== "place" || !Number.isFinite(webcamData.place?.latitude) || !Number.isFinite(webcamData.place?.longitude)) {
+            throw new Error("A busca de webcams por endereço não passou no teste de produção: HTTP " + webcamResponse.status + " " + JSON.stringify(webcamData).slice(0, 1200));
+          }
+          const liveCount = (webcamData.webcams || []).filter(cam => Boolean(cam.player?.live)).length;
+          console.log("Busca de webcams em produção confirmada:", JSON.stringify({
+            place: webcamData.place.displayName,
+            coordinatesResolved: true,
+            publicWebcamsFound: webcamData.total,
+            livePlayersAvailable: liveCount,
+            provider: webcamData.source
+          }));
           NODE
 
       - name: Registrar resumo sem segredos
