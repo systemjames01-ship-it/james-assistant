@@ -29,9 +29,20 @@ Todos os clientes devem consumir contratos de API comuns. Capacidades locais (mi
 - O contexto de dispositivo agora reconhece Android, web, desktop, Windows, macOS, Linux, iOS/iPadOS e TV conectada.
 - Os testes do Worker incluem os novos tipos de plataforma.
 
+## Pareamento de sessão entre aparelhos (primeira implementação)
+
+A interface web/PWA agora oferece **Sincronizar entre dispositivos** nas configurações:
+
+1. No aparelho que já contém a conversa, gere um código de pareamento.
+2. Copie o código para o segundo aparelho e cole no mesmo painel.
+3. O segundo aparelho consome o código uma única vez e passa a usar o mesmo identificador de sessão no D1.
+4. Histórico, memórias e tarefas vinculados a essa sessão passam a ser compartilhados pelo núcleo central.
+
+O código tem 256 bits aleatórios, é armazenado no banco apenas como hash, expira em 10 minutos e não pode ser reutilizado. Ele funciona como uma credencial temporária: trate-o como senha e não o publique. O código não é uma conta permanente nem substitui autenticação do proprietário. Quem já possui o identificador da sessão pode solicitar um código; portanto, esta etapa é um mecanismo de transferência explícita entre aparelhos confiáveis, não um sistema completo de login/recuperação de conta.
+
 ## Limites que ainda impedem declarar o objetivo concluído
 
-1. **Identidade entre dispositivos:** os clientes atuais criam/guardam identificadores de sessão localmente. Não existe neste repositório um fluxo seguro de conta do proprietário, pareamento de dispositivo ou recuperação de sessão entre dispositivos. Compartilhar apenas um identificador de sessão não é autenticação e não deve ser usado como solução.
+1. **Conta e identidade permanente:** o pareamento temporário de sessão já existe na interface web/PWA, mas ainda não existe conta autenticada do proprietário, lista de dispositivos confiáveis, revogação individual ou recuperação de conta. O código temporário transfere uma sessão; não substitui autenticação.
 2. **Clientes nativos adicionais:** não há ainda clientes próprios completos para Windows, macOS, Linux, iOS ou sistemas de TV.
 3. **Voz e mídia entre dispositivos:** não existe uma camada universal de roteamento de áudio/vídeo entre aparelhos; as permissões e APIs variam por sistema.
 4. **Integrações físicas:** cada câmera, TV, alto-falante ou dispositivo residencial exige compatibilidade, descoberta e autorização específicas. O Jâmes não pode presumir acesso a dispositivos próximos.
