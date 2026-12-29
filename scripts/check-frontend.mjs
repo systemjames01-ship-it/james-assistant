@@ -36,7 +36,14 @@ if (!html.includes('data-tab="core"') || !html.includes('data-tab="chat"') ||
     !html.includes('class="holo"') || !html.includes('class="arc-reactor arc-hologram"') ||
     !html.includes('class="orbital-dock"') || !html.includes('data-room-tool="search"') || !html.includes('data-room-tool="device"') ||
     !html.includes('data-room-tool="safety"') || !html.includes('data-room-tool="memory"') || !html.includes('data-room-tool="tasks"')) {
-  throw new Error("A interface principal deve ter Núcleo e Chat, painel de controle e núcleo holográfico.");
+  throw new Error("A interface principal deve ter Núcleo e Comunicação, painel de controle e núcleo holográfico.");
+}
+const chatSection = html.slice(html.indexOf('<section id="chat"'), html.indexOf('<section id="control"'));
+if (!chatSection.includes('id="form"') || !chatSection.includes('id="messages"') || !chatSection.includes('id="input"') ||
+    (html.match(/id="form"/g) || []).length !== 1 || (html.match(/id="messages"/g) || []).length !== 1 ||
+    (html.match(/id="input"/g) || []).length !== 1 || html.includes('id="power"') ||
+    !mainJs.includes("function activateJamesTab") || !mainJs.includes('document.querySelectorAll(".tab")')) {
+  throw new Error("A aba Comunicação deve conter o único chat funcional, sem botão de energia.");
 }
 if (!html.includes('james-city-monitor.css?v=1.0') || !html.includes('james-city-monitor.js?v=1.0') || !html.includes('james-command-deck.css?v=1.0') || !html.includes('james-desktop.js?v=11.0') || !html.includes('james-world.js?v=11.0') || !html.includes('james.js?v=11.4') || !html.includes('james.css?v=10.7')) {
   throw new Error("As versões atuais dos módulos principais não estão referenciadas no HTML.");
@@ -50,7 +57,7 @@ if (!desktopJs.includes('data-open="safety"') || desktopJs.includes("appearance"
 if (!desktopCss.includes(".device-grid") || !desktopCss.includes(".device-card")) {
   throw new Error("O laboratório prático do dispositivo foi removido.");
 }
-if (!sw.includes('const CACHE="james-v121"') || !sw.includes("james-city-monitor.css?v=1.0") || !sw.includes("james-city-monitor.js?v=1.0") || !sw.includes("james-push.js?v=2.0") || !sw.includes("james.js?v=11.4") || !sw.includes("james.css?v=10.7") || !sw.includes("james-command-deck.css?v=1.0") || !sw.includes("james-desktop.js?v=11.0") || !sw.includes("james-experience.css?v=1.0")) {
+if (!sw.includes('const CACHE="james-v121"') || !sw.includes("james-city-monitor.css?v=1.0") || !sw.includes("james-city-monitor.js?v=1.0") || !sw.includes("james-push.js?v=2.0") || !sw.includes("james.js?v=11.4") || !sw.includes("james-communication-cleanup.css?v=2.0") || !sw.includes("james.css?v=10.7") || !sw.includes("james-command-deck.css?v=1.0") || !sw.includes("james-desktop.js?v=11.0") || !sw.includes("james-experience.css?v=1.0")) {
   throw new Error("Service worker não está usando o cache atual ou não inclui a experiência visual do Jâmes.");
 }
 for (const feature of ["android.permission.CAMERA", "android.permission.FOREGROUND_SERVICE_CAMERA", "android.permission.WAKE_LOCK", "android.permission.ACCESS_FINE_LOCATION", "android.permission.BLUETOOTH_CONNECT", 'android:name=".JamesCameraMonitorService"', 'android:name=".JamesCameraMonitorStopReceiver"']) {
