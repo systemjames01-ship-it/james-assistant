@@ -854,7 +854,44 @@ async function handleDeviceAccess(request, env, origin) {
     const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
     return [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, "0")).join("");
   };
+  const deriveCredential = async (pin, password, saltHex) => {
+    const salt = Uint8Array.from(saltHex.match(/.{2}/g).map(pair => parseInt(pair, 16)));
+    const material = await crypto.subtle.importKey("raw", new TextEncoder().encode(pin + "\\0" + password), "PBKDF2", false, ["deriveBits"]);
+    const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt, iterations: 210000 }, material, 256);
+    return [...new Uint8Array(bits)].map(byte => byte.toString(16).padStart(2, "0")).join("");
+  };
   try {
+    if (operation === "set_credentials") {
+      const sessionId = String(body?.sessionId || "").trim();
+      const pin = String(body?.pin || "");
+      const password = String(body?.password || "");
+      if (!SESSION_RE.test(sessionId)) return json({ ok: false, errorCode: "INVALID_SESSION" }, 400, origin);
+      if (!/^\\d{7}$/.test(pin) || password.length < 8 || password.length > 128) return json({ ok: false, errorCode: "INVALID_CREDENTIAL_FORMAT" }, 400, origin);
+      const existing = await env.DB.prepare("SELECT session_id FROM james_device_credentials_v21 WHERE id = 1").first();
+      if (existing) return json({ ok: false, errorCode: "CREDENTIALS_ALREADY_SET" }, 409, origin);
+      const salt = new Uint8Array(16); crypto.getRandomValues(salt);
+      const saltHex = [...salt].map(byte => byte.toString(16).padStart(2, "0")).join("");
+      const verifier = await deriveCredential(pin, password, saltHex);
+      await env.DB.prepare("INSERT INTO james_device_credentials_v21 (id, session_id, salt_hex, verifier_hex) VALUES (1, ?, ?, ?)").bind(sessionId, saltHex, verifier).run();
+      return json({ ok: true, configured: true }, 201, origin, { "Cache-Control": "no-store" });
+    }
+    if (operation === "recover_credentials") {
+      const pin = String(body?.pin || "");
+      const password = String(body?.password || "");
+      if (!/^\\d{7}$/.test(pin) || password.length < 8 || password.length > 128) return json({ ok: false, errorCode: "INVALID_CREDENTIAL_FORMAT" }, 400, origin);
+      const ip = request.headers.get("CF-Connecting-IP") || "unknown-client";
+      const attemptKey = await digestToken("james-recovery:" + ip);
+      const gate = await env.DB.prepare(
+        "INSERT INTO james_device_auth_limits_v21 (attempt_key, window_started_at, attempts) VALUES (?, datetime('now'), 1) ON CONFLICT(attempt_key) DO UPDATE SET attempts = CASE WHEN window_started_at <= datetime('now', '-15 minutes') THEN 1 ELSE attempts + 1 END, window_started_at = CASE WHEN window_started_at <= datetime('now', '-15 minutes') THEN datetime('now') ELSE window_started_at END WHERE window_started_at <= datetime('now', '-15 minutes') OR attempts < 5 RETURNING attempts"
+      ).bind(attemptKey).first();
+      if (!gate) return json({ ok: false, errorCode: "RECOVERY_RATE_LIMITED" }, 429, origin, { "Retry-After": "900", "Cache-Control": "no-store" });
+      const row = await env.DB.prepare("SELECT session_id, salt_hex, verifier_hex FROM james_device_credentials_v21 WHERE id = 1").first();
+      if (!row) return json({ ok: false, errorCode: "CREDENTIALS_NOT_CONFIGURED" }, 404, origin);
+      const candidate = await deriveCredential(pin, password, row.salt_hex);
+      if (candidate !== row.verifier_hex) return json({ ok: false, errorCode: "CREDENTIALS_INVALID" }, 401, origin, { "Cache-Control": "no-store" });
+      await env.DB.prepare("DELETE FROM james_device_auth_limits_v21 WHERE attempt_key = ?").bind(attemptKey).run();
+      return json({ ok: true, sessionId: row.session_id, recovered: true }, 200, origin, { "Cache-Control": "no-store" });
+    }
     if (operation === "issue") {
       const sessionId = String(body?.sessionId || "").trim();
       if (!SESSION_RE.test(sessionId)) return json({ ok: false, errorCode: "INVALID_SESSION" }, 400, origin);
