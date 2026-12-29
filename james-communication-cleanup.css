@@ -22,3 +22,18 @@
  #chat .room-chat{min-height:calc(100dvh - 150px)!important}
  #chat .messages{min-height:42vh!important}
 }
+
+/* v2: force the actual conversation workspace into the Communication tab on mobile and desktop. */
+#chat.view{width:100%;min-width:0}
+#chat.view.active{display:block!important;visibility:visible!important;opacity:1!important;position:relative!important;height:auto!important;min-height:0!important;overflow:visible!important}
+#chat .room-workspace{display:block!important;width:100%!important;min-width:0!important;height:auto!important;min-height:0!important;max-height:none!important;overflow:visible!important}
+#chat .room-chat{display:flex!important;flex-direction:column!important;visibility:visible!important;opacity:1!important;width:100%!important;height:auto!important;min-height:calc(100dvh - 190px)!important;max-height:none!important;overflow:visible!important}
+#chat #messages{display:flex!important;flex-direction:column!important;visibility:visible!important;opacity:1!important;min-height:42vh!important;flex:1 1 auto!important}
+#chat .composer-wrap,#chat .composer,#chat .composer-tools,#chat .room-chat-head,#chat .chat-history-panel{display:block!important;visibility:visible!important;opacity:1!important}
+#chat .composer-tools{display:flex!important;flex-wrap:wrap!important}
+#chat .composer{display:flex!important}
+#chat .chat-history-panel{display:block!important}
+#chat [hidden]{display:none!important}
+#core #jamesAutonomyPanel{display:none!important}
+.topbar #power{display:none!important}
+@media(max-width:850px){#chat .room-chat{min-height:calc(100dvh - 150px)!important}#chat #messages{min-height:40vh!important}}
