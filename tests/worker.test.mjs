@@ -1468,7 +1468,8 @@ test("module registry reports capability states without exposing secrets or over
   assert.equal(response.status, 200);
   assert.equal(body.ok, true);
   assert.equal(body.registry.product, "Sistema Operacional Jâmes");
-  assert.equal(body.registry.summary.total, 12);
+  assert.equal(body.registry.summary.total, 42);
+  assert.equal(body.registry.summary.planned, 30);
   const byId = Object.fromEntries(body.registry.modules.map(item => [item.id, item]));
   assert.equal(byId["core-intelligence"].status, "available");
   assert.equal(byId["web-research"].status, "available");
@@ -1502,8 +1503,14 @@ test("module registry checks actual D1 tables and marks incomplete modules parti
   assert.equal(byId["mission-executor"].status, "partial");
   assert.equal(byId["home-security"].status, "blocked");
   assert.equal(byId["cross-device-access"].status, "blocked");
-  assert.equal(body.registry.summary.total, 12);
-  assert.equal(body.registry.version, "capability-registry-v2");
+  assert.equal(body.registry.summary.total, 42);
+  assert.equal(body.registry.version, "capability-registry-v3");
+  assert.equal(byId["medicine"].status, "planned");
+  assert.equal(byId["cad-3d"].status, "planned");
+  assert.equal(byId["robotics-control"].status, "planned");
+  assert.equal(byId["agi-research"].status, "planned");
+  assert.equal(byId["cyber-defense"].status, "planned");
+  assert.match(byId["penetration-testing"].description, /autorização/);
 });
 
 test("module registry marks missing providers as blocked instead of claiming readiness", async () => {
