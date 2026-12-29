@@ -385,7 +385,7 @@ async function send(t,files=[]){
       return;
     }
     const commandText=t.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
-    const openCommand=attachments.length===0&&/^(?:james[, ]*)?(?:abra|abrir|acessar|acesse|mostre|mostrar|ir para|inicie|iniciar|ative|ativar)\s+(?:o |a |os |as )?(nucleo|chat|conversa|pesquisa(?: na web)?|web|gerador de imagem|criacao de imagem|imagem|arquivos|anexos|voz|microfone|camera|visao|webcams?|cameras publicas|seguranca|emergencia|dispositivos|sensores|memoria|tarefas|lembretes|espaco pessoal|laboratorio|lab|configuracoes|contatos do ibama|contatos ambientais)\b/.exec(commandText);
+    const openCommand=attachments.length===0&&/^(?:james[, ]*)?(?:abra|abrir|acessar|acesse|mostre|mostrar|ir para|inicie|iniciar|ative|ativar)\s+(?:o |a |os |as )?(nucleo|chat|conversa|pesquisa(?: na web)?|web|gerador de imagem|criacao de imagem|imagem|arquivos|anexos|voz|microfone|camera|visao|webcams?|cameras publicas|seguranca|emergencia|dispositivos|sensores|memoria|tarefas|lembretes|espaco pessoal|laboratorio|lab|configuracoes|contatos do ibama|contatos ambientais|contatos importantes|agenda de contatos)\b/.exec(commandText);
     if(openCommand){
       const target=openCommand[1];
       const routes=[
