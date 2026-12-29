@@ -32,7 +32,7 @@ if (!html.includes('data-tab="core"') || !html.includes('data-tab="chat"') ||
     !html.includes('data-room-tool="safety"') || !html.includes('data-room-tool="memory"') || !html.includes('data-room-tool="tasks"')) {
   throw new Error("A interface principal deve ter Núcleo e Chat, painel de controle e núcleo holográfico.");
 }
-if (!html.includes('james-command-deck.css?v=1.0') || !html.includes('james-desktop.js?v=11.0') || !html.includes('james-world.js?v=11.0') || !html.includes('james.js?v=10.4')) {
+if (!html.includes('james-command-deck.css?v=1.0') || !html.includes('james-desktop.js?v=11.0') || !html.includes('james-world.js?v=11.0') || !html.includes('james.js?v=10.5') || !html.includes('james.css?v=10.7')) {
   throw new Error("As versões atuais dos módulos principais não estão referenciadas no HTML.");
 }
 for (const feature of ["function buildNeural", "function deviceLab", "navigator.geolocation", "navigator.bluetooth", "navigator.wakeLock", "getUserMedia", "deviceorientation"]) {
@@ -44,7 +44,7 @@ if (!desktopJs.includes('data-open="safety"') || desktopJs.includes("appearance"
 if (!desktopCss.includes(".device-grid") || !desktopCss.includes(".device-card")) {
   throw new Error("O laboratório prático do dispositivo foi removido.");
 }
-if (!sw.includes('const CACHE="james-v105"') || !sw.includes("james-command-deck.css?v=1.0") || !sw.includes("james-desktop.js?v=11.0") || !sw.includes("james-experience.css?v=1.0")) {
+if (!sw.includes('const CACHE="james-v106"') || !sw.includes("james.js?v=10.5") || !sw.includes("james.css?v=10.7") || !sw.includes("james-command-deck.css?v=1.0") || !sw.includes("james-desktop.js?v=11.0") || !sw.includes("james-experience.css?v=1.0")) {
   throw new Error("Service worker não está usando o cache atual ou não inclui a experiência visual do Jâmes.");
 }
 for (const feature of ["android.permission.CAMERA", "android.permission.FOREGROUND_SERVICE_CAMERA", "android.permission.WAKE_LOCK", "android.permission.ACCESS_FINE_LOCATION", "android.permission.BLUETOOTH_CONNECT", 'android:name=".JamesCameraMonitorService"', 'android:name=".JamesCameraMonitorStopReceiver"']) {
