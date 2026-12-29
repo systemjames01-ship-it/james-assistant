@@ -1249,3 +1249,67 @@ test("NASA satellite analysis enforces date window before using quota or externa
     assert.equal(calls, 0);
   } finally { globalThis.fetch = originalFetch; }
 });
+
+
+const whatsappTestEnv = {
+  WHATSAPP_ACCESS_TOKEN: "meta-test-access-token",
+  WHATSAPP_PHONE_NUMBER_ID: "123456789",
+  JAMES_WHATSAPP_OWNER_TOKEN: "owner-test-token",
+  WHATSAPP_ALLOWED_RECIPIENTS: "5511999990001,5511999990002"
+};
+function whatsappRequest(body, token = "owner-test-token") {
+  return new Request("https://worker.test/?action=whatsapp-send", {
+    method: "POST",
+    headers: { Origin: origin, "Content-Type": "application/json", Authorization: "Bearer " + token },
+    body: JSON.stringify(body)
+  });
+}
+test("WhatsApp send endpoint refuses to operate without Cloud API secrets", async () => {
+  const response = await worker.fetch(whatsappRequest({ recipientKey: "whatsapp1", message: "Teste" }), {});
+  const body = await response.json();
+  assert.equal(response.status, 503);
+  assert.equal(body.errorCode, "WHATSAPP_NOT_CONFIGURED");
+});
+test("WhatsApp send endpoint requires the owner's authorization token", async () => {
+  const response = await worker.fetch(whatsappRequest({ recipientKey: "whatsapp1", message: "Teste" }, "wrong-token"), whatsappTestEnv);
+  const body = await response.json();
+  assert.equal(response.status, 401);
+  assert.equal(body.errorCode, "WHATSAPP_UNAUTHORIZED");
+});
+test("WhatsApp send endpoint sends only to the two server-allowlisted recipients", async () => {
+  const originalFetch = globalThis.fetch;
+  let requestUrl = "", requestOptions = {};
+  globalThis.fetch = async (url, options) => {
+    requestUrl = String(url); requestOptions = options;
+    return new Response(JSON.stringify({ messages: [{ id: "wamid.test.accepted" }] }), { status: 200, headers: { "Content-Type": "application/json" } });
+  };
+  try {
+    const response = await worker.fetch(whatsappRequest({ recipientKey: "whatsapp2", message: "Olá, teste do Jâmes." }), whatsappTestEnv);
+    const body = await response.json();
+    const sent = JSON.parse(requestOptions.body);
+    assert.equal(response.status, 200);
+    assert.equal(body.accepted, true);
+    assert.equal(body.status, "accepted_by_meta");
+    assert.equal(requestUrl, "https://graph.facebook.com/v27.0/123456789/messages");
+    assert.equal(sent.to, "5511999990002");
+    assert.equal(sent.text.body, "Olá, teste do Jâmes.");
+    assert.equal(requestOptions.headers.Authorization, "Bearer meta-test-access-token");
+  } finally { globalThis.fetch = originalFetch; }
+});
+test("WhatsApp send endpoint does not accept arbitrary recipient values", async () => {
+  const response = await worker.fetch(whatsappRequest({ recipientKey: "arbitrary", message: "Teste" }), whatsappTestEnv);
+  const body = await response.json();
+  assert.equal(response.status, 400);
+  assert.equal(body.errorCode, "INVALID_RECIPIENT_KEY");
+});
+test("WhatsApp send endpoint explains when Meta's 24-hour customer-service window is closed", async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response(JSON.stringify({ error: { code: 131047, message: "Re-engagement message" } }), { status: 400 });
+  try {
+    const response = await worker.fetch(whatsappRequest({ recipientKey: "whatsapp1", message: "Teste" }), whatsappTestEnv);
+    const body = await response.json();
+    assert.equal(response.status, 422);
+    assert.equal(body.errorCode, "WHATSAPP_24H_WINDOW_CLOSED");
+    assert.match(body.error, /24 horas/);
+  } finally { globalThis.fetch = originalFetch; }
+});
