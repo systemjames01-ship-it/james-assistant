@@ -83,6 +83,7 @@ function ensureMessageReviewDialog(){
       })).then(results=>{
         const accepted=results.filter(item=>item.ok);
         const failed=results.filter(item=>!item.ok);
+        if(accepted.length)pendingMessageDraft.recipientKeys=failed.map(item=>item.recipientKey);
         if(!failed.length){
           dialog.close();pendingMessageDraft=null;$("#whatsappOwnerToken").value="";button.disabled=false;
           add("A Meta aceitou as duas solicitações de envio pelo WhatsApp. Confira a chegada nas duas contas; aceitação pela API ainda não é confirmação de entrega.","bot");
@@ -91,8 +92,8 @@ function ensureMessageReviewDialog(){
         }
         button.disabled=false;
         const reason=failed.map(item=>item.data.error||item.data.errorCode||"falha sem detalhes").join(" · ");
-        $("#whatsappSendStatus").textContent=(accepted.length?accepted.length+" envio(s) aceito(s). ":"")+"Falha: "+reason;
-        if(accepted.length)add("A Meta aceitou "+accepted.length+" envio(s), mas houve falha no outro destinatário. Não vou declarar que as duas mensagens chegaram.","bot");
+        $("#whatsappSendStatus").textContent=(accepted.length?accepted.length+" envio(s) aceito(s); não serão repetidos. ":"")+"Falha: "+reason;
+        if(accepted.length)add("A Meta aceitou "+accepted.length+" envio(s). O Jâmes não repetirá esse envio; somente o destinatário que falhou poderá ser tentado novamente.","bot");
       }).catch(error=>{button.disabled=false;$("#whatsappSendStatus").textContent="Falha de conexão: "+(error?.message||"tente novamente.");});
       return;
     }
