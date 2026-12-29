@@ -1,17 +1,18 @@
 {
-  "name": "Jâmes — Holographic Interface",
+  "name": "Jâmes",
   "short_name": "Jâmes",
-  "start_url": ".",
+  "start_url": "./",
+  "scope": "./",
   "display": "standalone",
   "background_color": "#02070d",
   "theme_color": "#02070d",
-  "description": "Interface holográfica pessoal Jâmes.",
+  "description": "Assistente pessoal Jâmes.",
   "icons": [
     {
-      "src": "icons/james-icon.svg",
+      "src": "icons/james-icon.svg?v=2",
       "sizes": "any",
       "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "purpose": "any"
     }
   ]
 }
