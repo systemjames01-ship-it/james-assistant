@@ -1393,7 +1393,7 @@ export default {
     if (action === "planetary-monitor" && request.method === "GET") return planetaryMonitorApi(request, env, origin);
     if (action === "analyze-satellite" && request.method === "POST") return handleSatelliteAnalysis(request, env, origin);
     if ((action === "webcams" || action === "webcams-meta" || action === "webcams-place") && request.method === "GET") return handlePublicWebcams(request, env, origin);
-    if (action === "modules" && request.method === "GET") return json({ ok: true, registry: buildModuleRegistry(env) }, 200, origin, { "Cache-Control": "no-store" });
+    if (action === "modules" && request.method === "GET") return json({ ok: true, registry: await buildModuleRegistry(env) }, 200, origin, { "Cache-Control": "no-store" });
     if (action === "diagnose" && request.method === "GET") return json({ ok: true, result: await autonomyDiagnose(env) }, 200, origin);
     if (action === "status" && request.method === "GET") return json({ ok: true, capabilities: autonomyCapabilities(env), status: "ready" }, 200, origin);
     if (action === "autonomy" && request.method === "POST") return autonomyAction(request, env, origin);
