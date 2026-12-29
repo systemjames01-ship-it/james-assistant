@@ -635,7 +635,8 @@ async function planMission(env, objective) {
   const prompt = [
     "Planeje uma tarefa usando SOMENTE as ferramentas disponíveis nesta lista: " + availableTools.join(", ") + ".",
     "Retorne exclusivamente JSON válido no formato {steps:[{tool:string,input:object}]} sem markdown.",
-    "Esquemas: web_search (input.query string), create_task (input.title string, input.details string), diagnose (input vazio), public_data (input.dataset weather|air_quality|earthquakes|natural_events|space_weather, input.location string quando necessário).",
+    "Esquemas: web_search (input.query string), create_task (input.title string, input.details string, input.dueAt ISO 8601 opcional), diagnose (input vazio), public_data (input.dataset weather|air_quality|earthquakes|natural_events|space_weather, input.location string quando necessário).",
+    "Ao criar uma tarefa com prazo explicitamente mencionado no objetivo, inclua dueAt em ISO 8601 com fuso; nunca invente horário. Se não houver prazo explícito, omita dueAt.",
     "Não invente ferramentas, não peça acesso a sistemas externos, não inclua intrusão, exploração, roubo de credenciais ou ações contra terceiros.",
     "No máximo " + MAX_MISSION_STEPS + " etapas. Se a tarefa não puder ser executada com essas ferramentas, retorne steps vazio.",
     "Objetivo do proprietário: " + objective
@@ -690,11 +691,13 @@ async function executeMissionStep(step, env, sessionId) {
   if (step.tool === "create_task") {
     const title = String(step.input.title || "").trim().slice(0, 160);
     const details = String(step.input.details || "").trim().slice(0, 2000);
-    if (!title) return { ok: false, tool: step.tool, error: "INVALID_TASK" };
+    const rawDueAt = step.input.dueAt == null ? "" : String(step.input.dueAt).trim();
+    const dueAt = rawDueAt && Number.isFinite(Date.parse(rawDueAt)) ? new Date(rawDueAt).toISOString() : null;
+    if (!title || (rawDueAt && !dueAt)) return { ok: false, tool: step.tool, error: "INVALID_TASK" };
     const result = await env.DB.prepare(
-      "INSERT INTO james_tasks_v21 (session_id, title, details) VALUES (?, ?, ?)"
-    ).bind(sessionId, title, details).run();
-    return { ok: true, tool: step.tool, taskId: result.meta?.last_row_id ?? null };
+      "INSERT INTO james_tasks_v21 (session_id, title, details, due_at) VALUES (?, ?, ?, ?)"
+    ).bind(sessionId, title, details, dueAt).run();
+    return { ok: true, tool: step.tool, taskId: result.meta?.last_row_id ?? null, dueAt };
   }
   return { ok: false, tool: String(step.tool || "unknown"), error: "TOOL_NOT_ALLOWED" };
 }
@@ -821,7 +824,7 @@ async function dataApi(request, env, origin, action) {
     }
     if (action === "tasks" && request.method === "GET") {
       const result = await env.DB.prepare(
-        "SELECT id, title, details, status, created_at, completed_at FROM james_tasks_v21 WHERE session_id = ? ORDER BY id DESC LIMIT 100"
+        "SELECT id, title, details, status, due_at, created_at, completed_at FROM james_tasks_v21 WHERE session_id = ? ORDER BY CASE WHEN due_at IS NULL THEN 1 ELSE 0 END, due_at ASC, id DESC LIMIT 100"
       ).bind(sessionId).all();
       return json({ ok: true, tasks: result.results || [] }, 200, origin);
     }
@@ -837,11 +840,13 @@ async function dataApi(request, env, origin, action) {
       }
       const title = String(body.title || "").trim();
       const details = String(body.details || "").trim();
-      if (!title || title.length > 160 || details.length > 2000) return json({ ok: false, errorCode: "INVALID_TASK" }, 400, origin);
+      const rawDueAt = body.dueAt == null || body.dueAt === "" ? "" : String(body.dueAt).trim();
+      const dueAt = rawDueAt && Number.isFinite(Date.parse(rawDueAt)) ? new Date(rawDueAt).toISOString() : null;
+      if (!title || title.length > 160 || details.length > 2000 || (rawDueAt && !dueAt)) return json({ ok: false, errorCode: "INVALID_TASK" }, 400, origin);
       const result = await env.DB.prepare(
-        "INSERT INTO james_tasks_v21 (session_id, title, details) VALUES (?, ?, ?)"
-      ).bind(sessionId, title, details).run();
-      return json({ ok: true, taskId: result.meta?.last_row_id ?? null }, 201, origin);
+        "INSERT INTO james_tasks_v21 (session_id, title, details, due_at) VALUES (?, ?, ?, ?)"
+      ).bind(sessionId, title, details, dueAt).run();
+      return json({ ok: true, taskId: result.meta?.last_row_id ?? null, dueAt }, 201, origin);
     }
     if (action === "memories" && request.method === "GET") {
       const result = await env.DB.prepare(
