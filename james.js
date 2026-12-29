@@ -385,7 +385,7 @@ async function send(t,files=[]){
       return;
     }
     const commandText=t.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
-    const openCommand=attachments.length===0&&/^(?:james[, ]*)?(?:abra|abrir|acessar|acesse|mostre|mostrar|ir para|inicie|iniciar|ative|ativar)\\s+(?:o |a |os |as )?(nucleo|chat|conversa|pesquisa(?: na web)?|web|gerador de imagem|criacao de imagem|imagem|arquivos|anexos|voz|microfone|camera|visao|webcams?|cameras publicas|seguranca|emergencia|dispositivos|sensores|memoria|tarefas|lembretes|espaco pessoal|laboratorio|lab|configuracoes|contatos do ibama|contatos ambientais)\\b/.exec(commandText);
+    const openCommand=attachments.length===0&&/^(?:james[, ]*)?(?:abra|abrir|acessar|acesse|mostre|mostrar|ir para|inicie|iniciar|ative|ativar)\s+(?:o |a |os |as )?(nucleo|chat|conversa|pesquisa(?: na web)?|web|gerador de imagem|criacao de imagem|imagem|arquivos|anexos|voz|microfone|camera|visao|webcams?|cameras publicas|seguranca|emergencia|dispositivos|sensores|memoria|tarefas|lembretes|espaco pessoal|laboratorio|lab|configuracoes|contatos do ibama|contatos ambientais)\b/.exec(commandText);
     if(openCommand){
       const target=openCommand[1];
       const routes=[
@@ -414,7 +414,14 @@ async function send(t,files=[]){
       $("#liveText").textContent="Comando de interface executado.";
       return;
     }
-    const imageCreationIntent=attachments.length===0&&/^(?:james[, ]*)?(?:crie|criar|gere|gerar|desenhe|desenhar|produza|produzir)\\s+(?:uma? )?(?:imagem|ilustracao|arte|foto)\\b/.test(commandText);
+    const callContactIntent=attachments.length===0&&/\\b(ligue|ligar|telefone|telefonar|chame)\\b/.test(commandText)&&/\\b(ibama|inema)\\b/.test(commandText);
+    if(callContactIntent&&!environmentalReportIntent){
+      typing.remove();contactsWindow?.showModal();
+      add("Abrindo os contatos oficiais. Escolha o canal e toque em **LIGAR**; o Android abrirá o discador para você confirmar a chamada. Não consigo falar por você nem iniciar uma ligação silenciosa pelo navegador.","bot");
+      $("#liveText").textContent="Diretório de contatos aberto.";
+      return;
+    }
+    const imageCreationIntent=attachments.length===0&&/^(?:james[, ]*)?(?:crie|criar|gere|gerar|desenhe|desenhar|produza|produzir)\s+(?:uma? )?(?:imagem|ilustracao|arte|foto)\b/.test(commandText);
     if(imageCreationIntent){
       typing.remove();busy=false;
       await generateImage(t,files,true);
@@ -428,15 +435,15 @@ async function send(t,files=[]){
       $("#liveText").textContent="Diretório oficial de contatos ambientais exibido.";
       return;
     }
-    const environmentalReportIntent=attachments.length===0&&/\\b(denuncie|denunciar|denuncia|comunicar crime|registrar ocorrencia|faca uma denuncia|fazer uma denuncia)\\b/.test(commandText)&&/\\b(ambiental|ibama|inema|desmatamento|queimada|poluicao|trafico de animais|maus tratos|caca ilegal|pesca ilegal|crime contra animais|espingarda|arma de fogo|tiros)\\b/.test(commandText);
+    const environmentalReportIntent=attachments.length===0&&/\b(denuncie|denunciar|denuncia|comunicar crime|registrar ocorrencia|faca uma denuncia|fazer uma denuncia)\b/.test(commandText)&&/\b(ambiental|ibama|inema|desmatamento|queimada|poluicao|trafico de animais|maus tratos|caca ilegal|pesca ilegal|crime contra animais|espingarda|arma de fogo|tiros)\b/.test(commandText);
     if(environmentalReportIntent){
-      const mentionsFirearm=/\\b(espingarda|arma de fogo|armado|disparos|tiros|porte ilegal)\\b/.test(commandText);
-      const asksCall=/\\b(ligue|ligar|telefonar|telefone|chame)\\b/.test(commandText);
-      const localityMatch=t.match(/\\b(?:na localidade|na comunidade|no povoado|no distrito|na fazenda|no sitio|no sítio|em)\\s+([^,.;]+)/i);
+      const mentionsFirearm=/\b(espingarda|arma de fogo|armado|disparos|tiros|porte ilegal)\b/.test(commandText);
+      const asksCall=/\b(ligue|ligar|telefonar|telefone|chame)\b/.test(commandText);
+      const localityMatch=t.match(/\b(?:na localidade|na comunidade|no povoado|no distrito|na fazenda|no sitio|no sítio|em)\s+([^,.;]+)/i);
       const locality=localityMatch?.[1]?.trim();
-      const asksAnonymous=/\\b(anonima|anonimo|sem me identificar|sem identificacao)\\b/.test(commandText);
+      const asksAnonymous=/\b(anonima|anonimo|sem me identificar|sem identificacao)\b/.test(commandText);
       typing.remove();
-      if(asksCall||/\\b(contatos do ibama|contatos ambientais|contatos importantes)\\b/.test(commandText))contactsWindow?.showModal();
+      if(asksCall||/\b(contatos do ibama|contatos ambientais|contatos importantes)\b/.test(commandText))contactsWindow?.showModal();
       const channels=mentionsFirearm
         ?"**Arma de fogo / espingarda:** o canal adequado para denúncia anônima de crime e porte ilegal de arma na Bahia é o Disque Denúncia 181, com atendimento 24 horas. Se houver ameaça ou disparos acontecendo agora, afaste-se e ligue 190.\n\n**Desmatamento:** encaminhe também ao IBAMA (Linha Verde 0800 061 8080, seg–sex, 7h–19h) ou ao INEMA (0800 071 1400 / denuncia@inema.ba.gov.br), que informa aceitar denúncias anônimas."
         :"**Desmatamento:** IBAMA (Linha Verde 0800 061 8080, seg–sex, 7h–19h; Fala.BR aceita comunicação sem identificação) e INEMA Bahia (0800 071 1400 / denuncia@inema.ba.gov.br; canal estadual informa aceitar denúncias anônimas).";
