@@ -166,6 +166,7 @@ class MainActivity : android.app.Activity() {
             "intelligence" to "CHAT",
             "perception" to "PERCEPÇÃO",
             "automation" to "AUTOMAÇÕES",
+            "home" to "CASA",
             "memory" to "MEMÓRIA",
             "device" to "DISPOSITIVO",
             "safety" to "SEGURANÇA"
@@ -208,6 +209,7 @@ class MainActivity : android.app.Activity() {
             "intelligence" -> renderIntelligence()
             "perception" -> renderPerception()
             "automation" -> renderTasks()
+            "home" -> renderHomeAutomation()
             "memory" -> renderMemories()
             "device" -> renderDevice()
             "safety" -> renderSafety()
@@ -411,6 +413,108 @@ class MainActivity : android.app.Activity() {
         page.addView(panel)
         mountScrollable(page)
         loadMemoriesInto(panel)
+    }
+
+    private fun renderHomeAutomation() {
+        val page = verticalPage()
+        val setup = card()
+        addText(setup, "INTEGRAÇÃO RESIDENCIAL · HOME ASSISTANT", 12f, COLOR_CYAN, true)
+        addText(setup, "Conecta o Jâmes a uma instância Home Assistant por HTTPS. O token fica cifrado no Android Keystore deste aparelho e não é enviado ao Worker.", 10f, COLOR_MUTED, top = 7)
+        val bridge = JamesHomeAssistant(this)
+        val endpoint = EditText(this).apply {
+            hint = "https://casa.exemplo.com"
+            setSingleLine(true)
+            setTextColor(COLOR_TEXT)
+            setHintTextColor(COLOR_MUTED)
+            setPadding(dp(12), dp(10), dp(12), dp(10))
+            setBackground(background(COLOR_PANEL, 0xFF29465A.toInt()))
+        }
+        setup.addView(endpoint, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48)).apply { topMargin = dp(10) })
+        val token = EditText(this).apply {
+            hint = "Token de acesso de longa duração"
+            setSingleLine(true)
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
+            setTextColor(COLOR_TEXT)
+            setHintTextColor(COLOR_MUTED)
+            setPadding(dp(12), dp(10), dp(12), dp(10))
+            setBackground(background(COLOR_PANEL, 0xFF29465A.toInt()))
+        }
+        setup.addView(token, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48)).apply { topMargin = dp(8) })
+        val state = addText(setup, if (bridge.isConfigured()) "Integração configurada neste aparelho." else "Ainda não conectado.", 10f, COLOR_MUTED, top = 8)
+        val entitiesPanel = card()
+        addText(entitiesPanel, "DISPOSITIVOS DESCOBERTOS", 11f, COLOR_CYAN, true)
+        val rows = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        entitiesPanel.addView(rows)
+        fun showEntities() {
+            rows.removeAllViews()
+            state.text = "Consultando dispositivos autorizados..."
+            executor.execute {
+                try {
+                    val entities = bridge.entities()
+                    runOnUiThread {
+                        rows.removeAllViews()
+                        if (entities.isEmpty()) addText(rows, "Nenhuma luz, interruptor, ventilador, cobertura, fechadura ou reprodutor compatível foi encontrado.", 10f, COLOR_MUTED, top = 8)
+                        entities.forEach { entity ->
+                            val currentOn = entity.state in setOf("on", "open", "unlocked", "playing")
+                            val row = makeButton(entity.name + " · " + entity.id + " · " + entity.state.uppercase(), secondary = true) {
+                                val action = when (entity.domain) {
+                                    "cover" -> if (entity.state == "open") "FECHAR" else "ABRIR"
+                                    "lock" -> if (entity.state == "locked") "DESTRANCAR" else "TRANCAR"
+                                    else -> if (currentOn) "DESLIGAR" else "LIGAR"
+                                }
+                                AlertDialog.Builder(this)
+                                    .setTitle("CONFIRMAR COMANDO")
+                                    .setMessage(action + " " + entity.name + "? O comando será enviado ao Home Assistant.")
+                                    .setPositiveButton("CONFIRMAR") { _, _ ->
+                                        executor.execute {
+                                            try {
+                                                bridge.callService(entity, !currentOn)
+                                                runOnUiThread { Toast.makeText(this, "Comando enviado: " + entity.name, Toast.LENGTH_SHORT).show(); showEntities() }
+                                            } catch (error: Exception) {
+                                                runOnUiThread { Toast.makeText(this, "Falha no comando: " + (error.message ?: "erro"), Toast.LENGTH_LONG).show() }
+                                            }
+                                        }
+                                    }
+                                    .setNegativeButton("CANCELAR", null).show()
+                            }
+                            rows.addView(row, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(6) })
+                        }
+                        state.text = entities.size.toString() + " dispositivo(s) compatível(is) encontrado(s)."
+                    }
+                } catch (error: Exception) {
+                    runOnUiThread { state.text = "Falha na conexão: " + (error.message ?: "erro"); state.setTextColor(COLOR_RED) }
+                }
+            }
+        }
+        addButton(setup, "CONECTAR E SALVAR TOKEN") {
+            val url = endpoint.text.toString().trim()
+            val secret = token.text.toString().trim()
+            if (url.isBlank() || secret.isBlank()) {
+                Toast.makeText(this, "Informe o endereço HTTPS e o token.", Toast.LENGTH_LONG).show()
+            } else {
+                executor.execute {
+                    try {
+                        bridge.configure(url, secret)
+                        bridge.testConnection()
+                        runOnUiThread { token.text.clear(); state.text = "Conectado ao Home Assistant. Token cifrado localmente."; state.setTextColor(COLOR_GREEN); showEntities() }
+                    } catch (error: Exception) {
+                        bridge.disconnect()
+                        runOnUiThread { state.text = "Falha na conexão: " + (error.message ?: "erro"); state.setTextColor(COLOR_RED) }
+                    }
+                }
+            }
+        }
+        addButton(setup, "ATUALIZAR DISPOSITIVOS", secondary = true) { if (bridge.isConfigured()) showEntities() else state.text = "Configure primeiro o Home Assistant." }
+        addButton(setup, "DESCONECTAR E APAGAR TOKEN", secondary = true) {
+            AlertDialog.Builder(this).setTitle("DESCONECTAR CASA")
+                .setMessage("Apagar o endereço e o token cifrado deste aparelho?")
+                .setPositiveButton("APAGAR") { _, _ -> bridge.disconnect(); rows.removeAllViews(); state.text = "Integração desconectada e credencial local apagada."; state.setTextColor(COLOR_MUTED) }
+                .setNegativeButton("CANCELAR", null).show()
+        }
+        page.addView(setup)
+        page.addView(entitiesPanel)
+        if (bridge.isConfigured()) showEntities()
+        mountScrollable(page)
     }
 
     private fun renderDevice() {
