@@ -414,7 +414,7 @@ async function send(t,files=[]){
       $("#liveText").textContent="Comando de interface executado.";
       return;
     }
-    const callContactIntent=attachments.length===0&&/\\b(ligue|ligar|telefone|telefonar|chame)\\b/.test(commandText)&&/\\b(ibama|inema)\\b/.test(commandText);
+    const callContactIntent=attachments.length===0&&/\b(ligue|ligar|telefone|telefonar|chame)\b/.test(commandText)&&/\b(ibama|inema)\b/.test(commandText);
     if(callContactIntent&&!environmentalReportIntent){
       typing.remove();contactsWindow?.showModal();
       add("Abrindo os contatos oficiais. Escolha o canal e toque em **LIGAR**; o Android abrirá o discador para você confirmar a chamada. Não consigo falar por você nem iniciar uma ligação silenciosa pelo navegador.","bot");
