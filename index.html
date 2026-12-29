@@ -223,13 +223,19 @@
         <button id="deviceJoinSession" class="wide-button" type="button">CONECTAR ESTE APARELHO</button>
         <p id="deviceTransferStatus" class="data-status" aria-live="polite">A sincronização usa um código temporário de uso único. Guarde-o como uma senha e não o compartilhe com terceiros.</p>
         <div class="device-recovery-block">
-          <h4>ACESSO DE QUALQUER APARELHO</h4>
-          <p>Crie uma chave de recuperação para entrar na mesma conta Jâmes mesmo quando não tiver o aparelho antigo. A chave pode ser reutilizada; quem a possuir poderá acessar esta sessão. Guarde-a em um gestor de senhas. Criar outra chave substitui a anterior.</p>
-          <button id="deviceCreateRecovery" class="wide-button" type="button">CRIAR / RENOVAR CHAVE DE ACESSO</button>
-          <label for="deviceRecoveryKey">Chave de recuperação</label>
-          <input id="deviceRecoveryKey" type="text" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Cole a chave guardada">
-          <button id="deviceRecoverSession" class="wide-button" type="button">RESTAURAR MINHA CONTA NESTE APARELHO</button>
-          <p id="deviceRecoveryStatus" class="data-status" aria-live="polite">A chave é secreta e não deve ser enviada por mensagem. O servidor guarda somente o resumo criptográfico da chave.</p>
+          <h4>ACESSO UNIVERSAL E RECUPERAÇÃO RÁPIDA</h4>
+          <p>Cadastre suas credenciais neste aparelho. Em outro dispositivo, use o PIN de recuperação e a senha para restaurar a mesma sessão. Os valores são protegidos com PBKDF2 e nunca são armazenados em texto aberto.</p>
+          <label for="deviceSetupPin">PIN de recuperação (7 algarismos)</label>
+          <input id="deviceSetupPin" type="password" inputmode="numeric" maxlength="7" autocomplete="off" placeholder="PIN de recuperação">
+          <label for="deviceSetupPassword">Senha principal</label>
+          <input id="deviceSetupPassword" type="password" autocomplete="new-password" placeholder="Senha principal">
+          <button id="deviceCreateRecovery" class="wide-button" type="button">CADASTRAR CREDENCIAIS</button>
+          <label for="deviceRecoveryPin">PIN para recuperar acesso</label>
+          <input id="deviceRecoveryPin" type="password" inputmode="numeric" maxlength="7" autocomplete="off" placeholder="PIN de recuperação">
+          <label for="deviceRecoveryPassword">Senha principal</label>
+          <input id="deviceRecoveryPassword" type="password" autocomplete="current-password" placeholder="Senha principal">
+          <button id="deviceRecoverSession" class="wide-button" type="button">RECUPERAR ACESSO NESTE APARELHO</button>
+          <p id="deviceRecoveryStatus" class="data-status" aria-live="polite">O servidor armazena apenas um verificador derivado com salt. Cinco tentativas por janela de 15 minutos são permitidas por origem de rede.</p>
         </div>
         <div class="device-recovery-block">
           <h4>INSTALAR JÂMES NESTE APARELHO</h4>

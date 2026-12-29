@@ -1167,34 +1167,33 @@ $("#pauseMode")?.addEventListener("click",()=>{
  async function deviceAccessRequest(payload){
   const response=await fetch(API+"?action=device-access",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload),cache:"no-store"});
   const data=await response.json().catch(()=>({}));
-  if(!response.ok)throw new Error(data.errorCode||"Acesso entre dispositivos indisponível (HTTP "+response.status+").");
+  if(!response.ok)throw new Error(data.error||data.errorCode||"Acesso entre dispositivos indisponível (HTTP "+response.status+").");
   return data;
  }
  $("#deviceCreateRecovery")?.addEventListener("click",async()=>{
-  const button=$("#deviceCreateRecovery"),status=$("#deviceRecoveryStatus"),field=$("#deviceRecoveryKey");
-  button.disabled=true;status.textContent="Criando credencial de recuperação...";
+  const button=$("#deviceCreateRecovery"),status=$("#deviceRecoveryStatus"),pin=$("#deviceSetupPin").value,password=$("#deviceSetupPassword").value;
+  if(!/^\d{7}$/.test(pin)||password.length<8){status.textContent="Informe o PIN de 7 algarismos e uma senha com pelo menos 8 caracteres.";return}
+  button.disabled=true;status.textContent="Protegendo suas credenciais...";
   try{
-   const data=await deviceAccessRequest({operation:"issue",sessionId:session});
-   field.value=data.recoveryKey;
-   try{await navigator.clipboard.writeText(data.recoveryKey);status.textContent="Chave copiada. Guarde-a num gestor de senhas ou local seguro. Ela funciona em vários aparelhos e substitui a chave anterior."}
-   catch{status.textContent="Chave criada. Copie-a e guarde-a num gestor de senhas ou local seguro. Ela funciona em vários aparelhos e substitui a chave anterior."}
+   await deviceAccessRequest({operation:"set_credentials",sessionId:session,pin,password});
+   $("#deviceSetupPin").value="";$("#deviceSetupPassword").value="";
+   status.textContent="Credenciais de acesso e recuperação cadastradas. Guarde-as na memória; o Jâmes não armazena os valores em texto aberto.";
   }catch(error){status.textContent="Falha: "+error.message}
   finally{button.disabled=false}
  });
  $("#deviceRecoverSession")?.addEventListener("click",async()=>{
-  const button=$("#deviceRecoverSession"),status=$("#deviceRecoveryStatus"),key=$("#deviceRecoveryKey").value.trim();
-  if(!key){status.textContent="Digite sua chave de recuperação.";return}
-  if(!window.confirm("Restaurar neste aparelho a identidade, conversas, memórias e tarefas vinculadas à chave?"))return;
-  button.disabled=true;status.textContent="Validando credencial e restaurando sessão...";
+  const button=$("#deviceRecoverSession"),status=$("#deviceRecoveryStatus"),pin=$("#deviceRecoveryPin").value,password=$("#deviceRecoveryPassword").value;
+  if(!/^\d{7}$/.test(pin)||!password){status.textContent="Digite o PIN e a senha cadastrados.";return}
+  button.disabled=true;status.textContent="Validando acesso e restaurando sua sessão...";
   try{
-   const data=await deviceAccessRequest({operation:"recover",recoveryKey:key});
+   const data=await deviceAccessRequest({operation:"recover_credentials",pin,password});
    if(!data.sessionId)throw new Error("O servidor não retornou uma sessão válida.");
    session=data.sessionId;localStorage.setItem("james_session",session);
    const cloud=await controlRequest("history");
    chat=(cloud.messages||[]).map(item=>({role:item.role==="model"?"model":"user",text:String(item.content||"")}));
-   localStorage.setItem(CHAT_KEY,JSON.stringify(chat));
-   renderChat();persist();render();health();
-   status.textContent="Acesso restaurado. Este aparelho agora está conectado à mesma sessão do Jâmes.";
+   localStorage.setItem(CHAT_KEY,JSON.stringify(chat));renderChat();persist();render();health();
+   status.textContent="Acesso recuperado. Este aparelho está conectado à mesma sessão do Jâmes.";
+   $("#deviceRecoveryPin").value="";$("#deviceRecoveryPassword").value="";
   }catch(error){status.textContent="Falha na recuperação: "+error.message}
   finally{button.disabled=false}
  });
