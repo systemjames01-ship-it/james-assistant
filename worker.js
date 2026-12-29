@@ -1326,6 +1326,7 @@ export default {
       let memoriesReady = false;
       let missionsReady = false;
       let deviceRegistryReady = false;
+      let deviceRecoveryReady = false;
       if (databaseConfigured) {
         const tableExists = async name => {
           const row = await env.DB.prepare(
@@ -1341,6 +1342,8 @@ export default {
         catch { memoriesReady = false; }
         try { missionsReady = await tableExists("james_missions_v21"); }
         catch { missionsReady = false; }
+        try { deviceRecoveryReady = await tableExists("james_device_recovery_v21"); }
+        catch { deviceRecoveryReady = false; }
         try {
           const requiredDeviceTables = [
             "james_sites_v21",
@@ -1364,6 +1367,7 @@ export default {
         memoriesReady,
         missionsReady,
         deviceRegistryReady,
+        deviceRecoveryReady,
         capabilities: [
           "text_chat",
           "browser_conversation_context",
@@ -1381,7 +1385,8 @@ export default {
           ...(tasksReady ? ["persistent_tasks"] : []),
           ...(memoriesReady ? ["explicit_owner_memory"] : []),
           ...(missionsReady ? ["bounded_mission_execution"] : []),
-          ...(deviceRegistryReady ? ["home_site_inventory", "device_registry", "security_event_journal", "approval_gated_device_command_queue"] : [])
+          ...(deviceRegistryReady ? ["home_site_inventory", "device_registry", "security_event_journal", "approval_gated_device_command_queue"] : []),
+          ...(deviceRecoveryReady ? ["cross_device_recovery"] : [])
         ]
       }, 200, origin);
     }
