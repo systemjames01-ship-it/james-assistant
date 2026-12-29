@@ -179,7 +179,7 @@ function ensureAutonomyPanel(){
     if(!objective){output.textContent="Descreva o objetivo da missão.";return}
     button.disabled=true;button.textContent="EXECUTANDO…";output.textContent="Planejando etapas e verificando ferramentas disponíveis.";
     try{
-      const response=await fetch(API+"?action=mission",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({sessionId:session,objective}),cache:"no-store"});
+      const response=await fetch(API+"?action=mission",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({sessionId:session,objective,taskOnly:true}),cache:"no-store"});
       const data=await response.json().catch(()=>({}));
       if(!response.ok)throw new Error(data.message||data.errorCode||"A missão não pôde ser concluída.");
       output.textContent="Missão "+data.missionId+" · "+data.status+" · "+(data.results||[]).length+" etapa(s) verificadas.\n"+(data.results||[]).map(item=>item.tool+"\n"+JSON.stringify(item.result??item.error,null,2)).join("\n\n");
