@@ -61,6 +61,48 @@ test("public webcam place search geocodes target and returns live camera data", 
   }finally{globalThis.fetch=originalFetch}
 });
 
+test("device session transfer creates a hashed single-use code and consumes it once", async () => {
+  const stored = new Map();
+  const db = {
+    prepare(sql) {
+      return { bind(...values) {
+        if (sql.includes("INSERT INTO james_session_transfers_v21")) return { run: async () => { stored.set(values[1], { sessionId: values[0], consumed: false }); return { meta: { changes: 1 } }; } };
+        if (sql.includes("DELETE FROM james_session_transfers_v21")) return { run: async () => ({ meta: { changes: 0 } }) };
+        if (sql.includes("UPDATE james_session_transfers_v21")) return { first: async () => {
+          const row = stored.get(values[0]);
+          if (!row || row.consumed) return null;
+          row.consumed = true;
+          return { session_id: row.sessionId };
+        }};
+        throw new Error("Unexpected SQL: " + sql);
+      }};
+    }
+  };
+  const env = { DB: db };
+  const create = await worker.fetch(new Request("https://worker.test/?action=device-transfer", {
+    method: "POST", headers: { Origin: origin, "Content-Type": "application/json" },
+    body: JSON.stringify({ operation: "create", sessionId: "james_shared_session_01" })
+  }), env);
+  const created = await create.json();
+  assert.equal(create.status, 201);
+  assert.equal(created.singleUse, true);
+  assert.equal(created.expiresInSeconds, 600);
+  assert.match(created.transferCode, /^[A-Za-z0-9_-]{40,60}$/);
+  assert.equal(stored.size, 1);
+  assert.equal(stored.has(created.transferCode), false);
+  const consumeRequest = () => new Request("https://worker.test/?action=device-transfer", {
+    method: "POST", headers: { Origin: origin, "Content-Type": "application/json" },
+    body: JSON.stringify({ operation: "consume", transferCode: created.transferCode })
+  });
+  const consumed = await worker.fetch(consumeRequest(), env);
+  const paired = await consumed.json();
+  assert.equal(consumed.status, 200);
+  assert.equal(paired.sessionId, "james_shared_session_01");
+  const replay = await worker.fetch(consumeRequest(), env);
+  assert.equal(replay.status, 410);
+  assert.equal((await replay.json()).errorCode, "TRANSFER_EXPIRED_OR_USED");
+});
+
 test("health reports only capabilities actually available", async () => {
   const response = await worker.fetch(new Request("https://worker.test/"), {});
   const body = await response.json();
