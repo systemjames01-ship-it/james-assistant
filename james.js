@@ -260,10 +260,12 @@ function ensureAutonomyPanel(){
   const panel=document.createElement("section");
   panel.id="jamesAutonomyPanel";
   panel.className="hud-card";
-  panel.innerHTML='<div class="section-kicker">ESTADO DOS SERVIÇOS</div><h3>JÂMES // DIAGNÓSTICO E MISSÕES</h3><div id="jamesAutonomyGrid" class="data-grid"></div><div id="jamesAutonomyReadout">Verificação aguardando.</div><div class="action-rail"><button id="jamesDiag">VERIFICAR CONEXÕES</button></div><div class="mission-console"><label for="jamesMissionObjective">OBJETIVO DA MISSÃO</label><textarea id="jamesMissionObjective" rows="3" maxlength="1500" placeholder="Descreva o resultado que deseja alcançar"></textarea><button id="jamesMissionRun">PLANEJAR E EXECUTAR</button><div id="jamesMissionResult" role="status">Aguardando objetivo.</div></div>';
+  panel.innerHTML='<div class="section-kicker">ESTADO DOS SERVIÇOS</div><h3>SISTEMA OPERACIONAL JÂMES // NÚCLEO E MISSÕES</h3><div id="jamesAutonomyGrid" class="data-grid"></div><div id="jamesAutonomyReadout">Verificação aguardando.</div><div class="action-rail"><button id="jamesDiag">VERIFICAR CONEXÕES</button><button id="jamesModulesRefresh" type="button">ATUALIZAR MÓDULOS</button></div><div class="section-kicker">CATÁLOGO MODULAR / CAPACIDADES E PERMISSÕES</div><div id="jamesModuleSummary" class="data-status">Consultando capacidades reais…</div><div id="jamesModuleRegistry" class="data-grid" aria-live="polite"></div><div class="mission-console"><label for="jamesMissionObjective">OBJETIVO DA MISSÃO</label><textarea id="jamesMissionObjective" rows="3" maxlength="1500" placeholder="Descreva o resultado que deseja alcançar"></textarea><button id="jamesMissionRun">PLANEJAR E EXECUTAR</button><div id="jamesMissionResult" role="status">Aguardando objetivo.</div></div>';
   const target=$("#control")||host;
   target.appendChild(panel);
   $("#jamesDiag").onclick=async()=>{try{const d=await autonomyControl("diagnose");renderAutonomy(d.result||d)}catch(e){$("#jamesAutonomyReadout").textContent=e.message}};
+  $("#jamesModulesRefresh").onclick=loadModuleRegistry;
+  loadModuleRegistry();
   $("#jamesMissionRun").onclick=async()=>{
     const button=$("#jamesMissionRun"), objective=$("#jamesMissionObjective").value.trim(), output=$("#jamesMissionResult");
     if(!objective){output.textContent="Descreva o objetivo da missão.";return}
@@ -276,6 +278,37 @@ function ensureAutonomyPanel(){
     }catch(error){output.textContent="Missão não concluída: "+error.message}
     finally{button.disabled=false;button.textContent="PLANEJAR E EXECUTAR"}
   };
+}
+async function loadModuleRegistry(){
+  const summary=$("#jamesModuleSummary"), grid=$("#jamesModuleRegistry");
+  if(!grid)return;
+  if(summary)summary.textContent="Consultando módulos e dependências…";
+  try{
+    const response=await fetch(API+"?action=modules",{cache:"no-store"});
+    const packet=await response.json().catch(()=>({}));
+    if(!response.ok||!packet.ok||!Array.isArray(packet.registry?.modules))throw new Error(packet.errorCode||"Registro de módulos indisponível.");
+    const registry=packet.registry;
+    if(summary)summary.textContent="Módulos: "+registry.summary.total+" · disponíveis: "+registry.summary.available+" · parciais: "+registry.summary.partial+" · bloqueados: "+registry.summary.blocked;
+    grid.replaceChildren();
+    const labels={available:"DISPONÍVEL",partial:"PARCIAL",blocked:"BLOQUEADO"};
+    registry.modules.forEach(module=>{
+      const row=document.createElement("article");
+      row.className="data-row";
+      const copy=document.createElement("div");
+      const title=document.createElement("strong");
+      title.textContent=module.name;
+      const detail=document.createElement("small");
+      detail.textContent=module.description+" · Permissões: "+(module.permissions||[]).join(", ");
+      copy.append(title,detail);
+      const state=document.createElement("b");
+      state.textContent=labels[module.status]||"INDEFINIDO";
+      state.dataset.state=module.status;
+      row.append(copy,state);
+      grid.appendChild(row);
+    });
+  }catch(error){
+    if(summary)summary.textContent="Não foi possível verificar o catálogo: "+error.message;
+  }
 }
 function renderAutonomy(data){
   const grid=$("#jamesAutonomyGrid"), checks=data?.checks||[];
