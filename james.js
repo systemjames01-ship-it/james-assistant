@@ -518,8 +518,8 @@ async function send(t,files=[]){
       add("Preparei o texto para sua conferência. Você pode **Cancelar**, **Editar** ou **Enviar**. O botão Enviar abrirá o Fala.BR e copiará o texto; será necessário colá-lo e concluir o formulário oficial. "+(mentionsFirearm?"A informação sobre espingarda/arma deve ser comunicada separadamente ao Disque Denúncia 181; se houver perigo ou disparos em andamento, ligue 190. ":"")+"Não vou afirmar que foi enviado até existir confirmação do canal oficial.","bot");
       return;
     }
-    const genericMessageIntent=attachments.length===0&&/\\b(escreva|redija|prepare|elabore|crie|mande|envie)\\b/.test(commandText)&&/\\b(mensagem|email|e-mail|sms|texto)\\b/.test(commandText)&&/\\b(para|ao|à|pro|pra)\\b/.test(commandText);
-    const genericRecipientMatch=t.match(/\\b(?:para|ao|à|pro|pra)\\s+([^,.;]+)/i);
+    const genericMessageIntent=attachments.length===0&&/\b(escreva|redija|prepare|elabore|crie|mande|envie)\b/.test(commandText)&&/\b(mensagem|email|e-mail|sms|texto)\b/.test(commandText)&&/\b(para|ao|à|pro|pra)\b/.test(commandText);
+    const genericRecipientMatch=t.match(/\b(?:para|ao|à|pro|pra)\s+([^,.;]+)/i);
     const genericRecipient=genericRecipientMatch?.[1]?.trim()||"destinatário escolhido no compartilhamento";
     const localReply=attachments.length===0?await localBatteryReply(t):null;
     if(localReply){
@@ -555,7 +555,7 @@ async function send(t,files=[]){
     // no navegador: isso acrescentava até 4,2 s antes de mostrar o erro/fallback.
     for(let attempt=0;attempt<2;attempt++){
       try{
-        r=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:genericMessageIntent?t+"\\n\\nPrepare somente o texto final da mensagem para "+genericRecipient+". Não inclua explicações, cabeçalhos de assistente ou dados pessoais do remetente. Não invente fatos; use [informação não fornecida] quando necessário. O texto será revisado pelo usuário antes de qualquer compartilhamento.",sessionId:session,mode:"text",history,attachments,webSearch:webSearchMode,deviceContext:await collectDeviceContext(t),thinkingLevel:"high",customInstructions:localStorage.getItem("james_custom_instructions")||"",responseStyle:localStorage.getItem("james_response_style")||"balanced"}),cache:"no-store"});
+        r=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:genericMessageIntent?t+"\n\nPrepare somente o texto final da mensagem para "+genericRecipient+". Não inclua explicações, cabeçalhos de assistente ou dados pessoais do remetente. Não invente fatos; use [informação não fornecida] quando necessário. O texto será revisado pelo usuário antes de qualquer compartilhamento.":t,sessionId:session,mode:"text",history,attachments,webSearch:webSearchMode,deviceContext:await collectDeviceContext(t),thinkingLevel:"high",customInstructions:localStorage.getItem("james_custom_instructions")||"",responseStyle:localStorage.getItem("james_response_style")||"balanced"}),cache:"no-store"});
         break;
       }catch(error){
         lastError=error;
