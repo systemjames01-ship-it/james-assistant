@@ -73,7 +73,7 @@ export function runSpecialistOperation(body = {}) {
   if (module === "cad-3d" && operation === "box") {
     const x=positive(p.widthMm,"widthMm"), y=positive(p.depthMm,"depthMm"), z=positive(p.heightMm,"heightMm");
     if ([x,y,z].some(v=>v>10000)) throw new Error("Dimensões máximas: 10.000 mm.");
-    const scad = "$fn = 48;\n// Modelo paramétrico gerado pelo Jâmes\n cube(["+[x,y,z].join(", ")+"]);\n";
+    const scad = `\$fn = 48;\n// Modelo paramétrico gerado pelo Jâmes\ncube([${x}, ${y}, ${z}]);\n`;
     return {ok:true,module,operation,result:{format:"OpenSCAD",dimensionsMm:{width:x,depth:y,height:z},volumeMm3:round(x*y*z),source:scad},explanation:"Modelo CAD paramétrico simples em OpenSCAD, pronto para abrir e renderizar.",limitations:["Geometria conceitual; não inclui tolerâncias, materiais, análise estrutural ou certificação."]};
   }
   throw new Error("Módulo ou operação não disponível neste motor.");
