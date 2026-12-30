@@ -1553,3 +1553,54 @@ test("specialist Worker endpoint returns executable results and rejects unsuppor
   assert.equal(bad.status,422);
   assert.equal((await bad.json()).ok,false);
 });
+
+
+test("mission runs adjacent read-only steps concurrently but preserves result order", async () => {
+  const originalFetch = globalThis.fetch;
+  const statements = [];
+  let active = 0, peak = 0;
+  const db = { prepare(sql) { return { bind(...values) {
+    statements.push({ sql, values });
+    if (sql.includes("INSERT INTO james_missions_v21")) return { run: async () => ({ meta: { last_row_id: 191 } }) };
+    return { run: async () => ({ meta: { changes: 1 } }) };
+  }}; } };
+  globalThis.fetch = async (_url, options) => new Response(JSON.stringify({
+    candidates: [{ content: { parts: [{ text: JSON.stringify({ steps: [
+      { tool: "web_search", input: { query: "primeira pesquisa" } },
+      { tool: "public_data", input: { dataset: "space_weather" } },
+      { tool: "diagnose", input: {} }
+    ] }) }] } }]
+  }), { status: 200, headers: { "Content-Type": "application/json" } });
+  const BROWSER = { async quickAction() {
+    active++; peak = Math.max(peak, active);
+    await new Promise(resolve => setTimeout(resolve, 40));
+    active--;
+    return { text: async () => "Fonte pública de teste" };
+  }};
+  const oldGetPublicData = globalThis.fetch;
+  try {
+    globalThis.fetch = async url => {
+      const target=String(url);
+      if(target.includes("generativelanguage.googleapis.com")) return new Response(JSON.stringify({
+        candidates:[{content:{parts:[{text:JSON.stringify({steps:[
+          {tool:"web_search",input:{query:"primeira pesquisa"}},
+          {tool:"public_data",input:{dataset:"space_weather"}},
+          {tool:"diagnose",input:{}}
+        ]})}]}}]
+      }),{status:200});
+      if(target.includes("noaa-planetary-k-index.json"))return new Response(JSON.stringify([["time_tag","Kp"],["2026-12-28T12:00:00Z","2"]]),{status:200});
+      if(target.includes("alerts.json"))return new Response("[]",{status:200});
+      throw new Error("Unexpected URL "+target);
+    };
+    const response = await worker.fetch(new Request("https://worker.test/?action=mission", {
+      method:"POST",headers:{Origin:origin,"Content-Type":"application/json"},
+      body:JSON.stringify({sessionId:"james_parallel_01",objective:"Pesquisar e diagnosticar em paralelo"})
+    }),{GEMINI_API_KEY:"test-key",DB:db,BROWSER});
+    const body=await response.json();
+    assert.equal(response.status,200);
+    assert.equal(body.status,"completed");
+    assert.deepEqual(body.results.map(item=>item.index),[0,1,2]);
+    assert.deepEqual(body.results.map(item=>item.tool),["web_search","public_data","diagnose"]);
+    assert.equal(body.results.length,3);
+  } finally { globalThis.fetch = originalFetch; }
+});

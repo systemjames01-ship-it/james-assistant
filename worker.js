@@ -766,19 +766,33 @@ async function handleMission(request, env, origin) {
       await persistMission(env.DB, missionId, sessionId, "failed", plan, results, "NO_SUPPORTED_ACTIONS");
       return json({ ok: false, missionId, status: "failed", errorCode: "NO_SUPPORTED_ACTIONS", message: "Não há ferramenta conectada e compatível para executar esta missão." }, 422, origin);
     }
-    for (let index = 0; index < plan.length; index++) {
-      let result;
-      try {
-        result = await executeMissionStepResilient(plan[index], env, sessionId);
-      } catch (error) {
-        result = { ok: false, tool: plan[index].tool, error: String(error?.message || "STEP_FAILED").slice(0, 300), attempts: 1 };
+    // Execute adjacent read-only steps concurrently; keep mutations (task creation)
+    // serialized so their ordering and side effects remain predictable.
+    const parallelSafeTools = new Set(["diagnose", "web_search", "public_data"]);
+    for (let index = 0; index < plan.length;) {
+      const parallelBatch = parallelSafeTools.has(plan[index].tool);
+      let end = index + 1;
+      if (parallelBatch) {
+        while (end < plan.length && parallelSafeTools.has(plan[end].tool)) end++;
       }
-      results.push({ index, ...result });
-      await persistMission(env.DB, missionId, sessionId, result.ok ? "running" : "recovering", plan, results, result.error || null);
-      if (!result.ok) {
-        await persistMission(env.DB, missionId, sessionId, "failed", plan, results, result.error || "STEP_FAILED");
-        return json({ ok: false, missionId, status: "failed", plan, results, errorCode: "STEP_FAILED" }, 502, origin);
+      const batch = plan.slice(index, end);
+      const batchResults = await Promise.all(batch.map(async (step, offset) => {
+        try {
+          return await executeMissionStepResilient(step, env, sessionId);
+        } catch (error) {
+          return { ok: false, tool: step.tool, error: String(error?.message || "STEP_FAILED").slice(0, 300), attempts: 1 };
+        }
+      }));
+      for (let offset = 0; offset < batchResults.length; offset++) {
+        const result = batchResults[offset];
+        results.push({ index: index + offset, ...result });
+        await persistMission(env.DB, missionId, sessionId, result.ok ? "running" : "recovering", plan, results, result.error || null);
+        if (!result.ok) {
+          await persistMission(env.DB, missionId, sessionId, "failed", plan, results, result.error || "STEP_FAILED");
+          return json({ ok: false, missionId, status: "failed", plan, results, errorCode: "STEP_FAILED" }, 502, origin);
+        }
       }
+      index = end;
     }
     await persistMission(env.DB, missionId, sessionId, "completed", plan, results);
     return json({ ok: true, missionId, status: "completed", plan, results }, 200, origin);
