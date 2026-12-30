@@ -70,3 +70,12 @@ body,.app{font-size:16px!important;line-height:1.5!important}
  #core .orbital-tool{padding:5px!important;gap:4px!important}
  #core .arc-reactor.arc-hologram{width:145px!important}
 }
+/* Keep the desktop floating launcher from covering the mobile core controls. */
+@media(max-width:700px){
+ .james-window-launcher{display:none!important}
+ .app{padding-bottom:max(24px,env(safe-area-inset-bottom))!important}
+ #core .core-stage{display:flex!important;flex-direction:column!important;min-width:0!important}
+ #core .holo{flex:0 0 540px!important;position:relative!important;overflow:hidden!important}
+ #core .core-utility-rail{position:relative!important;z-index:2!important;display:grid!important;width:100%!important;grid-template-columns:repeat(3,minmax(0,1fr))!important}
+ #core .stage-footer{position:relative!important;z-index:1!important}
+}
