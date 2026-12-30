@@ -43,6 +43,7 @@
 .contact-group article div{display:flex;gap:14px;flex-wrap:wrap;margin-top:4px}
 .contact-group a{font-size:.76rem;color:#8deaff;text-decoration:underline;text-underline-offset:3px}
 </style>
+<link rel="stylesheet" href="james-operational-interface.css?v=1.0">
 </head>
 <body>
 <div class="space"></div>
@@ -159,13 +160,16 @@
         <div id="messages" class="messages"></div>
         <div id="actionRail" class="action-rail" aria-live="polite"></div>
         <div class="composer-wrap">
-          <div class="composer-tools">
+          <details class="composer-tools-menu">
+            <summary aria-label="Abrir ferramentas da conversa" title="Ferramentas">⋯ <span>FERRAMENTAS</span></summary>
+            <div class="composer-tools">
             <label id="attachmentLabel" class="attach-label" for="attachments">＋ IMAGENS / ARQUIVOS</label>
             <input id="attachments" type="file" accept="image/jpeg,image/png,image/webp,application/pdf,text/plain,text/markdown,text/csv,application/json,text/html,text/css,text/javascript" multiple>
             <button id="webSearchToggle" type="button" aria-pressed="false">⌕ PESQUISA WEB</button>
             <button id="imageModeToggle" type="button" aria-pressed="false">▧ CRIAR / EDITAR IMAGEM</button>
             <button id="listen" type="button" aria-label="Iniciar ou encerrar conversa por voz"><span>◖</span><b>INICIAR CONVERSA</b></button><button id="quickVision" type="button">◈ CAPTURAR IMAGEM</button><button id="settingsFromChat" type="button">⚙ CONFIG</button>
-          </div>
+            </div>
+          </details>
           <div id="imagePreviewTray" class="image-preview-tray" aria-live="polite" hidden></div>
           <form id="form" class="composer"><textarea id="input" rows="2" placeholder="Mensagem para Jâmes…"></textarea><button>ENVIAR <span>↗</span></button></form>
           <div class="composer-foot"><span>ENTER PARA ENVIAR · SHIFT + ENTER PARA QUEBRA DE LINHA</span><span>JÂMES / AI CORE</span></div>
@@ -275,6 +279,7 @@
 <link rel="stylesheet" href="james-experience.css?v=1.0">
 <link rel="stylesheet" href="james-city-monitor.css?v=1.0">
 <script src="james.js?v=11.5"></script>
+<script src="james-core-state.js?v=1.0"></script>
 <script src="james-push.js?v=2.0"></script>
 <script src="james-city-monitor.js?v=1.0"></script>
 
