@@ -115,3 +115,41 @@ body{font-size:16px}
   }
   .topbar{min-height:82px!important}
 }
+
+
+/* GLOBAL READABILITY PASS — increase ALL interface text, not only the wordmark. */
+:root{
+  font-size:16px;
+  -webkit-text-size-adjust:100%;
+  text-size-adjust:100%;
+}
+body{font-size:16px!important;line-height:1.55!important}
+.app{font-size:16px!important}
+.app :where(p,li,label,input,textarea,select,option,a){font-size:max(1rem,14px)}
+.app :where(button){font-size:max(14px,1em)!important;line-height:1.35!important;letter-spacing:.055em!important}
+.app :where(small,.eyebrow,.statusline,.stage-head,.stage-footer,.panel-label,.metrics small,.data-tag,.room-channel-label,.room-chat-actions,#roomConnection,.version,.card-top span){
+  font-size:max(12px, .78rem)!important;
+  line-height:1.45!important;
+  letter-spacing:.09em!important;
+}
+.app :where(.tab b,.tab span,.brand p,.main-command b,.main-command small,.secondary-command,.small-button,.livebar small,.control-card p,.card-top h3){
+  font-size:max(13px,.84rem)!important;
+  line-height:1.45!important;
+  letter-spacing:.07em!important;
+}
+.app :where(.panel p,.control-card p,.livebar b,.msg,.composer textarea,#chatHistorySearch,.contacts-intro,.contacts-footnote){
+  font-size:16px!important;
+  line-height:1.65!important;
+}
+.app :where(input,textarea,select){font-size:16px!important;line-height:1.5!important}
+.app :where(.data-tag b,.metrics strong){font-size:15px!important;line-height:1.35!important}
+.app :where(.orbital-tool b,.core-utility-rail button){font-size:13px!important;letter-spacing:.07em!important}
+.app :where(.power small,.power-icon){font-size:14px!important}
+.app :where(.eyebrow,.statusline,.stage-head,.stage-footer,.panel-label,.data-tag,.room-channel-label){letter-spacing:.1em!important}
+@media(max-width:600px){
+  body,.app{font-size:16px!important}
+  .app :where(p,li,label,input,textarea,select,option,a,button){font-size:15px!important}
+  .app :where(small,.eyebrow,.statusline,.stage-head,.stage-footer,.panel-label,.metrics small,.data-tag,.room-channel-label,.room-chat-actions,#roomConnection,.version,.card-top span){font-size:12px!important}
+  .app :where(.tab b,.tab span,.brand p,.main-command b,.main-command small,.secondary-command,.small-button,.livebar small,.card-top h3){font-size:13px!important}
+  .app :where(.msg,.composer textarea,#chatHistorySearch,.panel p,.control-card p){font-size:16px!important}
+}
