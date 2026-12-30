@@ -129,15 +129,28 @@ function reviewMessageDraft({label,url,text,anonymous=true,whatsapp=false,recipi
   $("#messageReviewDialog").showModal();
   $("#liveText").textContent="Mensagem pronta para revisão.";
 }
-function speak(t){return new Promise(resolve=>{if(!("speechSynthesis"in window)){resolve();return}speechQueue=[];speechActive=false;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang="pt-BR";u.rate=.98;u.onend=resolve;u.onerror=resolve;speechSynthesis.speak(u)})}
+let avatarModeTimer=null;
+function setAvatarMode(mode="idle",label="AGUARDANDO"){
+ const avatar=$("#core .arc-reactor.arc-hologram"),state=$("#avatarState");
+ if(!avatar)return;
+ avatar.classList.remove("is-listening","is-thinking","is-speaking");
+ if(mode!=="idle")avatar.classList.add("is-"+mode);
+ if(state)state.textContent=label;
+}
+function pulseAvatarResponse(){
+ setAvatarMode("speaking","RESPONDENDO");
+ clearTimeout(avatarModeTimer);
+ avatarModeTimer=setTimeout(()=>{if(!speechActive&&!busy)setAvatarMode(voiceMode?"listening":"idle",voiceMode?"OUVINDO":"AGUARDANDO")},1100);
+}
+function speak(t){return new Promise(resolve=>{if(!("speechSynthesis"in window)){resolve();return}speechQueue=[];speechActive=false;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang="pt-BR";u.rate=.98;u.onstart=()=>setAvatarMode("speaking","FALANDO");u.onend=()=>{setAvatarMode(voiceMode?"listening":"idle",voiceMode?"OUVINDO":"AGUARDANDO");resolve()};u.onerror=()=>{setAvatarMode(voiceMode?"listening":"idle",voiceMode?"OUVINDO":"AGUARDANDO");resolve()};speechSynthesis.speak(u)})}
 function pumpSpeech(){
   if(speechActive)return;
   if(!speechQueue.length){if(voiceMode&&!busy)scheduleListening(250);return}
   if(!("speechSynthesis"in window))return;
   const text=speechQueue.shift();speechActive=true;
   const u=new SpeechSynthesisUtterance(text);u.lang="pt-BR";u.rate=.98;
-  const finish=()=>{speechActive=false;pumpSpeech()};
-  u.onend=finish;u.onerror=finish;speechSynthesis.speak(u);
+  const finish=()=>{speechActive=false;setAvatarMode(voiceMode?"listening":"idle",voiceMode?"OUVINDO":"AGUARDANDO");pumpSpeech()};
+  u.onstart=()=>setAvatarMode("speaking","FALANDO");u.onend=finish;u.onerror=finish;speechSynthesis.speak(u);
 }
 function queueSpeech(text){const value=String(text||"").trim();if(!value||!("speechSynthesis"in window))return;speechQueue.push(value);pumpSpeech()}
 function stopSpeech(){speechQueue=[];speechActive=false;speechSynthesis?.cancel()}
@@ -154,7 +167,7 @@ function extractSpeechChunks(buffer,flush=false){
 }
 function stopListening(){clearTimeout(restartTimer);if(rec){const old=rec;rec=null;try{old.onend=null;old.stop()}catch{}}recognitionActive=false}
 function scheduleListening(delay=700){clearTimeout(restartTimer);if(voiceMode&&!busy&&on)restartTimer=setTimeout(startListening,delay)}
-function startListening(){if(!voiceMode||busy||!on||recognitionActive)return;if(speechActive||speechSynthesis?.speaking||speechSynthesis?.pending){scheduleListening(500);return}const R=window.SpeechRecognition||window.webkitSpeechRecognition;if(!R){voiceMode=false;$("#liveText").textContent="Reconhecimento de voz indisponível neste navegador.";$("#voiceModeLabel").textContent="VOICE UNAVAILABLE";return}try{const instance=new R();rec=instance;instance.lang="pt-BR";instance.interimResults=false;instance.continuous=false;instance.maxAlternatives=1;instance.onstart=()=>{recognitionActive=true;$("#liveText").textContent="Estou ouvindo. Pode falar.";$("#avatarState").textContent="OUVINDO";$("#mVoice").textContent="OUVINDO";$("#voiceModeLabel").textContent="MICROFONE ATIVO"};instance.onresult=e=>{const heard=e.results&&e.results[0]&&e.results[0][0]?e.results[0][0].transcript.trim():"";if(!heard)return;if(heard.toLowerCase().includes("encerrar conversa")){voiceMode=false;stopListening();$("#liveText").textContent="Conversa por voz encerrada.";$("#voiceModeLabel").textContent="VOICE STANDBY";$("#listen").querySelector("b").textContent="INICIAR CONVERSA";return}send(heard)};instance.onerror=e=>{if(e.error==="not-allowed"||e.error==="service-not-allowed"){voiceMode=false;$("#liveText").textContent="Permissão de microfone negada. Libere o microfone no Chrome.";$("#voiceModeLabel").textContent="MICROFONE BLOQUEADO"}};instance.onend=()=>{recognitionActive=false;if(rec===instance)rec=null;if(voiceMode&&!busy&&!speechActive&&!speechSynthesis?.speaking)scheduleListening(700)};instance.start()}catch(e){recognitionActive=false;scheduleListening(1400)}}
+function startListening(){if(!voiceMode||busy||!on||recognitionActive)return;if(speechActive||speechSynthesis?.speaking||speechSynthesis?.pending){scheduleListening(500);return}const R=window.SpeechRecognition||window.webkitSpeechRecognition;if(!R){voiceMode=false;$("#liveText").textContent="Reconhecimento de voz indisponível neste navegador.";$("#voiceModeLabel").textContent="VOICE UNAVAILABLE";return}try{const instance=new R();rec=instance;instance.lang="pt-BR";instance.interimResults=false;instance.continuous=false;instance.maxAlternatives=1;instance.onstart=()=>{recognitionActive=true;setAvatarMode("listening","OUVINDO");$("#liveText").textContent="Estou ouvindo. Pode falar.";$("#avatarState").textContent="OUVINDO";$("#mVoice").textContent="OUVINDO";$("#voiceModeLabel").textContent="MICROFONE ATIVO"};instance.onresult=e=>{const heard=e.results&&e.results[0]&&e.results[0][0]?e.results[0][0].transcript.trim():"";if(!heard)return;if(heard.toLowerCase().includes("encerrar conversa")){voiceMode=false;stopListening();$("#liveText").textContent="Conversa por voz encerrada.";$("#voiceModeLabel").textContent="VOICE STANDBY";$("#listen").querySelector("b").textContent="INICIAR CONVERSA";return}send(heard)};instance.onerror=e=>{if(e.error==="not-allowed"||e.error==="service-not-allowed"){voiceMode=false;$("#liveText").textContent="Permissão de microfone negada. Libere o microfone no Chrome.";$("#voiceModeLabel").textContent="MICROFONE BLOQUEADO"}};instance.onend=()=>{recognitionActive=false;if(rec===instance)rec=null;if(voiceMode&&!busy&&!speechActive&&!speechSynthesis?.speaking)scheduleListening(700)};instance.start()}catch(e){recognitionActive=false;scheduleListening(1400)}}
 function setState(v){$("#systemState").textContent=v}
 async function controlRequest(action,method="GET",payload=null){
   const url=API+"?action="+encodeURIComponent(action)+"&sessionId="+encodeURIComponent(session);
@@ -511,7 +524,7 @@ async function send(t,files=[]){
   }catch(e){add(e.message);return}
   add(t+(files.length?" [Arquivos anexados: "+files.map(file=>file.name).join(", ")+"]":""),"user"); busy=true;
   const button=$("#form button"); button.disabled=true; button.innerHTML="RECEBENDO <span>◌</span>";
-  setState("CORE / PROCESSING"); $("#liveText").textContent="Jâmes está preparando a resposta…";
+  setState("CORE / PROCESSING"); setAvatarMode("thinking","PROCESSANDO"); $("#liveText").textContent="Jâmes está preparando a resposta…";
   const started=performance.now();
   const history=chat.slice(0,-1).slice(-20).map(x=>({role:x.role,text:x.text}));
   const typing=document.createElement("div"); typing.className="msg bot typing"; typing.setAttribute("aria-label","Jâmes está respondendo"); msgs.appendChild(typing); msgs.scrollTop=msgs.scrollHeight;
@@ -674,7 +687,7 @@ async function send(t,files=[]){
       const parts=packet?.candidates?.[0]?.content?.parts||[];
       const piece=parts.map(part=>part?.text||"").join("");
       if(!piece)return;
-      if(firstChunkAt===null){firstChunkAt=performance.now();$("#latency").textContent="1º trecho "+Math.round(firstChunkAt-started)+"ms";$("#liveText").textContent="Resposta em andamento."}
+      if(firstChunkAt===null){firstChunkAt=performance.now();pulseAvatarResponse();$("#latency").textContent="1º trecho "+Math.round(firstChunkAt-started)+"ms";$("#liveText").textContent="Resposta em andamento."}
       fullText+=piece;
       if(voiceMode){speechBuffer+=piece;const speech=extractSpeechChunks(speechBuffer);speechBuffer=speech.rest;speech.chunks.forEach(queueSpeech)}
       if(!bubble){typing.remove();bubble=document.createElement("div");bubble.className="msg bot";msgs.appendChild(bubble)}
@@ -695,7 +708,7 @@ async function send(t,files=[]){
     const timingValue=name=>{const match=serverTiming.match(new RegExp("(?:^|,\\s*)"+name+";dur=([0-9.]+)"));return match?Math.round(Number(match[1])):null};
     const backendParts=[["conexão IA",timingValue("provider")],["pesquisa",timingValue("web")],["histórico",timingValue("history")]].filter(([,value])=>value!==null&&value>0).map(([name,value])=>name+" "+value+"ms");
     $("#latency").textContent="1º trecho "+Math.round(firstChunkAt-started)+"ms"+(backendParts.length?" · "+backendParts.join(" · "):"")+(serverThinkingLevel?" · raciocínio "+serverThinkingLevel.toUpperCase():"")+" · total "+Math.round(performance.now()-started)+"ms";
-    $("#liveText").textContent="Resposta concluída.";
+    $("#liveText").textContent="Resposta concluída.";if(!voiceMode&&!speechActive)setAvatarMode("idle","AGUARDANDO");
     renderActions(contextActions(t));
     if(genericMessageIntent)reviewMessageDraft({label:"Compartilhar com: "+genericRecipient,url:null,text:fullText.replace(/\\*\\*/g,""),anonymous:false});
     if(on&&speechBuffer.trim()){extractSpeechChunks(speechBuffer,true).chunks.forEach(queueSpeech);speechBuffer="";}else if(localStorage.getItem("james_speak_replies")==="true"){speak(fullText)}
@@ -710,11 +723,11 @@ async function send(t,files=[]){
     $("#autonomyState").textContent="RECOVERING"; $("#autonomyNote").textContent="Falha detectada. O núcleo tentará recuperar a conexão automaticamente.";
   }finally{
     busy=false; button.disabled=false; button.innerHTML="ENVIAR <span>↗</span>";
-    setState(on?"CORE / ONLINE":"CORE / STANDBY");window.JamesWorkspace?.persist();if(voiceMode){$("#avatarState").textContent="OUVINDO";scheduleListening(850);}
+    setState(on?"CORE / ONLINE":"CORE / STANDBY");window.JamesWorkspace?.persist();if(voiceMode){setAvatarMode("listening","OUVINDO");scheduleListening(850);}else if(!speechActive)setAvatarMode("idle","AGUARDANDO");
   }
 }
 async function turnOn(){on=true;ensureAutonomyPanel();startedAt=Date.now();$("#coreStatus").textContent="ONLINE";$("#coreMode").textContent="ACTIVE";$("#coreMessage").textContent="Interface neural iniciada. Sensores aguardando autorização.";setState("CORE / ONLINE");await resilientHealth();$("#liveText").textContent="Link neural estabelecido."; if(healthTimer)clearInterval(healthTimer); healthTimer=setInterval(()=>{if(on&&!busy){resilientHealth();proactivePulse()}},30000)}
-function turnOff(){on=false; if(healthTimer)clearInterval(healthTimer); healthTimer=null;voiceMode=false;stopListening();$("#coreStatus").textContent="STANDBY";$("#coreMode").textContent="DORMANT";$("#coreMessage").textContent="O núcleo está em repouso. Ligue o sistema para iniciar a interface.";setState("CORE / STANDBY");$("#per").textContent="STANDBY";if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}$("#mVoice").textContent="OFF";$("#mVision").textContent="OFF";$("#liveText").textContent="Jâmes aguardando comando.";stopSpeech()}
+function turnOff(){setAvatarMode("idle","REPOUSO");on=false; if(healthTimer)clearInterval(healthTimer); healthTimer=null;voiceMode=false;stopListening();$("#coreStatus").textContent="STANDBY";$("#coreMode").textContent="DORMANT";$("#coreMessage").textContent="O núcleo está em repouso. Ligue o sistema para iniciar a interface.";setState("CORE / STANDBY");$("#per").textContent="STANDBY";if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}$("#mVoice").textContent="OFF";$("#mVision").textContent="OFF";$("#liveText").textContent="Jâmes aguardando comando.";stopSpeech()}
 const contactsWindow=$("#contactsWindow");
 $("#openContactsWindow")?.addEventListener("click",()=>contactsWindow?.showModal());
 $("#closeContactsWindow")?.addEventListener("click",()=>contactsWindow?.close());
