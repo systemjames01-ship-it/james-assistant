@@ -1,0 +1,55 @@
+/* JÂMES living avatar — the reactor is the face and foreground identity, not wallpaper. */
+#core .holo{position:relative!important;isolation:isolate!important;overflow:hidden!important}
+#core .arc-reactor.arc-hologram{
+ position:absolute!important;left:50%!important;top:50%!important;
+ transform:translate(-50%,-50%)!important;
+ width:min(360px,54vw)!important;height:auto!important;aspect-ratio:1!important;
+ z-index:6!important;display:grid!important;place-items:center!important;
+ pointer-events:none!important;
+ filter:drop-shadow(0 0 24px rgba(65,220,255,.62)) drop-shadow(0 0 58px rgba(25,160,255,.32))!important;
+ transition:filter .25s ease,transform .25s ease!important;
+}
+#core .arc-reactor.arc-hologram .reference-reactor-svg{
+ width:100%!important;height:100%!important;overflow:visible!important;
+ filter:drop-shadow(0 0 14px rgba(205,249,255,.65))!important;
+}
+#core .arc-reactor.arc-hologram #avatarState{
+ bottom:-27px!important;font-size:10px!important;letter-spacing:3px!important;
+ color:#e5fcff!important;text-shadow:0 0 12px #4bdcff,0 0 24px #159bff!important;
+}
+#core .orbital-dock{z-index:8!important}
+#core .orbital-tool{z-index:8!important}
+#core .arc-reactor.arc-hologram.is-listening{
+ filter:brightness(1.16) drop-shadow(0 0 32px rgba(92,231,255,.9)) drop-shadow(0 0 72px rgba(25,174,255,.55))!important;
+}
+#core .arc-reactor.arc-hologram.is-thinking{
+ filter:brightness(1.28) drop-shadow(0 0 36px rgba(112,238,255,.95)) drop-shadow(0 0 82px rgba(25,174,255,.62))!important;
+}
+#core .arc-reactor.arc-hologram.is-speaking{
+ animation:jamesAvatarSpeak .72s ease-in-out infinite!important;
+ filter:brightness(1.5) drop-shadow(0 0 42px rgba(222,252,255,1)) drop-shadow(0 0 92px rgba(36,190,255,.88))!important;
+}
+#core .arc-reactor.arc-hologram.is-speaking .ref-segment{
+ animation:jamesSegmentSpeak .72s ease-in-out infinite alternate;
+}
+#core .arc-reactor.arc-hologram.is-speaking .ref-segment:nth-child(2n){animation-delay:.12s}
+#core .arc-reactor.arc-hologram.is-speaking .ref-segment:nth-child(3n){animation-delay:.24s}
+#core .arc-reactor.arc-hologram.is-speaking .reference-reactor-svg circle:last-child{
+ animation:jamesCoreSpeak .72s ease-in-out infinite alternate;transform-origin:150px 150px;
+}
+@keyframes jamesAvatarSpeak{0%,100%{transform:translate(-50%,-50%) scale(1)}50%{transform:translate(-50%,-50%) scale(1.045)}}
+@keyframes jamesSegmentSpeak{from{opacity:.72}to{opacity:1}}
+@keyframes jamesCoreSpeak{from{filter:brightness(1)}to{filter:brightness(1.65)}}
+@media(max-width:700px){
+ #core .holo{height:540px!important;min-height:540px!important}
+ #core .arc-reactor.arc-hologram{width:min(310px,82vw)!important;top:50%!important}
+ #core .arc-reactor.arc-hologram #avatarState{bottom:-23px!important;font-size:9px!important}
+}
+@media(max-width:380px){
+ #core .arc-reactor.arc-hologram{width:min(285px,80vw)!important}
+}
+@media(prefers-reduced-motion:reduce){
+ #core .arc-reactor.arc-hologram.is-speaking{animation:none!important}
+ #core .arc-reactor.arc-hologram.is-speaking .ref-segment,
+ #core .arc-reactor.arc-hologram.is-speaking .reference-reactor-svg circle:last-child{animation:none!important}
+}
