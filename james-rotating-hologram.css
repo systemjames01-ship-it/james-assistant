@@ -1,0 +1,19 @@
+/* JÂMES — rotating Stark-inspired holographic control frame */
+:root{--jh-cyan:#a8f7ff;--jh-blue:#36cfff}
+.tabs{grid-template-columns:repeat(3,minmax(0,1fr))!important;perspective:900px;transform-style:preserve-3d}
+.tab{position:relative;overflow:hidden;isolation:isolate;min-height:54px!important;background:linear-gradient(135deg,rgba(8,38,55,.18),rgba(2,13,24,.08))!important;border:1px solid rgba(139,237,255,.32)!important;box-shadow:inset 0 0 22px rgba(71,220,255,.035),0 0 18px rgba(42,198,255,.045)!important;backdrop-filter:blur(7px)}
+.tab:before{content:"";position:absolute;inset:-120% -40%;z-index:-1;background:linear-gradient(105deg,transparent 42%,rgba(175,249,255,.16) 49%,transparent 56%);transform:translateX(-65%) rotate(12deg);transition:transform .65s ease}
+.tab.active:before{transform:translateX(65%) rotate(12deg)}
+.tab.active{border-color:rgba(191,250,255,.92)!important;box-shadow:0 0 22px rgba(70,221,255,.18),inset 0 0 24px rgba(88,226,255,.11)!important}
+.app{perspective:1800px;transform-style:preserve-3d}
+main.app>.view{transform-origin:50% 50%;backface-visibility:hidden;transform-style:preserve-3d}
+main.app>.view.jh-enter-right{animation:jhFlipFromRight .48s cubic-bezier(.18,.72,.2,1) both}
+main.app>.view.jh-enter-left{animation:jhFlipFromLeft .48s cubic-bezier(.18,.72,.2,1) both}
+@keyframes jhFlipFromRight{0%{opacity:.15;transform:rotateY(-48deg) translateX(7%) scale(.965);filter:blur(5px) brightness(1.8)}65%{opacity:1;filter:blur(0) brightness(1.25)}100%{opacity:1;transform:rotateY(0) translateX(0) scale(1);filter:none}}
+@keyframes jhFlipFromLeft{0%{opacity:.15;transform:rotateY(48deg) translateX(-7%) scale(.965);filter:blur(5px) brightness(1.8)}65%{opacity:1;filter:blur(0) brightness(1.25)}100%{opacity:1;transform:rotateY(0) translateX(0) scale(1);filter:none}}
+.app.jh-swipe-active:after{content:"";position:fixed;inset:5% -15%;z-index:30;pointer-events:none;background:linear-gradient(90deg,transparent,rgba(116,238,255,.07),rgba(205,252,255,.2),rgba(70,208,255,.08),transparent);filter:blur(3px);animation:jhSwipeFlash .42s ease-out both}
+@keyframes jhSwipeFlash{from{transform:translateX(-65%) skewX(-18deg);opacity:0}25%{opacity:1}to{transform:translateX(65%) skewX(-18deg);opacity:0}}
+.jh-hint{position:fixed;z-index:20;left:50%;bottom:max(12px,env(safe-area-inset-bottom));transform:translateX(-50%);padding:7px 12px;border:1px solid rgba(137,238,255,.24);background:rgba(1,13,22,.55);color:rgba(185,242,255,.68);font:700 8px/1.2 system-ui;letter-spacing:1.6px;pointer-events:none;opacity:0;transition:opacity .3s;backdrop-filter:blur(8px);white-space:nowrap}
+.jh-hint.visible{opacity:1}
+@media(max-width:560px){.tabs{gap:4px!important}.tab{min-height:45px!important;padding:5px 2px}.tab b{font-size:7px!important;letter-spacing:.7px!important}.tab span{display:block!important;font-size:6px}}
+@media(prefers-reduced-motion:reduce){main.app>.view.jh-enter-right,main.app>.view.jh-enter-left,.app.jh-swipe-active:after{animation:none!important}.tab:before{display:none}}
