@@ -763,7 +763,7 @@ function activateJamesTab(button){
     item.setAttribute("aria-selected",String(active));
     item.setAttribute("tabindex",active?"0":"-1");
   });
-  document.querySelectorAll("main.app > .view").forEach(view=>{
+  document.querySelectorAll("main.app .jh-prism > .view").forEach(view=>{
     const active=view===target;
     view.classList.toggle("active",active);
     view.hidden=!active;
