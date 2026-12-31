@@ -66,3 +66,14 @@ main.app>.topbar,main.app>.statusline,main.app>.tabs{display:none!important}
 @media(min-width:760px){.jh-prism>.view{padding-left:clamp(24px,5vw,80px)!important;padding-right:clamp(24px,5vw,80px)!important}.sim-workbench{grid-template-columns:minmax(220px,.8fr) minmax(280px,1.2fr);align-items:start}.sim-viewport{height:390px}.sim-console{padding:16px}.sim-console textarea{min-height:75px}#core .holo{height:calc(100dvh - 150px)}}
 @media(max-height:700px){#core .holo{height:calc(100dvh - 155px);min-height:300px}.sim-viewport{height:135px}.sim-console{gap:4px}.sim-console textarea{padding:7px}.sim-safety-note{font-size:7px}}
 @media(prefers-reduced-motion:reduce){.jh-prism{transition:none!important}.sim-rings,.sim-cube{animation:none!important}}
+
+.sim-objects{position:absolute;inset:12px;z-index:5;pointer-events:none}
+.sim-object{position:absolute;left:var(--x,50%);top:var(--y,50%);transform:translate(-50%,-50%);min-width:58px;max-width:100px;padding:7px 8px;border:1px solid rgba(153,245,255,.8);background:linear-gradient(135deg,rgba(14,104,139,.65),rgba(2,24,39,.78));box-shadow:0 0 16px rgba(75,225,255,.28),inset 0 0 12px rgba(113,238,255,.13);color:#dffaff;font:700 7px/1.25 system-ui;letter-spacing:.6px;text-align:center;pointer-events:auto;touch-action:none;cursor:grab;backdrop-filter:blur(4px)}
+.sim-object:active{cursor:grabbing}.sim-object:before{content:"";position:absolute;inset:-4px;border:1px dashed rgba(119,235,255,.25);pointer-events:none}
+.sim-object button{position:absolute;right:-7px;top:-8px;width:17px;height:17px;padding:0;border:1px solid #8deeff;border-radius:50%;background:#03121d;color:#c9faff;font-size:11px;line-height:13px}
+.sim-palette-wrap{display:grid;gap:6px;padding:8px;border:1px solid rgba(101,221,255,.18);background:rgba(3,19,30,.58)}
+.sim-palette-wrap>label{font:700 6px/1.4 system-ui;letter-spacing:1px;color:#76cfe0}
+.sim-palette{display:flex;flex-wrap:wrap;gap:5px}
+.sim-palette button{padding:6px 8px;border:1px solid rgba(103,218,245,.35);background:rgba(7,45,62,.7);color:#b9f5ff;font:700 7px system-ui}
+.sim-custom-part{display:flex;gap:5px}.sim-custom-part input{flex:1;min-width:0;border:1px solid rgba(111,217,245,.25);background:#041522;color:#dffaff;padding:7px;font-size:10px}.sim-custom-part button{border:1px solid rgba(111,217,245,.4);background:#082c3c;color:#b9f5ff;font-size:7px;padding:0 8px}
+@media(max-height:700px){.sim-palette-wrap{padding:5px}.sim-palette button{padding:4px 6px}}
