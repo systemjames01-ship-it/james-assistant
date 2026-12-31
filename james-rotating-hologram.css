@@ -77,3 +77,17 @@ main.app>.topbar,main.app>.statusline,main.app>.tabs{display:none!important}
 .sim-palette button{padding:6px 8px;border:1px solid rgba(103,218,245,.35);background:rgba(7,45,62,.7);color:#b9f5ff;font:700 7px system-ui}
 .sim-custom-part{display:flex;gap:5px}.sim-custom-part input{flex:1;min-width:0;border:1px solid rgba(111,217,245,.25);background:#041522;color:#dffaff;padding:7px;font-size:10px}.sim-custom-part button{border:1px solid rgba(111,217,245,.4);background:#082c3c;color:#b9f5ff;font-size:7px;padding:0 8px}
 @media(max-height:700px){.sim-palette-wrap{padding:5px}.sim-palette button{padding:4px 6px}}
+
+/* Animated ARC core: the reactor is the luminous center, not a background decoration */
+#core .arc-reactor{position:relative;z-index:4;animation:jhArcFloat 5.5s ease-in-out infinite;filter:drop-shadow(0 0 22px rgba(119,239,255,.52))}
+#core .arc-reactor .reference-reactor-svg{animation:jhArcSpin 34s linear infinite;transform-origin:50% 50%;overflow:visible}
+#core .arc-reactor .ref-segment{animation:jhArcPulse 2.8s ease-in-out infinite alternate}
+#core .arc-reactor .ref-segment:nth-child(2n){animation-delay:.45s}
+#core .arc-reactor .ref-segment:nth-child(3n){animation-delay:.9s}
+#core .holo:before{content:"";position:absolute;z-index:3;left:0;right:0;top:-20%;height:2px;pointer-events:none;background:linear-gradient(90deg,transparent,rgba(158,248,255,.8),transparent);box-shadow:0 0 22px rgba(92,232,255,.65);animation:jhHoloSweep 5.2s ease-in-out infinite}
+#core .holo:after{content:"";position:absolute;inset:8%;z-index:2;pointer-events:none;border:1px solid rgba(106,231,255,.08)}
+@keyframes jhArcSpin{to{transform:rotate(360deg)}}
+@keyframes jhArcFloat{0%,100%{translate:0 0;filter:drop-shadow(0 0 18px rgba(119,239,255,.38))}50%{translate:0 -7px;filter:drop-shadow(0 0 32px rgba(119,239,255,.72))}}
+@keyframes jhArcPulse{from{opacity:.68;filter:brightness(.85)}to{opacity:1;filter:brightness(1.45)}}
+@keyframes jhHoloSweep{0%{top:-12%;opacity:0}20%{opacity:.9}75%{opacity:.7}100%{top:112%;opacity:0}}
+@media(prefers-reduced-motion:reduce){#core .arc-reactor,#core .arc-reactor .reference-reactor-svg,#core .arc-reactor .ref-segment,#core .holo:before{animation:none!important}}
