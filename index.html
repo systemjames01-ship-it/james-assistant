@@ -44,7 +44,7 @@
 .contact-group a{font-size:.76rem;color:#8deaff;text-decoration:underline;text-underline-offset:3px}
 </style>
 <link rel="stylesheet" href="james-operational-interface.css?v=1.0">
-<link rel="stylesheet" href="james-rotating-hologram.css?v=2.0">
+<link rel="stylesheet" href="james-rotating-hologram.css?v=3.0">
 </head>
 <body>
 <div class="space"></div>
@@ -73,7 +73,8 @@
   <nav class="tabs" aria-label="Jâmes">
     <button class="tab active" data-tab="core"><span>01</span><b>NÚCLEO</b></button>
     <button class="tab" data-tab="chat"><span>02</span><b>COMUNICAÇÃO</b></button>
-    <button class="tab" data-tab="control"><span>03</span><b>SISTEMA</b></button>
+    <button class="tab" data-tab="simulation"><span>03</span><b>SIMULAÇÃO</b></button>
+    <button class="tab" data-tab="control"><span>04</span><b>SISTEMA</b></button>
     
   </nav>
 
@@ -181,7 +182,25 @@
     </div>
   </section>
 
-  <section id="control" class="view">
+
+  <section id="simulation" class="view jh-simulation" aria-label="Laboratório de simulação Jâmes">
+    <div class="sim-top"><div><small>JÂMES / HOLOGRAPHIC LAB</small><h2>LABORATÓRIO DE SIMULAÇÃO</h2><p>Modele cenários, teste hipóteses e compare resultados antes de agir.</p></div><span class="sim-live"><i></i> SIM ENGINE</span></div>
+    <div class="sim-workbench">
+      <div class="sim-viewport" id="simViewport"><div class="sim-grid"></div><div class="sim-rings"></div><div class="sim-cube" id="simCube"><span class="cube-face cube-front">JÂMES<br><b>SIMULATION CORE</b></span><span class="cube-face cube-back">MODEL<br><b>OUTCOME ENGINE</b></span><span class="cube-face cube-right">INPUT<br><b>VARIABLES</b></span><span class="cube-face cube-left">ANALYSIS<br><b>SCENARIO</b></span><span class="cube-face cube-top">PREDICT</span><span class="cube-face cube-bottom">VERIFY</span></div><div class="sim-target-reticle"></div><div class="sim-viewport-label" id="simVisualState">AGUARDANDO CENÁRIO</div></div>
+      <form id="jamesSimulationForm" class="sim-console">
+        <label for="simDomain">DOMÍNIO DA SIMULAÇÃO</label>
+        <select id="simDomain"><option value="general">Sistema / engenharia geral</option><option value="automotive">Motor e mecânica automotiva</option><option value="cardiac">Coração / anatomia e fisiologia</option><option value="ophthalmic">Olho / anatomia e fisiologia</option><option value="materials">Materiais / mistura / compatibilidade</option><option value="electronics">Eletrônica / circuitos</option></select>
+        <label for="simObjective">O QUE VAMOS SIMULAR?</label>
+        <textarea id="simObjective" rows="3" maxlength="3000" required placeholder="Ex.: simular conceitualmente o funcionamento de um motor com falha de ignição e comparar causas possíveis."></textarea>
+        <label for="simParts">PEÇAS, VARIÁVEIS OU ELEMENTOS</label>
+        <textarea id="simParts" rows="2" maxlength="3000" placeholder="Adicione componentes, materiais, condições ou alterações que deseja testar…"></textarea>
+        <div class="sim-actions"><button id="simRun" type="submit">▶ EXECUTAR SIMULAÇÃO</button><button id="simClear" type="button">LIMPAR</button></div>
+        <p class="sim-safety-note">Simulação digital e educativa. Não controla máquinas nem valida procedimentos reais. Cirurgias e saúde são tratadas apenas em nível anatômico/fisiológico; decisões clínicas exigem profissionais e simuladores médicos certificados.</p>
+      </form>
+    </div>
+    <section class="sim-results" aria-live="polite"><div class="sim-result-head"><b>RELATÓRIO DE RESULTADOS</b><span id="simStatus">STANDBY</span></div><div id="simOutput" class="sim-output"><p>O laboratório está pronto. Defina um cenário e execute uma simulação para analisar variáveis, resultados possíveis, falhas e incertezas.</p></div></section>
+  </section>
+\n  <section id="control" class="view">
     <div class="section-title"><div><span class="eyebrow">SYSTEM PREFERENCES / CONTROL DECK</span><h2>Configurações e controles</h2></div><span class="version">JÂMES / 10.0</span></div>
     <div class="control-grid"><article class="control-card wide-card assistant-preferences"><div class="card-top"><h3>PREFERÊNCIAS DO ASSISTENTE</h3><span>00 / LOCAL</span></div><div class="assistant-settings-grid"><label>Estilo das respostas<select id="responseStyle"><option value="balanced">Equilibrado</option><option value="concise">Direto e conciso</option><option value="detailed">Detalhado e didático</option></select></label><label class="setting-check"><input id="speakReplies" type="checkbox"> Ler respostas em voz alta no modo texto</label><label class="setting-check"><input id="reducedMotion" type="checkbox"> Reduzir animações holográficas</label></div><label class="custom-instructions-label" for="customInstructions">Instruções pessoais para o Jâmes</label><textarea id="customInstructions" maxlength="2000" rows="3" placeholder="Preferências, formato de resposta, contexto de trabalho…"></textarea><button id="saveAssistantSettings" class="wide-button" type="button">SALVAR PREFERÊNCIAS</button><p id="assistantSettingsStatus" class="data-status">Preferências ficam neste dispositivo e são aplicadas às próximas mensagens.</p></article>
       <article class="control-card wide-card"><div class="card-top"><h3>SINCRONIZAR ENTRE DISPOSITIVOS</h3><span>LINK TEMPORÁRIO</span></div>
@@ -281,7 +300,8 @@
 <link rel="stylesheet" href="james-experience.css?v=1.0">
 <link rel="stylesheet" href="james-city-monitor.css?v=1.0">
 <script src="james.js?v=11.5"></script>
-<script src="james-rotating-hologram.js?v=2.0"></script>
+<script src="james-rotating-hologram.js?v=3.0"></script>
+<script src="james-simulation.js?v=1.0"></script>
 <script src="james-core-state.js?v=1.0"></script>
 <script src="james-push.js?v=2.0"></script>
 <script src="james-city-monitor.js?v=1.0"></script>
