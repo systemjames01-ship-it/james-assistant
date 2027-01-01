@@ -30,8 +30,8 @@ for (const [name, source] of [["james.js", mainJs], ["james-desktop.js", desktop
 if (!manifest.name?.includes("Jâmes") || manifest.display !== "standalone") {
   throw new Error("Manifesto PWA sem identidade Jâmes ou modo standalone.");
 }
-if (!html.includes('data-tab="core"') || !html.includes('data-tab="chat"') ||
-    (html.match(/class="tab(?:\s|")/g) || []).length !== 2 ||
+if (!html.includes('data-tab="core"') || !html.includes('data-tab="chat"') || !html.includes('data-tab="simulation"') || !html.includes('data-tab="control"') ||
+    (html.match(/class="tab(?:\s|")/g) || []).length !== 4 ||
     !html.includes('id="settingsButton"') || !html.includes('id="control"') ||
     !html.includes('class="holo"') || !html.includes('class="arc-reactor arc-hologram"') ||
     !html.includes('class="orbital-dock"') || !html.includes('data-room-tool="search"') || !html.includes('data-room-tool="device"') ||
