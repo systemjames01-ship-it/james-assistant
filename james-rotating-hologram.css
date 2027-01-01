@@ -91,3 +91,13 @@ main.app>.topbar,main.app>.statusline,main.app>.tabs{display:none!important}
 @keyframes jhArcPulse{from{opacity:.68;filter:brightness(.85)}to{opacity:1;filter:brightness(1.45)}}
 @keyframes jhHoloSweep{0%{top:-12%;opacity:0}20%{opacity:.9}75%{opacity:.7}100%{top:112%;opacity:0}}
 @media(prefers-reduced-motion:reduce){#core .arc-reactor,#core .arc-reactor .reference-reactor-svg,#core .arc-reactor .ref-segment,#core .holo:before{animation:none!important}}
+
+/* JÂMES — touch-rotated holographic cube: keep every face in 3D during the turn */
+.jh-prism-stage{touch-action:pan-y!important;overscroll-behavior:contain}
+.jh-prism{transform-origin:50% 50%;transform-style:preserve-3d}
+.jh-prism>.view{backface-visibility:hidden!important;-webkit-backface-visibility:hidden!important;visibility:visible!important;opacity:1!important;will-change:transform}
+.jh-prism>.view[aria-hidden="true"]{visibility:visible!important;opacity:1!important;pointer-events:none!important}
+.jh-prism>.view.active{pointer-events:auto!important}
+.jh-prism-stage.jh-dragging .jh-prism{transition:none!important}
+.jh-prism-stage.jh-turning:after{animation:jhCubeEdgeFlash .72s ease-out}
+@keyframes jhCubeEdgeFlash{0%{border-color:rgba(140,245,255,.85);box-shadow:inset 0 0 90px rgba(50,210,255,.28),0 0 35px rgba(50,220,255,.3)}100%{border-color:rgba(108,231,255,.22);box-shadow:inset 0 0 55px rgba(37,194,255,.12),inset 0 0 160px rgba(13,123,170,.06)}}
