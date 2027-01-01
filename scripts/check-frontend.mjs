@@ -57,7 +57,7 @@ if (!desktopJs.includes('data-open="safety"') || desktopJs.includes("appearance"
 if (!desktopCss.includes(".device-grid") || !desktopCss.includes(".device-card")) {
   throw new Error("O laboratório prático do dispositivo foi removido.");
 }
-if (!sw.includes('const CACHE="james-v123"') || !sw.includes("james-city-monitor.css?v=1.0") || !sw.includes("james-city-monitor.js?v=1.0") || !sw.includes("james-push.js?v=2.0") || !sw.includes("james.js?v=11.5") || !sw.includes("james-communication-cleanup.css?v=4.0") || !sw.includes("james.css?v=10.7") || sw.includes("james-command-deck.css") || !sw.includes("james-desktop.js?v=11.1") || !sw.includes("james-experience.css?v=1.0")) {
+if (!sw.includes('const CACHE="james-v124"') || !sw.includes("james-city-monitor.css?v=1.0") || !sw.includes("james-city-monitor.js?v=1.0") || !sw.includes("james-push.js?v=2.0") || !sw.includes("james.js?v=11.5") || !sw.includes("james-communication-cleanup.css?v=4.0") || !sw.includes("james.css?v=10.7") || sw.includes("james-command-deck.css") || !sw.includes("james-desktop.js?v=11.1") || !sw.includes("james-experience.css?v=1.0") || !sw.includes("james-holographic-lab-3d.css?v=1.0") || !sw.includes("james-holographic-lab-3d.js?v=1.0") || !sw.includes("james-rotating-hologram.css?v=4.0")) {
   throw new Error("Service worker não está usando o cache atual ou não inclui a experiência visual do Jâmes.");
 }
 for (const feature of ["android.permission.CAMERA", "android.permission.FOREGROUND_SERVICE_CAMERA", "android.permission.WAKE_LOCK", "android.permission.ACCESS_FINE_LOCATION", "android.permission.BLUETOOTH_CONNECT", 'android:name=".JamesCameraMonitorService"', 'android:name=".JamesCameraMonitorStopReceiver"']) {
