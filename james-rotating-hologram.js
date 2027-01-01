@@ -9,7 +9,7 @@ const stage=document.createElement("div");stage.className="jh-prism-stage";
 const prism=document.createElement("div");prism.className="jh-prism";
 app.insertBefore(stage,faces[0]);stage.append(prism);faces.forEach(face=>prism.append(face));
 const labels=["NÚCLEO","COMUNICAÇÃO","SIMULAÇÃO","SISTEMA"];
-faces.forEach((face,i)=>{const hud=document.createElement("div");hud.className="jh-face-hud";hud.innerHTML="<span>JÂMES / HOLOGRAPHIC INTERFACE</span><b>"+labels[i]+"</b>";face.prepend(hud)});
+faces.forEach((face,i)=>{const hud=document.createElement("div");hud.className="jh-face-hud";const prev=document.createElement("button");prev.type="button";prev.className="jh-face-arrow";prev.setAttribute("aria-label","Girar para a função anterior");prev.textContent="‹";prev.addEventListener("click",()=>paint(active-1));const next=document.createElement("button");next.type="button";next.className="jh-face-arrow";next.setAttribute("aria-label","Girar para a próxima função");next.textContent="›";next.addEventListener("click",()=>paint(active+1));const brand=document.createElement("span");brand.textContent="JÂMES / PROJEÇÃO HOLOGRÁFICA";const name=document.createElement("b");name.textContent=labels[i];const controls=document.createElement("div");controls.className="jh-face-controls";controls.append(prev,next);hud.append(brand,name,controls);face.prepend(hud)});
 const corner=document.createElement("div");corner.className="jh-cube-corner";document.body.append(corner);
 let active=Math.max(0,tabs.findIndex(t=>t.classList.contains("active"))),angle=-active*90,drag=null,sx=0,sy=0,started=0,base=0,finishTimer=0;
 function paint(index,animate=true){

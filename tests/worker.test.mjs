@@ -1575,7 +1575,7 @@ test("mission runs adjacent read-only steps concurrently but preserves result or
     active++; peak = Math.max(peak, active);
     await new Promise(resolve => setTimeout(resolve, 40));
     active--;
-    return { text: async () => "Fonte pública de teste" };
+    return { text: async () => JSON.stringify({ success: true, result: { markdown: "Fonte pública de teste" } }) };
   }};
   const oldGetPublicData = globalThis.fetch;
   try {

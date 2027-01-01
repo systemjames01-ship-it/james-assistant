@@ -93,7 +93,6 @@ try {
   if (await page.locator("[data-open=appearance]").count()) throw new Error("O editor de aparência não foi removido.");
   if (await page.locator("[data-room-tool=safety]").count() !== 1) throw new Error("O atalho de emergência não está no painel orbital.");
 
-  await page.locator("#power").click();
   await page.locator("#listen").click();
   await page.waitForFunction(() => window.__recognitions?.length === 1);
   await page.waitForFunction(() => window.__recognitions[0]?.onstart !== undefined);
